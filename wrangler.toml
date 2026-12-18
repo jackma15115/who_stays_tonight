@@ -1,0 +1,110 @@
+# Backend only: API + WebSocket game server (Cloudflare Workers + Durable Objects + D1).
+# Supports 3 deployment modes via SERVER_MODE:
+#   - ALL_IN_ONE  (default: auth + D1 + matchmaking + RoomDO tables in one Worker)
+#   - GAME_MASTER (`wrangler deploy --env master`: auth + D1 + matchmaking + unit health probing)
+#   - GAME_UNIT   (`wrangler deploy --env unit`: DB-free stateful RoomDO game servers)
+# The frontend (client/) is deployed separately to Cloudflare Pages / Workers Assets.
+name = "overtime-liars-api"
+main = "worker/index.ts"
+compatibility_date = "2026-07-01"
+workers_dev = true
+
+[vars]
+ENVIRONMENT = "production"
+SERVER_MODE = "ALL_IN_ONE"
+# Comma-separated frontend origins allowed to call API & open WebSockets (use "*" only in local dev)
+ALLOWED_ORIGINS = "https://overtime-liars.pages.dev,http://127.0.0.1:5173,http://localhost:5173"
+
+# Set via: wrangler secret put GAME_SECRET
+# Optional cluster secret: wrangler secret put CLUSTER_SECRET
+
+[[d1_databases]]
+binding = "DB"
+database_name = "overtime-liars-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[[durable_objects.bindings]]
+name = "MATCHMAKER"
+class_name = "MatchmakerDO"
+
+[[durable_objects.bindings]]
+name = "GLOBAL_MATCH"
+class_name = "GlobalMatchDO"
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "RoomDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["MatchmakerDO", "GlobalMatchDO", "RoomDO"]
+
+# Per-IP auth rate limit (anti brute-force & account farming)
+[[ratelimits]]
+name = "AUTH_LIMITER"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }
+
+[observability]
+enabled = true
+
+# ==============================================================================
+# Distributed Cluster Profile 1: GAME_MASTER (Auth, D1, Friends, Matchmaker)
+# Deploy via: npx wrangler deploy --env master
+# ==============================================================================
+[env.master]
+name = "overtime-liars-master"
+
+[env.master.vars]
+ENVIRONMENT = "production"
+SERVER_MODE = "GAME_MASTER"
+ALLOWED_ORIGINS = "https://overtime-liars.pages.dev,http://127.0.0.1:5173,http://localhost:5173"
+GAME_UNIT_URLS = "https://overtime-liars-unit.example.workers.dev"
+
+[[env.master.d1_databases]]
+binding = "DB"
+database_name = "overtime-liars-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[[env.master.durable_objects.bindings]]
+name = "MATCHMAKER"
+class_name = "MatchmakerDO"
+
+[[env.master.durable_objects.bindings]]
+name = "GLOBAL_MATCH"
+class_name = "GlobalMatchDO"
+
+[[env.master.durable_objects.bindings]]
+name = "ROOM"
+class_name = "RoomDO"
+
+[[env.master.ratelimits]]
+name = "AUTH_LIMITER"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }
+
+# ==============================================================================
+# Distributed Cluster Profile 2: GAME_UNIT (DB-Free RoomDO Game Table Nodes)
+# Deploy via: npx wrangler deploy --env unit
+# ==============================================================================
+[env.unit]
+name = "overtime-liars-unit"
+
+[env.unit.vars]
+ENVIRONMENT = "production"
+SERVER_MODE = "GAME_UNIT"
+ALLOWED_ORIGINS = "https://overtime-liars.pages.dev,http://127.0.0.1:5173,http://localhost:5173"
+
+[[env.unit.durable_objects.bindings]]
+name = "MATCHMAKER"
+class_name = "MatchmakerDO"
+
+[[env.unit.durable_objects.bindings]]
+name = "GLOBAL_MATCH"
+class_name = "GlobalMatchDO"
+
+[[env.unit.durable_objects.bindings]]
+name = "ROOM"
+class_name = "RoomDO"

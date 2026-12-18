@@ -1,0 +1,76 @@
+services:
+  game-master:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: overtime-game-master
+    environment:
+      SERVER_MODE: GAME_MASTER
+      PORT: "8787"
+      REGION: AS-SE
+      DB_PATH: /data/overtime.db
+      GAME_SECRET: ${GAME_SECRET:-overtime-liars-dev-secret}
+      CLUSTER_SECRET: ${CLUSTER_SECRET:-overtime-liars-cluster-secret}
+      PUBLIC_URL: ${MASTER_BROWSER_URL:-http://127.0.0.1:8787}
+      MASTER_PUBLIC_URL: http://game-master:8787
+      GAME_UNIT_URLS: AS-SE=http://game-unit-1:9101,AS-E=http://game-unit-2:9102
+      ALLOWED_ORIGINS: "*"
+    ports:
+      - "8787:8787"
+    volumes:
+      - master-data:/data
+    depends_on:
+      - game-unit-1
+      - game-unit-2
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8787/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  game-unit-1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: overtime-game-unit-1
+    environment:
+      SERVER_MODE: GAME_UNIT
+      PORT: "9101"
+      REGION: AS-SE
+      GAME_SECRET: ${GAME_SECRET:-overtime-liars-dev-secret}
+      CLUSTER_SECRET: ${CLUSTER_SECRET:-overtime-liars-cluster-secret}
+      PUBLIC_URL: ${UNIT1_BROWSER_URL:-http://127.0.0.1:9101}
+      MASTER_PUBLIC_URL: http://game-master:8787
+      ALLOWED_ORIGINS: "*"
+    ports:
+      - "9101:9101"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9101/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  game-unit-2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: overtime-game-unit-2
+    environment:
+      SERVER_MODE: GAME_UNIT
+      PORT: "9102"
+      REGION: AS-E
+      GAME_SECRET: ${GAME_SECRET:-overtime-liars-dev-secret}
+      CLUSTER_SECRET: ${CLUSTER_SECRET:-overtime-liars-cluster-secret}
+      PUBLIC_URL: ${UNIT2_BROWSER_URL:-http://127.0.0.1:9102}
+      MASTER_PUBLIC_URL: http://game-master:8787
+      ALLOWED_ORIGINS: "*"
+    ports:
+      - "9102:9102"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9102/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  master-data:
