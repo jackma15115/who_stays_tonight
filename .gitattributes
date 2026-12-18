@@ -1,0 +1,6 @@
+# Keep LF everywhere: scripts also run on Linux boxes.
+* text=auto eol=lf
+*.glb binary
+*.png binary
+*.jpg binary
+*.db binary
