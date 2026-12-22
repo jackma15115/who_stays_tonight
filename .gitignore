@@ -16,3 +16,11 @@ go-server/overtime-server.exe
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# local toolchain and capture output (not source)
+.tools/
+captures/
+
+# Python bytecode from the pipeline scripts
+__pycache__/
+*.pyc

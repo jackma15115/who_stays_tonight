@@ -1,0 +1,65 @@
+{
+ "recipe": [
+  "ipo"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "slot:top": {
+   "class": "velvet"
+  },
+  "slot:shoes": {
+   "class": "cloth"
+  },
+  "outfit_bow_black": {
+   "class": "satin"
+  },
+  "outfit_gold": {
+   "class": "metal"
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "bow_tie_undone",
+   "attach": "surface under it",
+   "triangles": 440,
+   "materials": [
+    "outfit_bow_black"
+   ],
+   "worst_stretch": 1.14,
+   "failing_poses": {}
+  },
+  {
+   "name": "lanyard",
+   "attach": "surface under it",
+   "triangles": 416,
+   "materials": [
+    "outfit_lanyard",
+    "outfit_steel",
+    "outfit_badge_card",
+    "outfit_badge_band",
+    "outfit_badge_photo",
+    "outfit_ink"
+   ],
+   "worst_stretch": 1.04,
+   "failing_poses": {}
+  },
+  {
+   "name": "gold_watch_l",
+   "attach": "bone: lowerarm",
+   "triangles": 392,
+   "materials": [
+    "outfit_gold",
+    "outfit_watch_dial",
+    "outfit_ink"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "props_glb_bytes": 114148,
+ "triangles": 1248,
+ "materials": 9
+}

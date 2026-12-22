@@ -7,6 +7,7 @@ import {
   REWARD_COINS,
   TABLE_SIZE,
   WORK_APPS,
+  isRankedMode,
   type AiDifficulty,
   type WorkAppId,
 } from '../shared/constants.ts';
@@ -14,18 +15,24 @@ import {
   advanceAfterDiceReveal,
   advanceAfterPhoneResult,
   advanceAfterReveal,
+  advanceItemPhase,
   applyCallLiar,
   applyDiceBid,
   applyDiceCall,
+  applyDropItem,
   applyPhoneCheck,
   applyPickTarget,
   applyPlayCards,
+  applyTakeBreak,
+  applyUseItem,
   createTableState,
-  decideAiPhoneApp,
-  decideAiTarget,
   decideAiTurn,
   effectiveActionDeadlineMs,
+  fixItemDraws,
   isActorTimedOut,
+  itemPhaseDueMs,
+  privateItems,
+  reportNight,
   startNewRound,
   toPublicState,
   type SeatSeed,
@@ -37,7 +44,24 @@ import {
   sanitizeIncomingPose,
   type BotPoseEvent,
 } from '../shared/poseBehaviorTree.ts';
-import type { ChatMessage, RoomClientMsg, RoomServerMsg, SeatPoseFrame } from '../shared/protocol.ts';
+import {
+  actToPose,
+  createBotDirector,
+  directorNextCueAt,
+  directorOnStare,
+  directorPhoneApp,
+  directorPopDue,
+  directorResetMatch,
+  directorSave,
+  directorSync,
+  directorTarget,
+  directorTurnMove,
+  poseToAct,
+  type BotCue,
+} from '../shared/botBehavior.ts';
+import { setBotPace } from '../shared/botPersona.ts';
+import { I18N } from '../shared/i18n.ts';
+import type { ChatMessage, PrivateItems, RoomClientMsg, RoomServerMsg, SeatActName, SeatPoseFrame } from '../shared/protocol.ts';
 import { randomHex, verifyToken, type RoomTicket, type UserToken } from './auth.ts';
 import { getClusterSecret, parseServerMode, reportRoomMetrics, stripTrailingSlash } from './cluster.ts';
 import { getUserProfile, settleMatch, type UserMatchSettlement } from './db.ts';
@@ -53,7 +77,7 @@ import {
   type Env,
 } from './env.ts';
 import { resolveMasterDb } from './masterStore.ts';
-import { makeBotSlot, parseAiDifficulty, parseGameMode, type RoomInit } from './rooms.ts';
+import { countDressedBots, makeBotSlot, parseAiDifficulty, parseGameMode, type RoomInit } from './rooms.ts';
 
 interface SocketMeta {
   ws: WebSocket;
@@ -115,6 +139,7 @@ function isStaleTurnError(errMsg?: string): boolean {
     errMsg === 'not your turn' ||
     errMsg === 'not choosing target' ||
     errMsg === 'not your phone check' ||
+    errMsg === 'nothing to drop' ||
     errMsg === 'invalid phase'
   );
 }
@@ -137,13 +162,23 @@ export class RoomDO extends DurableObject<Env> {
   private settled = false;
   private matchSeq = 0;
   private stateSeq = 0;
+  /** Makes the AI seats act like people: think times, small acts, emotes. See shared/botBehavior.ts. */
+  private director = createBotDirector();
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    // AI_PACE: 1 (default) is the human-like pace of real play; tests and local work turn it down.
+    setBotPace(env.AI_PACE);
+    // ITEM_DRAWS: local tests only. A server for people never has it, and it is not heard where it is not 'dev'.
+    if (env.ITEM_DRAWS && env.ENVIRONMENT === 'dev') console.warn(`[room] ITEM_DRAWS is set: the items are not drawn by chance but in this order: ${fixItemDraws(env.ITEM_DRAWS)}`);
+  }
 
   private syncUnitMetrics(): void {
     if (!this.engine) return;
     reportRoomMetrics(this.engine.roomId, this.engine.phase, this.sockets.size);
   }
 
-  private broadcastPose(frame: SeatPoseFrame): void {
+  private broadcastPose(frame: SeatPoseFrame, fromAct = false): void {
     const payload: OutgoingRoomMsg = {
       t: 'pose',
       seat: frame.seat,
@@ -153,9 +188,72 @@ export class RoomDO extends DurableObject<Env> {
       gesture: frame.gesture,
       lookAtSeat: frame.lookAtSeat,
       ts: frame.ts,
+      ...(fromAct ? { fromAct: true } : {}),
     };
     for (const meta of this.sockets.values()) {
       send(meta.ws, payload);
+    }
+  }
+
+  private broadcastAct(
+    seat: number,
+    act: SeatActName,
+    targetSeat: number | null,
+    durMs: number,
+    intensity: number,
+    now: number,
+  ): void {
+    const payload: OutgoingRoomMsg = { t: 'act', seat, act, targetSeat, durMs, intensity, ts: now };
+    for (const meta of this.sockets.values()) {
+      send(meta.ws, payload);
+    }
+  }
+
+  /** Sends what the director has queued for this moment: acts, emoji and spoken lines of the AI seats. */
+  private flushBotCues(now: number): void {
+    if (!this.engine) return;
+    for (const cue of directorPopDue(this.engine, this.director, now)) {
+      this.sendBotCue(cue, now);
+    }
+  }
+
+  private sendBotCue(cue: BotCue, now: number): void {
+    if (!this.engine) return;
+    const seat = this.engine.seats[cue.seat];
+    if (!seat) return;
+    if (cue.kind === 'act' && cue.act) {
+      this.broadcastAct(cue.seat, cue.act, cue.targetSeat ?? null, cue.durMs ?? 1_000, cue.intensity ?? 0.5, now);
+      // Clients that only know poses get the nearest pose instead.
+      const frame = actToPose(cue, now);
+      if (frame) {
+        this.seatPoses.set(cue.seat, frame);
+        this.broadcastPose(frame, true);
+      }
+      return;
+    }
+    if (cue.kind === 'mutter') {
+      for (const s of this.sockets.values()) send(s.ws, { t: 'mutter', seat: cue.seat, ts: now });
+      return;
+    }
+    if (cue.kind === 'emoji' && cue.emoji) {
+      const emojiChat: ChatMessage = { id: 'e_' + randomHex(6), seat: cue.seat, name: seat.name, emoji: cue.emoji, ts: now };
+      for (const s of this.sockets.values()) {
+        send(s.ws, { t: 'chat', msg: emojiChat });
+        send(s.ws, { t: 'emoji', seatIndex: cue.seat, emoji: cue.emoji, username: seat.name, ts: now });
+      }
+      return;
+    }
+    if (cue.kind === 'chat' && cue.lineKey) {
+      const text = I18N.zh.botLines[cue.lineKey];
+      if (!text) return;
+      const chatMsg: ChatMessage = { id: 'c_' + randomHex(6), seat: cue.seat, name: seat.name, text, key: cue.lineKey, ts: now };
+      this.chatHistory.push(chatMsg);
+      if (this.chatHistory.length > CHAT_HISTORY_LIMIT) {
+        this.chatHistory.splice(0, this.chatHistory.length - CHAT_HISTORY_LIMIT);
+      }
+      for (const s of this.sockets.values()) {
+        send(s.ws, { t: 'chat', msg: chatMsg });
+      }
     }
   }
 
@@ -188,42 +286,9 @@ export class RoomDO extends DurableObject<Env> {
     };
     this.seatPoses.set(botSeat, frame);
     this.broadcastPose(frame);
-  }
-
-  private emitRoundOpeningBotPoses(now: number): void {
-    if (!this.engine || this.engine.phase !== 'playing') return;
-    const turnIdx = this.engine.turnSeat;
-    const turnSeat = this.engine.seats[turnIdx];
-    if (turnSeat?.bot && turnSeat.alive) {
-      const nextCand = this.engine.seats.find((s) => s.alive && s.seat !== turnIdx)?.seat ?? null;
-      this.emitBotPose(turnIdx, 'deciding_turn', nextCand, null, now);
-    }
-    for (const s of this.engine.seats) {
-      if (s.bot && s.alive && s.seat !== turnIdx && Math.random() < 0.65) {
-        this.emitBotPose(s.seat, 'idle_scan', turnIdx, null, now);
-        break;
-      }
-    }
-  }
-
-  private emitPostPlayBotPoses(actorSeat: number, now: number): void {
-    if (!this.engine || this.engine.phase !== 'playing') return;
-    const nextSeat = this.engine.turnSeat;
-    const actor = this.engine.seats[actorSeat];
-    if (actor?.bot && actor.alive) {
-      this.emitBotPose(actorSeat, 'after_play', nextSeat, null, now);
-    }
-
-    let bystanderEmitted = false;
-    for (const s of this.engine.seats) {
-      if (!s.bot || !s.alive || s.seat === actorSeat) continue;
-      if (s.seat === nextSeat) {
-        this.emitBotPose(s.seat, 'deciding_turn', actorSeat, null, now);
-      } else if (!bystanderEmitted && Math.random() < 0.75) {
-        this.emitBotPose(s.seat, 'under_scrutiny', actorSeat, null, now);
-        bystanderEmitted = true;
-      }
-    }
+    // The same reaction as a named act, for clients that render acts.
+    const named = poseToAct(frame);
+    this.broadcastAct(botSeat, named.act, named.targetSeat, 1_400, 0.7, now);
   }
 
   private hasProcessedAction(seatIdx: number, actionId?: string): boolean {
@@ -294,9 +359,8 @@ export class RoomDO extends DurableObject<Env> {
       this.lastBotReactAt.clear();
       this.processedActions.clear();
       this.lastAutoActAt.clear();
-      if (this.engine.phase === 'playing') {
-        this.emitRoundOpeningBotPoses(Date.now());
-      }
+      this.director = createBotDirector();
+      directorSync(this.engine, this.director, Date.now());
       this.syncUnitMetrics();
       await this.scheduleNextAlarm();
       return json({ ok: true });
@@ -513,6 +577,8 @@ export class RoomDO extends DurableObject<Env> {
 
     if (msg.t === 'ping') {
       if (sock) send(sock.ws, { t: 'pong', ts: msg.ts, serverTs: now });
+      // (its wall clock: the match's is never behind it; the others hear of it with the next state)
+      if (this.engine.seats[seatIdx] && !this.engine.seats[seatIdx].bot) reportNight(this.engine, msg.night, now);
       return;
     }
 
@@ -539,6 +605,8 @@ export class RoomDO extends DurableObject<Env> {
           if (now - lastReact >= BOT_REACT_COOLDOWN_MS) {
             this.lastBotReactAt.set(target.seat, now);
             this.emitBotPose(target.seat, 'stared_at', this.engine.turnSeat, seatIdx, now);
+            directorOnStare(this.engine, this.director, target.seat, now);
+            void this.scheduleNextAlarm();
           }
         }
       }
@@ -611,7 +679,6 @@ export class RoomDO extends DurableObject<Env> {
         startNewRound(this.engine, now);
         this.syncUnitMetrics();
         this.broadcastState(now, seatIdx, actionId);
-        this.emitRoundOpeningBotPoses(now);
         await this.scheduleNextAlarm();
       } else if (actionId) {
         this.sendStateToSeat(seatIdx, now, actionId);
@@ -627,7 +694,7 @@ export class RoomDO extends DurableObject<Env> {
       this.defaultAiDifficulty = diff;
       const usedChars = new Set(this.engine.seats.map((s) => s.charId));
       while (this.engine.seats.length < TABLE_SIZE) {
-        const bot = makeBotSlot(diff, usedChars);
+        const bot = makeBotSlot(diff, usedChars, countDressedBots(this.engine.seats));
         this.engine.seats.push({
           seat: this.engine.seats.length,
           userId: null,
@@ -653,7 +720,6 @@ export class RoomDO extends DurableObject<Env> {
       startNewRound(this.engine, now);
       this.syncUnitMetrics();
       this.broadcastState(now, seatIdx, actionId);
-      this.emitRoundOpeningBotPoses(now);
       await this.scheduleNextAlarm();
       return;
     }
@@ -667,6 +733,7 @@ export class RoomDO extends DurableObject<Env> {
       this.seatPoses.clear();
       this.lastPoseAt.clear();
       this.lastBotReactAt.clear();
+      directorResetMatch(this.director);
       this.engine.round = 0;
       this.engine.winnerSeat = null;
       this.engine.rewardCoins = 0;
@@ -683,6 +750,9 @@ export class RoomDO extends DurableObject<Env> {
         s.bombApp = randomBombApp();
         s.caughtLies = 0;
         s.honestPlays = 0;
+        s.callOpps = 0;
+        s.callsMade = 0;
+        s.roundPlayed = [];
         if (s.bot) {
           s.difficulty = parseAiDifficulty(s.difficulty, this.defaultAiDifficulty);
         }
@@ -690,13 +760,12 @@ export class RoomDO extends DurableObject<Env> {
       startNewRound(this.engine, now);
       this.syncUnitMetrics();
       this.broadcastState(now, seatIdx, actionId);
-      this.emitRoundOpeningBotPoses(now);
       await this.scheduleNextAlarm();
       return;
     }
 
     if (msg.t === 'play_cards') {
-      const res = applyPlayCards(this.engine, seatIdx, msg.cardIndices, now);
+      const res = applyPlayCards(this.engine, seatIdx, msg.cardIndices, now, msg.stamp === true);
       if (!res.ok) {
         if (this.isRecentAutoTimeoutForSeat(seatIdx, now, res.error)) {
           this.recordProcessedAction(seatIdx, actionId);
@@ -709,8 +778,39 @@ export class RoomDO extends DurableObject<Env> {
       this.recordProcessedAction(seatIdx, actionId);
       if (this.engine.phase === 'ended') await this.trySettleRewards();
       this.broadcastState(now, seatIdx, actionId);
-      this.emitPostPlayBotPoses(seatIdx, now);
       await this.scheduleNextAlarm();
+      return;
+    }
+
+    if (msg.t === 'use_item' || msg.t === 'drop_item') {
+      const res =
+        msg.t === 'use_item'
+          ? applyUseItem(this.engine, seatIdx, { item: msg.item, targetSeat: msg.targetSeat, card: msg.card, cardIndex: msg.cardIndex }, now)
+          : applyDropItem(this.engine, seatIdx, Number(msg.index), now);
+      if (!res.ok) {
+        if (this.isRecentAutoTimeoutForSeat(seatIdx, now, res.error)) {
+          this.recordProcessedAction(seatIdx, actionId);
+          this.sendStateToSeat(seatIdx, now, actionId);
+          return;
+        }
+        if (sock) send(sock.ws, { t: 'error', msg: res.error ?? 'invalid item' });
+        return;
+      }
+      this.recordProcessedAction(seatIdx, actionId);
+      this.broadcastState(now, seatIdx, actionId);
+      await this.scheduleNextAlarm();
+      return;
+    }
+
+    if (msg.t === 'take_break') {
+      const res = applyTakeBreak(this.engine, seatIdx, msg.on === true);
+      if (!res.ok) {
+        if (sock) send(sock.ws, { t: 'error', msg: res.error ?? 'invalid item' });
+        return;
+      }
+      this.recordProcessedAction(seatIdx, actionId);
+      // (a secret choice: a message to anybody else would tell that somebody has made it)
+      this.sendStateToSeat(seatIdx, now, actionId);
       return;
     }
 
@@ -782,7 +882,6 @@ export class RoomDO extends DurableObject<Env> {
       this.recordProcessedAction(seatIdx, actionId);
       if (this.engine.phase === 'ended') await this.trySettleRewards();
       this.broadcastState(now, seatIdx, actionId);
-      this.emitPostPlayBotPoses(seatIdx, now);
       await this.scheduleNextAlarm();
       return;
     }
@@ -814,49 +913,48 @@ export class RoomDO extends DurableObject<Env> {
   }
 
   async alarm(): Promise<void> {
-    if (!this.engine || this.engine.phase === 'lobby' || this.engine.phase === 'ended' || !this.hasConnectedHuman()) {
+    // (with nobody connected the match goes on, its AI seats faster, and the seats of whoever left play themselves to the
+    // end: the pay and the result are written all the same, and a loss is not escaped by closing the tab)
+    if (!this.engine || this.engine.phase === 'lobby' || (this.engine.phase === 'ended' && !this.hasConnectedHuman())) {
       return;
     }
     const now = Date.now();
+    this.flushBotCues(now);
+    if (this.engine.phase === 'ended') {
+      // Only the last reactions are left to send.
+      await this.scheduleNextAlarm();
+      return;
+    }
 
     if (this.engine.phase === 'playing') {
       const active = this.engine.seats[this.engine.turnSeat];
       if (!active || !active.alive) {
         startNewRound(this.engine, now);
-        if (this.engine.phase === 'ended') await this.trySettleRewards();
+        await this.settleIfEnded();
         this.broadcastState(now);
-        this.emitRoundOpeningBotPoses(now);
       } else if (isActorTimedOut(this.engine, active, now)) {
         if (!active.bot) this.lastAutoActAt.set(active.seat, now);
-        const autoKind = this.executeAutoTurn(active.seat, now);
-        if (this.engine.phase === 'ended') await this.trySettleRewards();
+        this.executeAutoTurn(active.seat, now);
+        await this.settleIfEnded();
         this.broadcastState(now);
-        if (autoKind === 'play_or_bid') {
-          this.emitPostPlayBotPoses(active.seat, now);
-        }
       }
     } else if (this.engine.phase === 'reveal' && now >= this.engine.deadlineMs) {
       advanceAfterReveal(this.engine, now);
-      if (this.engine.phase === 'ended') await this.trySettleRewards();
+      await this.settleIfEnded();
       this.broadcastState(now);
-      if (this.engine.phase === 'playing') this.emitRoundOpeningBotPoses(now);
     } else if (this.engine.phase === 'choose_target') {
       const cIdx = this.engine.chooserSeat;
       const cSeat = cIdx !== null ? this.engine.seats[cIdx] : null;
       if (!cSeat || !cSeat.alive) {
         startNewRound(this.engine, now);
-        if (this.engine.phase === 'ended') await this.trySettleRewards();
+        await this.settleIfEnded();
         this.broadcastState(now);
-        this.emitRoundOpeningBotPoses(now);
       } else if (isActorTimedOut(this.engine, cSeat, now)) {
         if (!cSeat.bot) this.lastAutoActAt.set(cSeat.seat, now);
-        const target = decideAiTarget(this.engine, cSeat.seat);
-        if (cSeat.bot && cSeat.alive) {
-          this.emitBotPose(cSeat.seat, 'after_play', target, null, now);
-        }
+        const target = directorTarget(this.engine, this.director, cSeat.seat);
         const res = applyPickTarget(this.engine, cSeat.seat, target, now);
         if (!res.ok) startNewRound(this.engine, now);
-        if (this.engine.phase === 'ended') await this.trySettleRewards();
+        await this.settleIfEnded();
         this.broadcastState(now);
       }
     } else if (this.engine.phase === 'phone_check') {
@@ -864,57 +962,67 @@ export class RoomDO extends DurableObject<Env> {
       const pSeat = pIdx !== null ? this.engine.seats[pIdx] : null;
       if (!pSeat || !pSeat.alive) {
         startNewRound(this.engine, now);
-        if (this.engine.phase === 'ended') await this.trySettleRewards();
+        await this.settleIfEnded();
         this.broadcastState(now);
-        this.emitRoundOpeningBotPoses(now);
       } else if (isActorTimedOut(this.engine, pSeat, now)) {
         if (!pSeat.bot) this.lastAutoActAt.set(pSeat.seat, now);
-        const app = decideAiPhoneApp(pSeat);
+        const save = pSeat.bot ? directorSave(this.director, pSeat.seat) : null;
+        if (save && applyUseItem(this.engine, pSeat.seat, save, now).ok) {
+          this.broadcastState(now);
+          await this.scheduleNextAlarm();
+          return;
+        }
+        const app = directorPhoneApp(this.engine, this.director, pSeat.seat);
         const res = applyPhoneCheck(this.engine, pSeat.seat, app, now);
         if (!res.ok) startNewRound(this.engine, now);
         this.broadcastState(now);
       }
     } else if (this.engine.phase === 'phone_result' && now >= this.engine.deadlineMs) {
       advanceAfterPhoneResult(this.engine, now);
-      if (this.engine.phase === 'ended') await this.trySettleRewards();
+      await this.settleIfEnded();
       this.broadcastState(now);
-      if (this.engine.phase === 'playing') this.emitRoundOpeningBotPoses(now);
     } else if (this.engine.phase === 'dice_reveal' && now >= this.engine.deadlineMs) {
       advanceAfterDiceReveal(this.engine, now);
-      if (this.engine.phase === 'ended') await this.trySettleRewards();
+      await this.settleIfEnded();
       this.broadcastState(now);
-      if (this.engine.phase === 'playing') this.emitRoundOpeningBotPoses(now);
+    } else if (itemPhaseDueMs(this.engine) > 0 && now >= itemPhaseDueMs(this.engine)) {
+      // (a click that comes just too late is no mistake)
+      if (this.engine.phase === 'item_discard') this.engine.seats.forEach((s) => this.lastAutoActAt.set(s.seat, now));
+      advanceItemPhase(this.engine, now);
+      await this.settleIfEnded();
+      this.broadcastState(now);
     }
 
     await this.scheduleNextAlarm();
   }
 
+  /** After a step of the rules. Asked through a call: the phase that was checked before the step is not the phase after it. */
+  private async settleIfEnded(): Promise<void> {
+    if (this.engine?.phase === 'ended') await this.trySettleRewards();
+  }
+
   private executeAutoTurn(seatIdx: number, now: number): 'play_or_bid' | 'challenge' | 'other' {
     if (!this.engine) return 'other';
-    const actor = this.engine.seats[seatIdx];
-    const move = decideAiTurn(this.engine, seatIdx);
+    // A bot plays the move it settled on while it was thinking; a person who ran out of time gets a fresh one.
+    let move = directorTurnMove(this.engine, this.director, seatIdx);
+    if (move.action === 'use_item') {
+      if (applyUseItem(this.engine, seatIdx, move.use, now).ok) return 'other';
+      move = decideAiTurn(this.engine, seatIdx);
+    }
     let res: { ok: boolean; error?: string };
     let kind: 'play_or_bid' | 'challenge' | 'other' = 'other';
 
     if (move.action === 'call_liar') {
-      const accused = this.engine.lastPlay?.seat ?? null;
-      if (actor?.bot && actor.alive) {
-        this.emitBotPose(seatIdx, 'pre_call_liar', accused, null, now);
-      }
       res = applyCallLiar(this.engine, seatIdx, now);
       kind = 'challenge';
     } else if (move.action === 'play_cards') {
-      res = applyPlayCards(this.engine, seatIdx, move.cardIndices, now);
+      res = applyPlayCards(this.engine, seatIdx, move.cardIndices, now, move.stamp);
       kind = 'play_or_bid';
     } else if (move.action === 'dice_bid') {
       res = applyDiceBid(this.engine, seatIdx, move.quantity, move.face, now);
       kind = 'play_or_bid';
     } else {
-      const accused = this.engine.currentBid?.seat ?? null;
-      if (actor?.bot && actor.alive) {
-        this.emitBotPose(seatIdx, 'pre_call_liar', accused, null, now);
-      }
-      res = applyDiceCall(this.engine, seatIdx, move.callType, now);
+      res = applyDiceCall(this.engine, seatIdx, move.action === 'dice_call' ? move.callType : 'liar', now);
       kind = 'challenge';
     }
 
@@ -961,8 +1069,10 @@ export class RoomDO extends DurableObject<Env> {
     const isOnlinePvP = humans.length >= 2;
     const winReward = isOnlinePvP ? REWARD_COINS.onlineWin : REWARD_COINS.aiWinByDifficulty[maxBotDiff];
     const playReward = isOnlinePvP ? REWARD_COINS.onlinePlay : REWARD_COINS.aiPlay;
-    const rpWin = isOnlinePvP ? RANK_DELTA.onlineWin : RANK_DELTA.soloWinByDifficulty[maxBotDiff];
-    const rpLoss = isOnlinePvP ? RANK_DELTA.onlineLoss : RANK_DELTA.soloLoss;
+    // (the item mode has no ranking points: settleMatch goes by the same rule)
+    const ranked = isRankedMode(this.engine.gameMode);
+    const rpWin = !ranked ? 0 : isOnlinePvP ? RANK_DELTA.onlineWin : RANK_DELTA.soloWinByDifficulty[maxBotDiff];
+    const rpLoss = !ranked ? 0 : isOnlinePvP ? RANK_DELTA.onlineLoss : RANK_DELTA.soloLoss;
     const settleMode: 'online' | 'private' | 'solo' = this.engine.isPrivate
       ? 'private'
       : isOnlinePvP
@@ -1037,10 +1147,15 @@ export class RoomDO extends DurableObject<Env> {
   }
 
   private async scheduleNextAlarm(): Promise<void> {
-    if (!this.engine || this.engine.phase === 'lobby' || this.engine.phase === 'ended' || !this.hasConnectedHuman()) {
+    if (!this.engine || this.engine.phase === 'lobby' || (this.engine.phase === 'ended' && !this.hasConnectedHuman())) {
       return;
     }
     const now = Date.now();
+    const cueAt = directorNextCueAt(this.director);
+    if (this.engine.phase === 'ended') {
+      if (cueAt > 0) await this.ctx.storage.setAlarm(Math.max(now + 150, cueAt));
+      return;
+    }
     let target = this.engine.deadlineMs || now + 1_000;
 
     if (this.engine.phase === 'playing') {
@@ -1060,7 +1175,17 @@ export class RoomDO extends DurableObject<Env> {
       }
     }
 
+    if (itemPhaseDueMs(this.engine) > 0) target = itemPhaseDueMs(this.engine);
+
+    // Wake up earlier if an AI seat has an act or an emote due before that.
+    if (cueAt > 0 && cueAt < target) target = cueAt;
     await this.ctx.storage.setAlarm(Math.max(now + 150, target));
+  }
+
+  /** Item mode: what only this seat is told. */
+  private itemsFor(seatIdx: number): { myItems?: PrivateItems } {
+    const mine = this.engine ? privateItems(this.engine, seatIdx) : undefined;
+    return mine ? { myItems: mine } : {};
   }
 
   private sendStateToSeat(seatIdx: number, now = Date.now(), ackActionId?: string): void {
@@ -1075,6 +1200,7 @@ export class RoomDO extends DurableObject<Env> {
       mySeat: seatIdx,
       myHand: seat?.hand ?? [],
       myDice: seat?.dice ?? [],
+      ...this.itemsFor(seatIdx),
       serverTs: now,
       seq: this.stateSeq,
       ...(ackActionId ? { ackActionId } : {}),
@@ -1083,6 +1209,8 @@ export class RoomDO extends DurableObject<Env> {
 
   private broadcastState(now = Date.now(), ackSeatIdx?: number, ackActionId?: string): void {
     if (!this.engine) return;
+    // Every change of the game passes through here: let the director plan the AI seats for the new moment.
+    directorSync(this.engine, this.director, now);
     this.stateSeq += 1;
     const seq = this.stateSeq;
     const pub = toPublicState(this.engine);
@@ -1095,6 +1223,7 @@ export class RoomDO extends DurableObject<Env> {
         mySeat: seatIdx,
         myHand: seat?.hand ?? [],
         myDice: seat?.dice ?? [],
+        ...this.itemsFor(seatIdx),
         serverTs: now,
         seq,
         ...(includeAck ? { ackActionId } : {}),

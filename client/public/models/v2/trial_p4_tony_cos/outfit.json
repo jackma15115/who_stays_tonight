@@ -1,0 +1,14 @@
+{
+ "recipe": [
+  "lapels4"
+ ],
+ "legs": "apart",
+ "surfaces": {},
+ "notes": [],
+ "pieces": [],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "top_toigo_male_suit_3.glb"
+ ]
+}

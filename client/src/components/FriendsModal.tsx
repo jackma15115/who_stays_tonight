@@ -239,7 +239,7 @@ export const FriendsModal: React.FC<FriendsModalProps> = ({
                   ? `当前房间：${currentRoom.roomCode} · ${L.modes[currentRoom.gameMode].name}`
                   : `In Room: ${currentRoom.roomCode} · ${L.modes[currentRoom.gameMode].name}`
                 : lang === 'zh'
-                  ? `大厅默认开黑模式：${L.modes[defaultGameMode].name}`
+                  ? `建房邀请的默认玩法：${L.modes[defaultGameMode].name}`
                   : `Lobby Quick-Invite Mode: ${L.modes[defaultGameMode].name}`}
             </div>
           </div>

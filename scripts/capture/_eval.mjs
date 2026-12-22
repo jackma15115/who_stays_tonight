@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core';
+import { launchChrome } from './chrome.mjs';
+const browser = await launchChrome({ channel: 'chrome', headless: true, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=d3d11'] });
+const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
+page.on('pageerror', (e) => console.log('pageerror', String(e)));
+await page.goto('http://localhost:5173/?stage' + (process.env.HUD ? '' : '&nohud') + '&cast=' + (process.argv[3] ?? 'lao_zhou,vivian,a_jie,wang_jie'));
+await page.waitForFunction(() => window.__stage && window.__stage.frames() > 30, null, { timeout: 90000 });
+const out = await page.evaluate(new Function('return (async () => {' + process.argv[2] + '})()'));
+console.log(typeof out === 'string' ? out : JSON.stringify(out));
+await browser.close();

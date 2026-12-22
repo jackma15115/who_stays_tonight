@@ -20,6 +20,8 @@ import (
 var (
 	usernameRegex  = regexp.MustCompile(`^[a-zA-Z0-9_]{3,20}$`)
 	defaultUnlocks = []string{"char_m1", "char_f1", "outfit_m1_1", "outfit_f1_1"}
+	// Who a new account sits at the table as: one of the two it owns, so that two new people are not twins.
+	starters = [][2]string{{"char_m1", "outfit_m1_1"}, {"char_f1", "outfit_f1_1"}}
 )
 
 const initSchemaAndSeedSQL = `
@@ -325,6 +327,8 @@ func (s *Store) RegisterUser(username, password, lang, region string) (*types.Us
 	now := time.Now().UnixMilli()
 	validRegion := catalog.NormalizeRegion(region)
 	validLang := normalizeLang(lang)
+	// (the last digit of the id is as random as any: even or odd)
+	starter := starters[int(userID[len(userID)-1])%len(starters)]
 	hash, salt := auth.HashPassword(password, "")
 
 	tx, err := s.DB.Begin()
@@ -335,8 +339,8 @@ func (s *Store) RegisterUser(username, password, lang, region string) (*types.Us
 
 	_, err = tx.Exec(
 		`INSERT INTO users (id, username, password_hash, password_salt, coins, rank_points, region, wins, games_played, equipped_char_id, equipped_outfit_id, preferred_lang, created_at)
-		 VALUES (?, ?, ?, ?, 300, 1000, ?, 0, 0, 'char_m1', 'outfit_m1_1', ?, ?)`,
-		userID, uname, hash, salt, validRegion, validLang, now,
+		 VALUES (?, ?, ?, ?, 300, 1000, ?, 0, 0, ?, ?, ?, ?)`,
+		userID, uname, hash, salt, validRegion, starter[0], starter[1], validLang, now,
 	)
 	if err != nil {
 		if strings.Contains(strings.ToLower(err.Error()), "unique") {
@@ -445,7 +449,7 @@ func (s *Store) BuyCatalogItem(userID, itemID string) (*types.UserProfile, int, 
 		price = charDef.Price
 	}
 	if prof.Coins < price {
-		return nil, 400, errors.New("Not enough coins")
+		return nil, 400, errors.New("Not enough overtime pay")
 	}
 
 	now := time.Now().UnixMilli()
@@ -461,7 +465,7 @@ func (s *Store) BuyCatalogItem(userID, itemID string) (*types.UserProfile, int, 
 	}
 	affected, _ := res.RowsAffected()
 	if affected == 0 {
-		return nil, 400, errors.New("Not enough coins")
+		return nil, 400, errors.New("Not enough overtime pay")
 	}
 
 	if _, err := tx.Exec(
@@ -584,6 +588,9 @@ func (s *Store) SettleMatch(
 	if isOnlinePvP {
 		rpWin = catalog.RankOnlineWin
 		rpLoss = catalog.RankOnlineLoss
+	}
+	if !catalog.IsRankedMode(gameMode) {
+		rpWin, rpLoss = 0, 0
 	}
 
 	tx, err := s.DB.Begin()

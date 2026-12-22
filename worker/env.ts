@@ -9,6 +9,8 @@ export interface Env {
   ROOM: DurableObjectNamespace;
   AUTH_LIMITER?: { limit(o: { key: string }): Promise<{ success: boolean }> };
   SERVER_MODE?: string; // 'ALL_IN_ONE' | 'GAME_MASTER' | 'GAME_UNIT' (default 'ALL_IN_ONE')
+  AI_PACE?: string; // speed factor of the AI seats: 1 (default) = human-like pace, 0.2 = five times faster for tests
+  ITEM_DRAWS?: string; // local tests only (ENVIRONMENT 'dev'): fixes what the item mode hands out, e.g. 'fruit,-,stamp'
   CLUSTER_SECRET?: string;
   PUBLIC_URL?: string;
   MASTER_PUBLIC_URL?: string;

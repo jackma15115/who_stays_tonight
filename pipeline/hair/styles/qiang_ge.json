@@ -1,0 +1,30 @@
+{
+  "name": "qiang_ge",
+  "about": "Cropped short, what shows under the cap: close at the sides and the nape. Dark, with a little grey.",
+  "colour": {
+    "base": "#262220", "scalp": "#2a2623",
+    "streaks": { "color": "#6a6562", "share": 0.0 },
+    "sheen": { "color": "#857c74", "strength": 0.25, "lengths": 0.12, "at": 0.55, "wide": 0.2 }
+  },
+  "cap": { "offset": 0.0015, "shade": 0.8, "inset": 2 },
+  "look": { "hairline": 1.0 },
+  "hairline": { "sideburn": 12 },
+  "flows": [
+    {
+      "name": "crop", "worn": false, "mirror": true, "meet": [false, true],
+      "guides": [
+        { "at": 0.0, "keys": [[58, 8, 0.002], [62, -4, 0.004], ["l", 0.42, 0.001, 0.003]] },
+        { "at": 0.1, "keys": [[80, 8, 0.002], [84, -8, 0.005], ["l", 0.56, 0.001, 0.003]] },
+        { "at": 0.2, "keys": [[100, 14, 0.002], [103, -12, 0.006], ["l", 0.66, 0.0, 0.003]] },
+        { "at": 0.45, "keys": [[122, 14, 0.002], [123, -20, 0.007], ["l", 0.8, -0.001, 0.003]] },
+        { "at": 0.72, "keys": [[150, 14, 0.002], [150, -24, 0.007], ["l", 0.9, -0.002, 0.003]] },
+        { "at": 1.0, "keys": [[180, 14, 0.002], [180, -26, 0.007], ["l", 1.0, -0.002, 0.003]] }
+      ],
+      "locks": [
+        { "n": 14, "cols": 2, "rows": 9, "w": 1.6, "to": [0.9, 1.0], "open": 0.65, "tip": 0.3, "points": 0.008, "tone": 0.08, "drift": 0.3 },
+        { "n": 14, "cols": 2, "rows": 7, "w": 0.9, "from": [0.1, 0.5], "to": [0.6, 0.95], "open": 0.5, "tip": 0.08, "root": 0.4, "lift": [0.0, 0.0015, 0.0], "tone": 0.12, "drift": 0.6 },
+        { "n": 16, "mm": 1.8, "streak": 1.0, "cols": 1, "tip": 0.4, "rows": 5, "from": [0.1, 0.5], "to": [0.6, 0.95], "lift": [0.0005, 0.002, 0.001], "drift": 0.5, "open": 0.4 }
+      ]
+    }
+  ]
+}

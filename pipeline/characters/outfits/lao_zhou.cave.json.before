@@ -1,0 +1,29 @@
+{
+  "base": "lao_zhou",
+  "outfit": "lao_zhou.cave",
+  "garments": [
+    {
+      "slot": "top",
+      "asset": "aethelraed_unraed_male_chiton"
+    }
+  ],
+  "dyes": {
+    "top": {
+      "flat": true,
+      "parts": {
+        "rest": "#6b4a2b"
+      }
+    }
+  },
+  "tailor": {
+    "top": {
+      "weave": 0.5,
+      "seams": 0.6,
+      "folds": 1
+    }
+  },
+  "legs": "apart",
+  "props": [
+    "share4"
+  ]
+}

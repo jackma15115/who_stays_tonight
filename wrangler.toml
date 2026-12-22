@@ -14,6 +14,9 @@ ENVIRONMENT = "production"
 SERVER_MODE = "ALL_IN_ONE"
 # Comma-separated frontend origins allowed to call API & open WebSockets (use "*" only in local dev)
 ALLOWED_ORIGINS = "https://overtime-liars.pages.dev,http://127.0.0.1:5173,http://localhost:5173"
+# Speed factor of the AI seats. 1 (the default) is the human-like pace: ten seconds and more before
+# they lay cards. Local work and tests can turn it down, for example: wrangler dev --var AI_PACE:0.2
+# AI_PACE = "1"
 
 # Set via: wrangler secret put GAME_SECRET
 # Optional cluster secret: wrangler secret put CLUSTER_SECRET

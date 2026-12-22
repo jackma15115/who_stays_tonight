@@ -1,0 +1,112 @@
+{
+ "recipe": [
+  "ipo4"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "outfit_ipo_satin": {
+   "class": "satin",
+   "roughness": 0.5
+  },
+  "outfit_ipo": {
+   "class": "cloth"
+  },
+  "outfit_ipo_gem": {
+   "class": "leather",
+   "roughness": 0.22,
+   "env": 0.9
+  },
+  "outfit_ipo_leather": {
+   "class": "leather",
+   "roughness": 0.36
+  },
+  "outfit_ipo_velvet": {
+   "class": "velvet"
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "satin_lapels",
+   "attach": "copy of the jacket's own facing, with its weights",
+   "triangles": 1820,
+   "materials": [
+    "outfit_ipo_satin"
+   ],
+   "worst_stretch": 1.37,
+   "failing_poses": {}
+  },
+  {
+   "name": "lapel_edge",
+   "attach": "the facing's own edge, with its weights",
+   "triangles": 1820,
+   "materials": [
+    "outfit_ipo_satin"
+   ],
+   "worst_stretch": 1.24,
+   "failing_poses": {}
+  },
+  {
+   "name": "shirt_cuffs",
+   "attach": "bones: the forearm's own",
+   "triangles": 352,
+   "materials": [
+    "outfit_ipo"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "tie_undone",
+   "attach": "surface under it, neck and arms limited",
+   "triangles": 288,
+   "materials": [
+    "outfit_ipo_satin"
+   ],
+   "worst_stretch": 1.04,
+   "failing_poses": {}
+  },
+  {
+   "name": "lanyard_and_card",
+   "attach": "surface under it (card and corsage anchored)",
+   "triangles": 1516,
+   "materials": [
+    "outfit_ipo",
+    "outfit_ipo_gem",
+    "outfit_ipo_satin"
+   ],
+   "worst_stretch": 1.17,
+   "failing_poses": {}
+  },
+  {
+   "name": "watch",
+   "attach": "bones: lowerarm_l, ring_01_r",
+   "triangles": 312,
+   "materials": [
+    "outfit_ipo_leather",
+    "outfit_ipo_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "trainers",
+   "attach": "copy of the library's shoes, with their weights",
+   "triangles": 2560,
+   "materials": [
+    "outfit_ipo_leather"
+   ],
+   "worst_stretch": 1.05,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "top_toigo_suit_with_jacket_and_bowtie.glb",
+  "shoes_shoes05.glb"
+ ],
+ "props_glb_bytes": 1200828,
+ "triangles": 8668,
+ "materials": 4
+}

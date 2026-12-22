@@ -1,0 +1,14 @@
+{
+  "layout": "MakeHuman skin layout, 1024 texels across; see pipeline/tools/optimize_glb.mjs",
+  "headWindow": {
+    "x": 651,
+    "y": 186,
+    "w": 372,
+    "h": 686
+  },
+  "blend": "alpha over the finished skin paint, before the texture is compressed",
+  "files": {
+    "layout": "strong_face_overlay_layout.png",
+    "head": "strong_face_overlay_head.png"
+  }
+}

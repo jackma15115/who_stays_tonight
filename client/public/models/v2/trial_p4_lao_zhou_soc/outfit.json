@@ -1,0 +1,100 @@
+{
+ "recipe": [
+  "cellar4"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "outfit_cellar_satin": {
+   "class": "satin",
+   "roughness": 0.5
+  },
+  "outfit_cellar": {
+   "class": "cloth"
+  },
+  "outfit_cellar_gem": {
+   "class": "leather",
+   "roughness": 0.22,
+   "env": 0.9
+  },
+  "outfit_cellar_leather": {
+   "class": "leather",
+   "roughness": 0.36
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "satin_lapels",
+   "attach": "copy of the jacket's own facing, with its weights",
+   "triangles": 882,
+   "materials": [
+    "outfit_cellar_satin"
+   ],
+   "worst_stretch": 1.46,
+   "failing_poses": {}
+  },
+  {
+   "name": "lapel_edge",
+   "attach": "the facing's own edge, with its weights",
+   "triangles": 1480,
+   "materials": [
+    "outfit_cellar_satin"
+   ],
+   "worst_stretch": 1.3,
+   "failing_poses": {}
+  },
+  {
+   "name": "silk_scarf",
+   "attach": "surface under it, neck and arms limited",
+   "triangles": 940,
+   "materials": [
+    "outfit_cellar_satin",
+    "outfit_cellar_gem"
+   ],
+   "worst_stretch": 1.01,
+   "failing_poses": {}
+  },
+  {
+   "name": "jacket_cords",
+   "attach": "surface under it",
+   "triangles": 532,
+   "materials": [
+    "outfit_cellar_satin",
+    "outfit_cellar_gem",
+    "outfit_cellar"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "cuffs",
+   "attach": "bones: the forearm's own",
+   "triangles": 1120,
+   "materials": [
+    "outfit_cellar",
+    "outfit_cellar_satin"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "watch_and_ring",
+   "attach": "bones: lowerarm_l, ring_01_r",
+   "triangles": 476,
+   "materials": [
+    "outfit_cellar_leather",
+    "outfit_cellar_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "top_toigo_suit_with_dinner_jacket.glb"
+ ],
+ "props_glb_bytes": 1092936,
+ "triangles": 5430,
+ "materials": 4
+}

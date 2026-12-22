@@ -1,0 +1,66 @@
+{
+  "base": "keke",
+  "outfit": "keke.socialite",
+  "garments": [
+    {
+      "slot": "shoes",
+      "asset": "toigo_mj_cloth_shoes"
+    },
+    {
+      "slot": "eyewear",
+      "asset": "spamrakuen_sagerfrogs_glasses_03"
+    }
+  ],
+  "fit": {
+    "eyewear": {
+      "move": [
+        0,
+        0,
+        0.005
+      ]
+    }
+  },
+  "dyes": {
+    "shoes": {
+      "color": "#6e7078",
+      "flat": true
+    }
+  },
+  "surfaces": {
+    "shoes": "leather"
+  },
+  "tints": {
+    "eyewear": "#a8823c"
+  },
+  "look": {
+    "lips": "#5e1a30",
+    "lip_strength": 1,
+    "lip_gradient": 0,
+    "lip_gloss": 0.4,
+    "blush_strength": 0.1,
+    "blush_nose": 0,
+    "shadow": "#4d5a4a",
+    "shadow_strength": 0.5,
+    "liner": 1,
+    "lash_line": 1.4,
+    "wing": 1,
+    "lower_liner": 0.35,
+    "lash_strength": 1,
+    "highlight": 0.7,
+    "dark_circles": 0,
+    "brow": "#5b2c40"
+  },
+  "rest_face": {
+    "eyeBlinkLeft": 0.3,
+    "eyeBlinkRight": 0.3,
+    "browOuterUpLeft": 0.3,
+    "mouthSmileLeft": 0.14,
+    "mouthPressRight": 0.1
+  },
+  "legs": "together",
+  "hair_style": "soc_keke",
+  "hair_finish": "glossy",
+  "props": [
+    "gallery4"
+  ]
+}

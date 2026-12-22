@@ -1,0 +1,16 @@
+{
+ "recipe": [
+  "plain"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.4
+  }
+ },
+ "notes": [],
+ "pieces": [],
+ "tail": null,
+ "failing_pose_checks": 0
+}

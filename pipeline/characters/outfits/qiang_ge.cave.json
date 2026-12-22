@@ -1,0 +1,37 @@
+{
+  "base": "qiang_ge",
+  "outfit": "qiang_ge.cave",
+  "garments": [
+    {
+      "slot": "bottom",
+      "asset": "culturalibre_broken_trousers"
+    },
+    {
+      "slot": "beard",
+      "asset": "rehmanpolanski_beard_viking"
+    }
+  ],
+  "dyes": {
+    "bottom": {
+      "flat": true,
+      "parts": {
+        "rest": "#3d2b1a"
+      }
+    }
+  },
+  "tints": {
+    "hair": "#6b6764",
+    "beard": "#6b6764"
+  },
+  "tailor": {
+    "bottom": {
+      "weave": 0.4,
+      "seams": 1,
+      "folds": 1
+    }
+  },
+  "legs": "apart",
+  "props": [
+    "works4"
+  ]
+}

@@ -1,0 +1,201 @@
+/*
+ * What may have to be said over anything, menus or match, each a component of its own (LostPicture.tsx, TurnPhone.tsx).
+ * On the kit's tokens; needs nothing of menu.css.
+ */
+.mn-lost,
+.mn-turn {
+  box-sizing: border-box;
+  font-family: var(--xb-font);
+  letter-spacing: var(--xb-track);
+  text-align: center;
+  pointer-events: auto;
+}
+.mn-lost:lang(en),
+.mn-turn:lang(en) {
+  letter-spacing: 0.01em;
+}
+/* (Chinese lines break after a comma or a full stop here, never inside 「不会掉东西」) */
+.mn-lost:lang(zh) {
+  word-break: keep-all;
+}
+.mn-lost p,
+.mn-turn p,
+.mn-turn h2 {
+  margin: 0;
+}
+.mn-lost button,
+.mn-turn button {
+  box-sizing: border-box;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 var(--xb-s5);
+  border: 1px solid var(--xb-accent-line);
+  border-radius: var(--xb-r-chip);
+  background: var(--xb-accent-wash);
+  color: var(--xb-text);
+  font: inherit;
+  font-size: var(--xb-fs-title);
+  font-weight: var(--xb-fw-strong);
+  letter-spacing: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.mn-lost button:hover,
+.mn-turn button:hover {
+  border-color: var(--xb-accent);
+}
+.mn-lost button:focus-visible,
+.mn-turn button:focus-visible {
+  outline: 2px solid var(--xb-accent);
+  outline-offset: 2px;
+}
+
+/* ---- the graphics card is gone for good: said where the table would be */
+.mn-lost {
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  z-index: 60; /* (over everything: nothing else helps now) */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--xb-s3);
+  width: max-content;
+  max-width: min(84vw, calc(460 * var(--xb-u)));
+  padding: var(--xb-s4) var(--xb-s5);
+  background: #0b0e14;
+  color: var(--xb-text-dim);
+  font-size: var(--xb-fs-body);
+  line-height: 1.7;
+  text-wrap: pretty;
+  animation: none;
+  transform: translate(-50%, -50%);
+}
+.mn-lost p {
+  color: var(--xb-text);
+}
+.mn-lost p.mn-lost__more {
+  margin-top: calc(-1 * var(--xb-s2));
+  color: var(--xb-text-dim);
+}
+.mn-lost .xb-key {
+  margin: 0 0.15em;
+  vertical-align: middle;
+}
+
+/* (with a form or a page open it goes up to the edge and lets clicks through: what is under it can still be used) */
+.mn:not([data-screen='home'], [data-screen='signin'], [data-screen='queue'], [data-screen='entering']) .mn-lost:not(:has(button)) {
+  top: calc(8 * var(--xb-u));
+  gap: 0;
+  padding: var(--xb-s1) var(--xb-s4);
+  font-size: var(--xb-fs-small);
+  line-height: 1.6;
+  pointer-events: none;
+  transform: translate(-50%, 0);
+}
+/* (ranking, time card, contacts and handbook can be read and used without the room: it is said again on the way out) */
+.mn:is([data-screen='ranking'], [data-screen='record'], [data-screen='contacts'], [data-screen='handbook']) .mn-lost {
+  display: none;
+}
+/* (between the status line, whose figures go on counting, and the way back; the phone has its status elsewhere) */
+@media (min-height: 501px) {
+  .mn:not([data-screen='home'], [data-screen='signin'], [data-screen='queue'], [data-screen='entering']) .mn-lost:not(:has(button)) {
+    right: calc(176 * var(--xb-u));
+    left: auto;
+    transform: none;
+  }
+}
+.mn:not([data-screen='home'], [data-screen='signin'], [data-screen='queue'], [data-screen='entering']) .mn-lost p.mn-lost__more {
+  margin-top: 0;
+}
+
+/* ---- the screen stands upright */
+.mn-turn {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: max(6vh, 24px) 24px 24px;
+  /* (upright the upper third is ceiling: it is said there, and the table stays to be seen) */
+  background: linear-gradient(rgba(4, 6, 10, 0.94) 30%, rgba(4, 6, 10, 0.7) 44%, rgba(4, 6, 10, 0.25) 62%);
+}
+/* what is on the page for the wide screen would only be in pieces here */
+body:has(.mn-turn) :is(.mn, .v2-hud, .v2-ui) {
+  visibility: hidden;
+}
+.mn-turn__what {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--xb-text-dim);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.mn-turn svg {
+  margin-bottom: 16px;
+  color: var(--xb-text-dim);
+}
+.mn-turn h2 {
+  margin-bottom: 6px;
+  color: var(--xb-text);
+  font-size: 24px;
+  font-weight: var(--xb-fw-strong);
+  line-height: 1.3;
+}
+.mn-turn button {
+  min-height: 48px;
+  margin-top: 20px;
+  font-size: 16px;
+}
+.mn-turn__hint {
+  margin-top: 20px !important;
+  max-width: 17em;
+  color: var(--xb-text-faint);
+  font-size: 13px;
+  text-wrap: balance;
+}
+/* upright only two of them are in the picture; it is turned, and there are four */
+.mn-turn__phone {
+  color: var(--xb-text);
+  transform: rotate(-90deg);
+  transform-origin: 70px 70px;
+  animation: mn-turn 3.6s var(--xb-ease) infinite;
+}
+.mn-turn__out {
+  animation: mn-turn-out 3.6s linear infinite;
+}
+@keyframes mn-turn {
+  0%,
+  28% {
+    transform: rotate(0deg);
+  }
+  48%,
+  92% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@keyframes mn-turn-out {
+  0%,
+  34% {
+    opacity: 0.12;
+  }
+  46%,
+  92% {
+    opacity: 1;
+  }
+  98%,
+  100% {
+    opacity: 0.12;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-turn__phone,
+  .mn-turn__out {
+    animation: none;
+  }
+}

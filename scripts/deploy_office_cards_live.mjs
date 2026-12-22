@@ -260,7 +260,11 @@ async function buildAndDeployPages(wranglerBin, workerUrl) {
   const distClient = path.join(ROOT_DIR, 'dist', 'client');
   fs.writeFileSync(
     path.join(distClient, '_headers'),
-    `/models/*\n  Content-Type: model/gltf-binary\n  Cache-Control: public, max-age=31536000, immutable\n`,
+    // (no Content-Type: beside the .glb files there are pictures and notes, and a picture under a wrong type is not shown)
+    // (the files keep their names when they are made again: after an hour the browser asks whether they are still the same)
+    // (the voices are asked for with the mark of the recording in their address, ?v=..., so a new recording has a new address)
+    `/models/*\n  Cache-Control: public, max-age=3600, must-revalidate\n` +
+      `/voices/*\n  Cache-Control: public, max-age=31536000, immutable\n`,
     'utf8',
   );
 
@@ -514,7 +518,7 @@ async function smokeVerifyLive(workerUrl, pagesUrl) {
     try {
       const p = await fetch(pagesUrl, { headers: { 'User-Agent': GOOGLE_AGENT_UA } });
       const html = await p.text();
-      if (p.status === 200 && html.includes('app.js')) {
+      if (p.status === 200 && html.includes('id="root"') && /\/assets\/index-[^"]+\.js/.test(html)) {
         pagesOk = true;
         break;
       }

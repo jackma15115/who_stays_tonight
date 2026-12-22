@@ -1,0 +1,48 @@
+{
+  "note": "Who speaks with which voice: edge-tts's name of it, and speed, pitch as it takes them (relative to the voice). After a change: record.py. For now A of pilot.json for everybody. `record.py --pick \"老周 B, 小唐 A\"` puts the choice of captures/review/lines.html in here. stop: the longest silence between two sentences, in seconds. kbit: of the files the game loads. mutter: what is said under the breath (words.json, mutters), against the person's own voice: rate and pitch added, and so many dB quieter.",
+  "words": "own",
+  "kbit": 40,
+  "mutter": { "rate": -8, "pitch": -6, "db": -9 },
+  "people": {
+    "lao_zhou": {
+      "stop": 0.42,
+      "zh": { "voice": "zh-CN-YunjianNeural", "rate": "-18%", "pitch": "-10Hz" },
+      "en": { "voice": "en-US-ChristopherNeural", "rate": "-16%", "pitch": "-12Hz" }
+    },
+    "vivian": {
+      "stop": 0.36,
+      "zh": { "voice": "zh-CN-XiaoxiaoNeural", "rate": "-10%", "pitch": "-12Hz" },
+      "en": { "voice": "en-US-AvaNeural", "rate": "-10%", "pitch": "-10Hz" }
+    },
+    "a_jie": {
+      "stop": 0.25,
+      "zh": { "voice": "zh-CN-YunxiNeural", "rate": "+8%", "pitch": "-10Hz" },
+      "en": { "voice": "en-US-BrianNeural", "rate": "+8%", "pitch": "-4Hz" }
+    },
+    "wang_jie": {
+      "stop": 0.28,
+      "zh": { "voice": "zh-CN-liaoning-XiaobeiNeural", "rate": "+4%", "pitch": "-24Hz" },
+      "en": { "voice": "en-US-JennyNeural", "rate": "+0%", "pitch": "-26Hz" }
+    },
+    "xiao_tang": {
+      "stop": 0.38,
+      "zh": { "voice": "zh-CN-XiaoyiNeural", "rate": "-2%", "pitch": "-2Hz" },
+      "en": { "voice": "en-US-EmmaNeural", "rate": "-2%", "pitch": "+22Hz" }
+    },
+    "tony": {
+      "stop": 0.25,
+      "zh": { "voice": "zh-TW-YunJheNeural", "rate": "+12%", "pitch": "+4Hz" },
+      "en": { "voice": "en-GB-OliverNeural", "rate": "+12%", "pitch": "+0Hz" }
+    },
+    "qiang_ge": {
+      "stop": 0.5,
+      "zh": { "voice": "zh-CN-YunyangNeural", "rate": "-14%", "pitch": "-24Hz" },
+      "en": { "voice": "en-US-RogerNeural", "rate": "-14%", "pitch": "-12Hz" }
+    },
+    "keke": {
+      "stop": 0.5,
+      "zh": { "voice": "zh-TW-HsiaoYuNeural", "rate": "-12%", "pitch": "-12Hz" },
+      "en": { "voice": "en-US-AriaNeural", "rate": "-18%", "pitch": "-14Hz" }
+    }
+  }
+}

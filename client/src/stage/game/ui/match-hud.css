@@ -1,0 +1,752 @@
+/*
+ * The React part of what lies over a match (see MatchHud.tsx), on the kit's tokens and classes.
+ * Nothing sits at the top centre: the wall clock and the banners of the room are read there.
+ */
+.v2-ui {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+}
+.v2-ui[hidden] {
+  display: none;
+}
+.v2-ui .v2-i {
+  display: inline-flex;
+  flex: none;
+}
+.v2-ui button {
+  font: inherit;
+  letter-spacing: inherit;
+  touch-action: manipulation;
+}
+
+/* ---- the small buttons ---- */
+.v2-tool {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--xb-chip-h);
+  height: var(--xb-chip-h);
+  margin: 0;
+  padding: 0;
+  border-radius: var(--xb-r-chip);
+  color: var(--xb-text);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.v2-tool .xb-icon {
+  width: var(--xb-icon-small);
+  height: var(--xb-icon-small);
+}
+.v2-tool[aria-expanded='true'],
+.v2-tool[data-held] {
+  border-color: var(--xb-line-strong);
+  background: var(--xb-glass-raised);
+}
+/* (something was said while the panel was closed) */
+.v2-tool[data-new]::after {
+  position: absolute;
+  top: calc(5 * var(--xb-u));
+  left: calc(22 * var(--xb-u));
+  width: calc(6 * var(--xb-u));
+  height: calc(6 * var(--xb-u));
+  border-radius: 50%;
+  background: var(--xb-accent);
+  content: '';
+}
+.v2-ui[data-input='touch'] .v2-tool {
+  min-width: 44px;
+  height: 44px;
+}
+.v2-ui[data-input='touch'] .v2-tool .xb-key {
+  display: none;
+}
+
+/* ---- top right ---- */
+.v2-corner {
+  position: absolute;
+  top: calc(var(--xb-s3) + var(--xb-safe-t));
+  right: calc(var(--xb-s3) + var(--xb-safe-r));
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--xb-s2);
+}
+.v2-corner__row {
+  display: flex;
+  align-items: center;
+  gap: var(--xb-s2);
+}
+.v2-slow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xb-inset);
+  height: calc(26 * var(--xb-u));
+  padding: 0 var(--xb-s2);
+  border-radius: var(--xb-r-chip);
+  color: var(--xb-alert);
+  font-size: var(--xb-fs-small);
+}
+.v2-slow .xb-icon {
+  width: calc(14 * var(--xb-u));
+  height: calc(14 * var(--xb-u));
+}
+.v2-menu {
+  width: calc(208 * var(--xb-u));
+  padding: var(--xb-inset);
+}
+.v2-ui .v2-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--xb-s2);
+  width: 100%;
+  height: calc(34 * var(--xb-u));
+  margin: 0;
+  padding: 0 var(--xb-s2);
+  border: 0;
+  border-radius: var(--xb-r-chip);
+  background: none;
+  color: var(--xb-text);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.v2-row .xb-icon {
+  width: var(--xb-icon-small);
+  height: var(--xb-icon-small);
+  color: var(--xb-text-dim);
+}
+.v2-row em {
+  margin-left: auto;
+  color: var(--xb-text-dim);
+  font-style: normal;
+}
+.v2-ui .v2-row--leave {
+  margin-top: var(--xb-s1);
+  border-top: 1px solid var(--xb-line-faint);
+  border-radius: 0 0 var(--xb-r-chip) var(--xb-r-chip);
+}
+.v2-row[data-sure],
+.v2-row[data-sure] .xb-icon {
+  color: var(--xb-alert);
+}
+@media (hover: hover) {
+  .v2-row:hover {
+    background: rgba(214, 226, 244, 0.08);
+  }
+  .v2-tool:hover {
+    border-color: var(--xb-line-strong);
+  }
+}
+
+/* ---- trouble: under the status line, top left ---- */
+.v2-notices {
+  position: absolute;
+  top: calc(var(--xb-s3) + var(--xb-safe-t) + 34 * var(--xb-u));
+  left: calc(var(--xb-s3) + var(--xb-safe-l));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--xb-s2);
+}
+.v2-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--xb-s2);
+  min-height: calc(30 * var(--xb-u));
+  margin: 0;
+  padding: var(--xb-s1) calc(10 * var(--xb-u));
+  border-radius: var(--xb-r-chip);
+  color: var(--xb-text);
+  font-size: var(--xb-fs-small);
+  line-height: 1.4;
+  text-align: left;
+  pointer-events: auto;
+}
+.v2-notice[data-bad] {
+  border-color: var(--xb-alert-line);
+}
+.v2-notice .xb-icon {
+  width: calc(14 * var(--xb-u));
+  height: calc(14 * var(--xb-u));
+}
+
+/* ---- talk: bottom left; on a touch screen above the thumb's tile ---- */
+.v2-talk {
+  position: absolute;
+  bottom: calc(var(--xb-s4) + var(--xb-safe-b));
+  left: calc(var(--xb-s3) + var(--xb-safe-l));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--xb-s2);
+}
+.v2-talk__row {
+  display: flex;
+  gap: var(--xb-s2);
+}
+.v2-talk__row .v2-tool:first-child {
+  gap: var(--xb-inset);
+  padding: 0 var(--xb-inset);
+}
+.v2-ui[data-input='touch'] .v2-talk {
+  bottom: calc(var(--xb-s4) + var(--xb-safe-b) + var(--xb-touch) + var(--xb-s2));
+}
+/* (item mode: over the button lie the player's items, what they say goes beside it) */
+.v2-ui[data-items] .v2-talk > .v2-who__line {
+  position: absolute;
+  bottom: 0;
+  left: calc(100% + var(--xb-s2));
+  width: max-content;
+}
+/* (the phone is up before the player's eyes) */
+.v2-ui[data-reading] .v2-talk,
+.v2-ui[data-reading] .v2-corner {
+  display: none;
+}
+.v2-talk__panel {
+  width: calc(236 * var(--xb-u));
+  padding: var(--xb-s2);
+}
+.v2-talk__list {
+  max-height: calc(132 * var(--xb-u));
+  margin-bottom: var(--xb-s2);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--xb-line-strong) transparent;
+}
+.v2-talk__list p {
+  margin: 0;
+  padding: calc(3 * var(--xb-u)) calc(2 * var(--xb-u));
+  color: var(--xb-text);
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+.v2-talk__list b {
+  margin-right: var(--xb-inset);
+  color: var(--xb-text-dim);
+  font-weight: var(--xb-fw);
+}
+.v2-talk__list .v2-i {
+  vertical-align: middle;
+}
+.v2-talk__list .xb-icon {
+  width: var(--xb-icon-small);
+  height: var(--xb-icon-small);
+}
+.v2-talk__icons {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: calc(2 * var(--xb-u));
+}
+.v2-talk__icons button {
+  display: grid;
+  place-items: center;
+  height: calc(28 * var(--xb-u));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--xb-r-key);
+  background: none;
+  color: var(--xb-text);
+  cursor: pointer;
+}
+.v2-talk__icons .xb-icon {
+  width: calc(20 * var(--xb-u));
+  height: calc(20 * var(--xb-u));
+}
+.v2-talk__icons button:active {
+  background: var(--xb-accent-wash);
+}
+@media (hover: hover) {
+  .v2-talk__icons button:hover {
+    background: rgba(214, 226, 244, 0.1);
+  }
+}
+.v2-ui[data-input='touch'] .v2-talk__icons button {
+  height: 40px;
+}
+.v2-ui[data-input='touch'] .v2-talk__list {
+  max-height: calc(52 * var(--xb-u));
+}
+.v2-talk__say {
+  display: flex;
+  margin-top: var(--xb-s2);
+  border: 1px solid var(--xb-line);
+  border-radius: var(--xb-r-chip);
+}
+.v2-talk__say:focus-within {
+  border-color: var(--xb-accent-line);
+}
+.v2-talk__say input {
+  flex: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  height: var(--xb-row-h);
+  margin: 0;
+  padding: 0 var(--xb-s2);
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--xb-text);
+  font: inherit;
+  letter-spacing: 0.02em;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.v2-talk__say input::placeholder {
+  color: var(--xb-text-faint);
+}
+.v2-talk__say button {
+  display: grid;
+  place-items: center;
+  width: var(--xb-row-h);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--xb-text-dim);
+  cursor: pointer;
+}
+.v2-talk__say .xb-icon {
+  width: var(--xb-icon-small);
+  height: var(--xb-icon-small);
+}
+
+/* ---- a private room, waiting ---- */
+.v2-btn--go {
+  border-color: var(--xb-accent-line);
+}
+.v2-btn--go .xb-icon {
+  color: var(--xb-accent);
+}
+.v2-waiting {
+  position: absolute;
+  bottom: calc(var(--xb-s5) + var(--xb-safe-b));
+  left: 50%;
+  width: calc(300 * var(--xb-u));
+  margin-left: calc(-150 * var(--xb-u));
+}
+.v2-waiting__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--xb-text-dim);
+}
+.v2-waiting__head b {
+  color: var(--xb-text);
+  font-size: var(--xb-fs-head);
+  letter-spacing: 0.22em;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.v2-waiting ol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--xb-inset);
+  margin: var(--xb-s3) 0;
+  padding: 0;
+  list-style: none;
+}
+.v2-waiting li {
+  overflow: hidden;
+  padding: calc(8 * var(--xb-u));
+  border: 1px solid var(--xb-line-faint);
+  border-radius: var(--xb-r-chip);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v2-waiting li[data-empty] {
+  border-style: dashed;
+  color: var(--xb-text-faint);
+}
+.v2-waiting__do {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--xb-s2);
+}
+.v2-waiting__do .xb-btn {
+  padding: 0 var(--xb-s3);
+}
+.v2-waiting__wait {
+  color: var(--xb-text-dim);
+}
+
+/* ---- the end: a sheet of office paper in a dark room ---- */
+/* (low: the faces beside the winner stay free) */
+.v2-end {
+  position: absolute;
+  bottom: calc(var(--xb-s4) + var(--xb-safe-b));
+  right: calc(56 * var(--xb-u) + var(--xb-safe-r));
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--xb-s3);
+  width: calc(292 * var(--xb-u));
+  pointer-events: auto;
+  animation: v2-paper 420ms var(--xb-ease) both;
+}
+/* (never over the one who won; beside the talk button) */
+.v2-end[data-side='left'] {
+  right: auto;
+  left: calc(96 * var(--xb-u) + var(--xb-safe-l));
+}
+@keyframes v2-paper {
+  from {
+    opacity: 0;
+    transform: translateY(calc(14 * var(--xb-u)));
+  }
+}
+.v2-paper {
+  position: relative;
+  padding: calc(18 * var(--xb-u)) calc(20 * var(--xb-u)) calc(14 * var(--xb-u));
+  background: linear-gradient(168deg, #b3b2ab 0%, #a09f99 46%, #7e7d79 100%);
+  color: #1d2024;
+  font-size: var(--xb-fs-small);
+  letter-spacing: 0.03em;
+  filter: drop-shadow(0 calc(12 * var(--xb-u)) calc(22 * var(--xb-u)) rgba(0, 0, 0, 0.6));
+  transform: rotate(-0.7deg);
+}
+.v2-paper header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--xb-s2);
+  padding-bottom: var(--xb-s2);
+  border-bottom: calc(1.5 * var(--xb-u)) solid #2a2d32;
+}
+.v2-paper h2 {
+  margin: 0;
+  color: inherit;
+  font: var(--xb-fw-strong) var(--xb-fs-head) / 1.2 var(--xb-font);
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+.v2-paper header span {
+  color: #4b4e53;
+  font-size: var(--xb-fs-micro);
+  white-space: nowrap;
+}
+.v2-paper dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: var(--xb-s3);
+  margin: 0;
+}
+.v2-paper dl > div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  padding: calc(4.4 * var(--xb-u)) 0;
+  border-bottom: 1px solid rgba(29, 32, 36, 0.28);
+  line-height: 1.35;
+}
+.v2-paper dt {
+  min-width: calc(52 * var(--xb-u));
+  white-space: nowrap;
+  color: #3f4247;
+}
+.v2-paper dd {
+  margin: 0;
+  font-weight: var(--xb-fw-strong);
+}
+.v2-paper footer {
+  margin-top: var(--xb-s2);
+  color: #34373b;
+  font-size: var(--xb-fs-micro);
+}
+.v2-paper__time {
+  display: flex;
+  align-items: baseline;
+  gap: var(--xb-s2);
+  margin: 0;
+  padding: var(--xb-s1) 0;
+  border-bottom: 1px solid rgba(29, 32, 36, 0.28);
+  font: 700 calc(26 * var(--xb-u)) / 1 'Office Mono', 'Consolas', monospace;
+  letter-spacing: 0;
+}
+.v2-paper__time small {
+  font: var(--xb-fw-strong) var(--xb-fs-body) / 1 var(--xb-font);
+}
+/* (printed on the machine's roll) */
+.v2-paper--out {
+  transform: rotate(0.5deg);
+}
+.v2-paper__stamp {
+  position: absolute;
+  right: calc(16 * var(--xb-u));
+  bottom: calc(66 * var(--xb-u));
+  padding: calc(5 * var(--xb-u)) calc(9 * var(--xb-u));
+  border: calc(2.5 * var(--xb-u)) solid currentColor;
+  color: #7d1c20;
+  font: var(--xb-fw-strong) calc(21 * var(--xb-u)) / 1.1 var(--xb-font);
+  letter-spacing: 0.14em;
+  opacity: 0.78;
+  mix-blend-mode: multiply;
+  transform: rotate(-11deg);
+}
+.v2-paper__stamp:lang(en) {
+  font-size: calc(17 * var(--xb-u));
+  letter-spacing: 0.06em;
+}
+.v2-end__do {
+  display: flex;
+  gap: var(--xb-s2);
+}
+.v2-end__do .xb-chip {
+  flex: 1;
+  justify-content: center;
+}
+.v2-end__do .xb-icon {
+  width: var(--xb-icon-small);
+  height: var(--xb-icon-small);
+}
+.v2-ui[data-input='touch'] .v2-end__do .xb-chip {
+  flex: 1 1 0;
+  gap: var(--xb-inset);
+  flex-direction: row;
+  max-width: none;
+  height: 44px;
+}
+/* (what only a phone's bar has) */
+.v2-ui .v2-talk__past,
+.v2-ui .v2-talk__shut {
+  display: none;
+}
+@media (max-height: 800px) {
+  /* a low screen: closer lines, so that the sheet ends under the chin beside it */
+  .v2-paper {
+    padding-top: calc(12 * var(--xb-u));
+    padding-bottom: calc(9 * var(--xb-u));
+  }
+  .v2-end {
+    bottom: calc(var(--xb-s2) + var(--xb-safe-b));
+    gap: var(--xb-s2);
+  }
+  .v2-paper dl > div {
+    padding: calc(1.4 * var(--xb-u)) 0;
+  }
+  .v2-paper__stamp {
+    bottom: calc(50 * var(--xb-u));
+  }
+}
+@media (max-height: 480px) {
+  /* a phone held sideways: a slip with the four facts that matter, low enough to leave the face beside it free */
+  .v2-end {
+    right: calc(var(--xb-s3) + var(--xb-safe-r));
+    bottom: calc(var(--xb-s2) + var(--xb-safe-b));
+    gap: var(--xb-s1);
+    width: calc(262 * var(--xb-u));
+  }
+  .v2-end[data-side='left'] {
+    left: calc(var(--xb-s3) + var(--xb-safe-l));
+  }
+  /* (laid out, unseen, until the stage has said which side covers the least) */
+  .v2-end:not([data-placed]) {
+    visibility: hidden;
+  }
+  /* (its way out is on the sheet) */
+  .v2-ui:has(.v2-end) .v2-corner {
+    display: none;
+  }
+  .v2-paper {
+    padding: calc(6 * var(--xb-u)) calc(13 * var(--xb-u)) calc(3 * var(--xb-u));
+  }
+  .v2-paper h2 {
+    font-size: var(--xb-fs-title);
+  }
+  .v2-paper header span,
+  .v2-paper footer,
+  .v2-paper dl > div:not([data-short]) {
+    display: none;
+  }
+  .v2-paper dl {
+    grid-template-columns: 2fr 3fr;
+  }
+  .v2-paper dl > div {
+    display: block;
+    grid-column: auto;
+    padding: calc(2 * var(--xb-u)) 0;
+  }
+  .v2-paper dl > div:nth-last-child(-n + 2) {
+    border-bottom: 0;
+  }
+  .v2-paper dt {
+    font-size: calc(9.5 * var(--xb-u));
+    line-height: 1.25;
+  }
+  .v2-paper dd {
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .v2-paper__stamp {
+    top: calc(7 * var(--xb-u));
+    right: calc(11 * var(--xb-u));
+    bottom: auto;
+    padding: calc(2 * var(--xb-u)) calc(6 * var(--xb-u));
+    border-width: calc(2 * var(--xb-u));
+    font-size: calc(13 * var(--xb-u));
+    transform: rotate(-6deg);
+  }
+  .v2-paper__stamp:lang(en) {
+    font-size: calc(11 * var(--xb-u));
+  }
+  .v2-paper__time {
+    position: absolute;
+    top: calc(8 * var(--xb-u));
+    right: calc(13 * var(--xb-u));
+    padding: 0;
+    border: 0;
+    font-size: calc(17 * var(--xb-u));
+  }
+  /* beside the buttons in the corner: under the status line is a face, and next to it the wall clock */
+  .v2-notices {
+    top: calc(4px + var(--xb-safe-t));
+    right: calc(var(--v2-corner, 62px) + 8px);
+    left: auto;
+    align-items: flex-end;
+  }
+
+  /* the menu: one row along the upper edge as well, beside its button; a panel in the corner lay over the neighbour on the right */
+  /* (over the status line while it is open, which has the room for longer words; on a narrower phone it takes a second line
+     rather than push the way out off the picture) */
+  .v2-ui .v2-menu {
+    position: fixed;
+    top: calc(4px + var(--xb-safe-t));
+    right: calc(var(--xb-s3) + var(--xb-safe-r) + 52px);
+    left: calc(var(--xb-s3) + var(--xb-safe-l));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0;
+    box-sizing: border-box;
+    width: auto;
+    height: auto;
+    min-height: 40px;
+    padding: 1px var(--xb-s1);
+    background: rgba(10, 14, 21, 0.94);
+    backdrop-filter: none;
+  }
+  .v2-ui .v2-menu .v2-row {
+    flex: 0 0 auto;
+    width: auto;
+    height: 38px;
+    gap: 5px;
+    padding: 0 7px;
+  }
+  .v2-ui .v2-menu .v2-row em {
+    margin-left: 2px;
+  }
+  .v2-ui .v2-menu .v2-row--leave {
+    margin: 0 0 0 4px;
+    border-top: 0;
+    border-left: 1px solid var(--xb-line-faint);
+    border-radius: 0 var(--xb-r-chip) var(--xb-r-chip) 0;
+  }
+
+  /* talk: one bar along the upper edge, over nobody and no card, and out of the way of the phone's own keyboard */
+  .v2-talk:has(.v2-talk__panel) .v2-talk__row {
+    display: none;
+  }
+  .v2-ui .v2-talk__panel {
+    position: fixed;
+    top: calc(4px + var(--xb-safe-t));
+    right: calc(var(--xb-s3) + var(--xb-safe-r) + 52px);
+    left: calc(var(--v2-status-end, 160px) + 8px);
+    display: flex;
+    align-items: center;
+    gap: var(--xb-s1);
+    width: auto;
+    height: 40px;
+    padding: 0 var(--xb-s1);
+    /* (no glass: what was said is placed on the picture, not in the bar) */
+    background: rgba(10, 14, 21, 0.94);
+    backdrop-filter: none;
+    animation: none;
+  }
+  .v2-ui .v2-talk__icons {
+    display: flex;
+    flex: 0 1 auto;
+    gap: 0;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .v2-ui .v2-talk__icons button {
+    flex: 0 0 32px;
+    height: 38px;
+  }
+  .v2-ui .v2-talk__say {
+    flex: 1 1 120px;
+    min-width: 120px;
+    margin: 0;
+  }
+  .v2-ui .v2-talk__past,
+  .v2-ui .v2-talk__shut {
+    display: grid;
+    flex: 0 0 34px;
+    place-items: center;
+    height: 38px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--xb-r-key);
+    background: none;
+    color: var(--xb-text);
+  }
+  .v2-ui .v2-talk__past .xb-icon,
+  .v2-ui .v2-talk__shut .xb-icon {
+    width: calc(18 * var(--xb-u));
+    height: calc(18 * var(--xb-u));
+  }
+  .v2-ui .v2-talk__past[aria-expanded='true'] {
+    background: var(--xb-accent-wash);
+  }
+  .v2-ui .v2-talk__past:disabled {
+    opacity: 0.35;
+  }
+  .v2-ui .v2-talk__list {
+    position: fixed;
+    bottom: calc(var(--xb-s4) + var(--xb-safe-b) + var(--xb-touch) + var(--xb-s2));
+    left: calc(var(--xb-s3) + var(--xb-safe-l));
+    display: none;
+    box-sizing: border-box;
+    width: 196px;
+    max-height: 96px;
+    margin: 0;
+    padding: var(--xb-inset) var(--xb-s2);
+    border: 1px solid var(--xb-line);
+    border-radius: var(--xb-r-chip);
+    background: rgba(10, 14, 21, 0.9);
+    font-size: var(--xb-fs-small);
+  }
+  .v2-ui .v2-talk__panel[data-past] .v2-talk__list {
+    display: block;
+  }
+}
+
+/* ---- the graphics card is gone: over the canvas, under what is said about the match; over that too when it stays away ---- */
+.v2-dark {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: #04060a;
+}
+.v2-dark[data-gone] {
+  z-index: 13;
+}
+
+/* (a switch that is on: the flat hand) */
+.v2-tool[aria-pressed='true'] {
+  border-color: var(--xb-accent-line);
+  color: var(--xb-accent);
+}

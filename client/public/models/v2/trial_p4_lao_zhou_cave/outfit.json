@@ -1,0 +1,61 @@
+{
+ "recipe": [
+  "share4"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "outfit_share": {
+   "class": "cloth"
+  }
+ },
+ "notes": [
+  "shorts: 304 faces under the hide left out"
+ ],
+ "pieces": [
+  {
+   "name": "fur_edges",
+   "attach": "the garment's own edge, with its weights",
+   "triangles": 3572,
+   "materials": [
+    "outfit_share"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "hide_shorts",
+   "attach": "copy of the body's own surface",
+   "triangles": 297,
+   "materials": [
+    "outfit_share"
+   ],
+   "worst_stretch": 1.05,
+   "failing_poses": {}
+  },
+  {
+   "name": "red_tie",
+   "attach": "surface under it; the band rides on the neck",
+   "triangles": 736,
+   "materials": [
+    "outfit_share"
+   ],
+   "worst_stretch": 1.16,
+   "failing_poses": {}
+  },
+  {
+   "name": "tooth_string",
+   "attach": "surface under it, arms left out",
+   "triangles": 1142,
+   "materials": [
+    "outfit_share"
+   ],
+   "worst_stretch": 1.07,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "props_glb_bytes": 1622844,
+ "triangles": 5747,
+ "materials": 1
+}

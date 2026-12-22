@@ -1,0 +1,143 @@
+{
+  "id": "p3_a_jie_soc",
+  "macro": {
+    "gender": 1,
+    "age": 0.52,
+    "muscle": 0.3,
+    "weight": 0.31,
+    "proportions": 0.5,
+    "height": 0.56,
+    "race": {
+      "asian": 0.72,
+      "caucasian": 0.28,
+      "african": 0
+    }
+  },
+  "targets": {
+    "head-rectangular": 0.15,
+    "head-fat-decr": 0.5,
+    "chin-width-decr": 0.2,
+    "sym:eye-bag-incr": 0.1,
+    "sym:eye-height2-incr": 0.2,
+    "mouth-angles-up": 0.2,
+    "sym:ear-wing-incr": 0.3,
+    "head-oval": 0.4,
+    "sym:eye-scale-incr": 1,
+    "head-scale-horiz-incr": 0,
+    "sym:cheek-bones-incr": 0.2,
+    "chin-prominent-incr": 0.6,
+    "eyebrows-trans-up": 0,
+    "sym:eye-corner2-up": 0.15,
+    "nose-scale-horiz-decr": 0.3,
+    "nose-scale-vert-decr": 0.4,
+    "nose-point-up": 0.15,
+    "mouth-upperlip-height-incr": 0.3,
+    "mouth-lowerlip-height-incr": 0.35,
+    "neck-scale-horiz-decr": 0.3,
+    "neck-double-decr": 0.9,
+    "neck-scale-depth-decr": 0.4,
+    "head-scale-vert-incr": 0
+  },
+  "skin": "young_asian_male",
+  "eyes": "high-poly",
+  "eyelashes": "eyelashes01",
+  "teeth": "teeth_base",
+  "tongue": "tongue01",
+  "eyebrows": "eyebrow012",
+  "hair": "short03",
+  "hair_mirror": true,
+  "hair_fringe": {
+    "lift": 0.04,
+    "keep": 0.35
+  },
+  "scalp_fill": 0.9,
+  "tints": {
+    "hair": "#2a2625"
+  },
+  "garments": [
+    {
+      "slot": "top",
+      "asset": "toigo_suit_with_jacket_and_bowtie"
+    },
+    {
+      "slot": "shoes",
+      "asset": "shoes05"
+    },
+    {
+      "slot": "eyewear",
+      "asset": "spamrakuen_tbm_glasses_frames_01"
+    }
+  ],
+  "look": {
+    "skin": "#e6c6b0",
+    "lips": "#a47a72",
+    "lip_strength": 0.4,
+    "lip_gradient": 0.2,
+    "lip_gloss": 0,
+    "lip_line": 0.8,
+    "blush_strength": 0.06,
+    "shadow": "#5e4a4c",
+    "shadow_strength": 0.12,
+    "liner": 0.6,
+    "lash_line": 0.8,
+    "lower_liner": 0.15,
+    "lash_strength": 0.35,
+    "crease": 0,
+    "contour": 0.2,
+    "cheek_shade": 0,
+    "highlight": 0.4,
+    "dark_circles": 0,
+    "stubble": 0.1,
+    "brow": "#2e2623",
+    "brow_paint": 0.9,
+    "brow_strength": 0,
+    "brow_shape": {
+      "thick": 0.22,
+      "arch": 0.08,
+      "tilt": 0.03,
+      "drop": 0.05,
+      "gap": 0.12,
+      "end": 0.2
+    },
+    "iris": "#54422f",
+    "iris_inner": "#7a5d38",
+    "iris_scale": 1.28,
+    "lash_strip": 1,
+    "lash_length": 0.0045,
+    "lid_crease": 0.45,
+    "iris_ring": 0.7,
+    "form": 0.3,
+    "lip_form": 1,
+    "brow_steady": 1,
+    "variation": 0.4,
+    "under_eye": 0.6
+  },
+  "rest_face": {
+    "eyeBlinkLeft": 0.22,
+    "eyeBlinkRight": 0.22,
+    "browInnerUp": 0.12,
+    "mouthPressLeft": 0.15,
+    "mouthPressRight": 0.15
+  },
+  "face": {
+    "features": 1.1,
+    "eyes": 1.27,
+    "eye_apart": 0.2,
+    "eye_tilt": 3,
+    "mouth_back": 0.003,
+    "taper": 0.2,
+    "neck": 0.12,
+    "head": 1.05,
+    "lower": 0.11,
+    "forehead": 0.06,
+    "cheeks": 0,
+    "lips": 0.55,
+    "width": 0.94,
+    "cheek_smooth": 1,
+    "cheek_full": 0.001
+  },
+  "hair_style": "a_jie",
+  "dyes": {
+    "top": "#1b2550"
+  }
+}

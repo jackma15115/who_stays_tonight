@@ -1,0 +1,28 @@
+{
+  "base": "keke",
+  "outfit": "keke.cave",
+  "garments": [
+    {
+      "slot": "eyewear",
+      "asset": "spamrakuen_sagerfrogs_glasses_03"
+    }
+  ],
+  "tints": {
+    "hair": "#3a2f37",
+    "eyewear": "#c8a45c"
+  },
+  "look": {
+    "cheek_paint": "#8c3a1c"
+  },
+  "rest_face": {
+    "eyeBlinkLeft": 0.24,
+    "eyeBlinkRight": 0.24,
+    "browOuterUpLeft": 0.16,
+    "mouthFrownLeft": 0.12,
+    "mouthFrownRight": 0.12
+  },
+  "legs": "together",
+  "props": [
+    "draft4"
+  ]
+}

@@ -1,0 +1,223 @@
+{
+ "recipe": [
+  "redcarpet4"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_redcarpet_sequin": {
+   "class": "sequin"
+  },
+  "outfit_redcarpet_silk": {
+   "class": "satin",
+   "roughness": 0.42,
+   "env": 0.4
+  },
+  "outfit_redcarpet": {
+   "class": "cloth"
+  },
+  "outfit_redcarpet_gem": {
+   "class": "leather",
+   "roughness": 0.22,
+   "env": 0.9
+  },
+  "outfit_redcarpet_crystal": {
+   "class": "cloth",
+   "roughness": 0.16,
+   "env": 4.0,
+   "lit": 0.2
+  },
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.16
+  },
+  "outfit_sheer": {
+   "class": "sheer",
+   "base": 0.8,
+   "tint": "#0b0b0f"
+  }
+ },
+ "notes": [
+  "shoes: 0 sock parts dropped, 2 kept; carried back to the flat foot {'l': {'pitch_deg': 0.0, 'toe_box_low_mm': -9.2, 'tip_ahead_mm': 170.9}, 'r': {'pitch_deg': 0.0, 'toe_box_low_mm': -9.2, 'tip_ahead_mm': 170.9}}; the build's own hidden-skin list kept",
+  "stockings: 41 places of the foot drawn into the shoe",
+  "stockings_trim: 0 places of the foot drawn into the shoe"
+ ],
+ "pieces": [
+  {
+   "name": "gown_body",
+   "attach": "surface under it",
+   "triangles": 2102,
+   "materials": [
+    "outfit_redcarpet_sequin"
+   ],
+   "worst_stretch": 1.34,
+   "failing_poses": {}
+  },
+  {
+   "name": "gown_trims",
+   "attach": "surface under it, exactly as the cloth it edges",
+   "triangles": 2246,
+   "materials": [
+    "outfit_redcarpet_crystal",
+    "outfit_redcarpet_silk"
+   ],
+   "worst_stretch": 1.05,
+   "failing_poses": {}
+  },
+  {
+   "name": "staff_card",
+   "attach": "surface under it",
+   "triangles": 212,
+   "materials": [
+    "outfit_redcarpet",
+    "outfit_redcarpet_gem"
+   ],
+   "worst_stretch": 1.04,
+   "failing_poses": {}
+  },
+  {
+   "name": "gloves",
+   "attach": "copy of the arm's own surface",
+   "triangles": 3416,
+   "materials": [
+    "outfit_redcarpet_silk"
+   ],
+   "worst_stretch": 3.14,
+   "failing_poses": {
+    "play@2": {
+     "worst_stretch": 3.14,
+     "long_edges": 6,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@2": {
+     "worst_stretch": 1.75,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone@2": {
+     "worst_stretch": 2.11,
+     "long_edges": 7,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone_up@2": {
+     "worst_stretch": 2.64,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "play@0": {
+     "worst_stretch": 3.14,
+     "long_edges": 6,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@0": {
+     "worst_stretch": 1.76,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone@0": {
+     "worst_stretch": 2.16,
+     "long_edges": 3,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone_up@0": {
+     "worst_stretch": 2.64,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone_2@0": {
+     "worst_stretch": 2.63,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "glove_hems",
+   "attach": "the glove's own edge",
+   "triangles": 600,
+   "materials": [
+    "outfit_redcarpet_silk"
+   ],
+   "worst_stretch": 1.2,
+   "failing_poses": {}
+  },
+  {
+   "name": "evening_heels",
+   "attach": "bones: foot, ball",
+   "triangles": 592,
+   "materials": [
+    "outfit_redcarpet_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "stockings",
+   "attach": "copy of the leg's own surface",
+   "triangles": 1500,
+   "materials": [
+    "outfit_sheer",
+    "outfit_redcarpet"
+   ],
+   "worst_stretch": 1.06,
+   "failing_poses": {}
+  },
+  {
+   "name": "stockings_trim",
+   "attach": "surface of the leg",
+   "triangles": 360,
+   "materials": [
+    "outfit_redcarpet"
+   ],
+   "worst_stretch": 1.01,
+   "failing_poses": {}
+  },
+  {
+   "name": "gown_skirt",
+   "attach": "its own weights: trunk, then both thighs across the lap",
+   "triangles": 1792,
+   "materials": [
+    "outfit_redcarpet_sequin",
+    "outfit_redcarpet_silk"
+   ],
+   "worst_stretch": 1.24,
+   "failing_poses": {}
+  },
+  {
+   "name": "hair_slide",
+   "attach": "bone: head",
+   "triangles": 242,
+   "materials": [
+    "outfit_redcarpet_crystal"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "collier",
+   "attach": "surface under it, arms left out",
+   "triangles": 816,
+   "materials": [
+    "outfit_redcarpet_crystal"
+   ],
+   "worst_stretch": 1.01,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 9,
+ "edited": [
+  "shoes_toigo_mj_cloth_shoes.glb"
+ ],
+ "props_glb_bytes": 1327084,
+ "triangles": 13878,
+ "materials": 6
+}

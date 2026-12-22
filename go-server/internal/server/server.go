@@ -1164,7 +1164,7 @@ func (s *Server) handleCreateSoloRoom(w http.ResponseWriter, r *http.Request) {
 		OutfitID:   profile.EquippedOutfitID,
 	})
 	for len(slots) < catalog.TableSize {
-		bot := catalog.MakeBotSlot(diff, usedChars)
+		bot := catalog.MakeBotSlot(diff, usedChars, catalog.CountDressedBots(slots))
 		usedChars[bot.CharID] = true
 		slots = append(slots, bot)
 	}

@@ -1913,7 +1913,7 @@ export class OfficeScene {
       ctx.font = '800 20px "Noto Sans SC", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('今晚谁留 · ROOM 03', 256, 444);
+      ctx.fillText('下班别走 · ROOM 03', 256, 444);
     }
     const tex = this.registerTexture(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -2957,7 +2957,7 @@ export class OfficeScene {
 
     // 4. Calm Architectural Conference Room Plaques on Back & Side Walls
     this.mountWallBanner(
-      '三号会议室 · 夜间留守桌',
+      '三号会议室 · 加班专用',
       'CONFERENCE ROOM 03 · LATE HOURS',
       0,
       2.28,
@@ -4371,7 +4371,7 @@ export class OfficeScene {
       ctx.fillStyle = '#fde68a';
       ctx.font = '800 22px "Noto Sans SC", monospace';
       ctx.textAlign = 'left';
-      ctx.fillText('本局真牌 · TRUE CARD', 184, 42);
+      ctx.fillText('本轮真牌 · TRUE CARD', 184, 42);
 
       ctx.fillStyle = '#ffffff';
       ctx.font = '900 42px "Noto Sans SC", "PingFang SC", sans-serif';

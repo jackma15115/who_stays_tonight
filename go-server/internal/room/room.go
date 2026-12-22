@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"math/rand"
 	"net/http"
 	"strconv"
 	"strings"
@@ -248,9 +247,7 @@ func (m *RoomManager) AllocateRoom(init types.RoomInit) (*Room, map[string]strin
 	}
 
 	rm := newRoom(m, init, st, nowMs)
-	if st.Phase == "playing" {
-		rm.emitRoundOpeningBotPosesLocked(nowMs)
-	}
+	engine.DirectorSync(st, nowMs)
 	m.rooms[init.RoomID] = rm
 	if init.Code != "" {
 		m.codeToRoom[init.Code] = init.RoomID
@@ -435,6 +432,8 @@ type wsPoseOutgoing struct {
 	Gesture    string  `json:"gesture"`
 	LookAtSeat *int    `json:"lookAtSeat"`
 	Ts         int64   `json:"ts"`
+	// FromAct is true when this frame only stands in for an "act" message sent just before it.
+	FromAct bool `json:"fromAct,omitempty"`
 }
 
 func poseFrameToWire(pf engine.SeatPoseFrame) wsPoseOutgoing {
@@ -628,63 +627,89 @@ func (r *Room) emitBotPoseLocked(
 	}, nowMs)
 	r.seatPoses[botSeat] = frame
 	r.broadcastJSONLocked(poseFrameToWire(frame))
+	// The same reaction as a named act, for clients that render acts.
+	act, actTarget := engine.PoseToAct(frame)
+	r.broadcastActLocked(botSeat, act, actTarget, 1_400, 0.7, nowMs)
 }
 
-func (r *Room) emitRoundOpeningBotPosesLocked(nowMs int64) {
-	if r.st == nil || r.st.Phase != "playing" {
+func (r *Room) broadcastActLocked(seat int, act string, targetSeat int, durMs int, intensity float64, nowMs int64) {
+	var target any
+	if targetSeat >= 0 {
+		target = targetSeat
+	}
+	r.broadcastJSONLocked(map[string]any{
+		"t":          "act",
+		"seat":       seat,
+		"act":        act,
+		"targetSeat": target,
+		"durMs":      durMs,
+		"intensity":  intensity,
+		"ts":         nowMs,
+	})
+}
+
+// flushBotCuesLocked sends what the director has queued for this moment: acts, emoji and spoken
+// lines of the AI seats.
+func (r *Room) flushBotCuesLocked(nowMs int64) {
+	if r.st == nil {
 		return
 	}
-	turnIdx := r.st.TurnSeat
-	if turnIdx >= 0 && turnIdx < len(r.st.Seats) {
-		turnSeat := &r.st.Seats[turnIdx]
-		if turnSeat.Bot && turnSeat.Alive {
-			var nextCand *int
-			for i := range r.st.Seats {
-				if i != turnIdx && r.st.Seats[i].Alive {
-					v := i
-					nextCand = &v
-					break
-				}
-			}
-			r.emitBotPoseLocked(turnIdx, engine.PoseEventDecidingTurn, nextCand, nil, nowMs)
-		}
-	}
-	for i := range r.st.Seats {
-		s := &r.st.Seats[i]
-		if s.Bot && s.Alive && i != turnIdx && rand.Float64() < 0.65 {
-			t := turnIdx
-			r.emitBotPoseLocked(i, engine.PoseEventIdleScan, &t, nil, nowMs)
-			break
-		}
+	for _, cue := range engine.DirectorPopDue(r.st, nowMs) {
+		r.sendBotCueLocked(cue, nowMs)
 	}
 }
 
-func (r *Room) emitPostPlayBotPosesLocked(actorSeat int, nowMs int64) {
-	if r.st == nil || r.st.Phase != "playing" {
+func (r *Room) sendBotCueLocked(cue engine.BotCue, nowMs int64) {
+	if r.st == nil || cue.Seat < 0 || cue.Seat >= len(r.st.Seats) {
 		return
 	}
-	nextSeat := r.st.TurnSeat
-	if actorSeat >= 0 && actorSeat < len(r.st.Seats) {
-		actor := &r.st.Seats[actorSeat]
-		if actor.Bot && actor.Alive {
-			ns := nextSeat
-			r.emitBotPoseLocked(actorSeat, engine.PoseEventAfterPlay, &ns, nil, nowMs)
+	name := r.st.Seats[cue.Seat].Name
+	switch cue.Kind {
+	case engine.CueAct:
+		r.broadcastActLocked(cue.Seat, cue.Act, cue.TargetSeat, cue.DurMs, cue.Intensity, nowMs)
+		// Clients that only know poses get the nearest pose instead.
+		if frame, ok := engine.ActToPose(cue, nowMs); ok {
+			r.seatPoses[cue.Seat] = frame
+			wire := poseFrameToWire(frame)
+			wire.FromAct = true
+			r.broadcastJSONLocked(wire)
 		}
-	}
-
-	bystanderEmitted := false
-	for i := range r.st.Seats {
-		s := &r.st.Seats[i]
-		if !s.Bot || !s.Alive || i == actorSeat {
-			continue
+	case engine.CueMutter:
+		r.broadcastJSONLocked(map[string]any{"t": "mutter", "seat": cue.Seat, "ts": nowMs})
+	case engine.CueEmoji:
+		cm := types.ChatMessage{
+			ID:    "e_" + auth.RandomHex(6),
+			Seat:  cue.Seat,
+			Name:  name,
+			Emoji: cue.Emoji,
+			Ts:    nowMs,
 		}
-		as := actorSeat
-		if i == nextSeat {
-			r.emitBotPoseLocked(i, engine.PoseEventDecidingTurn, &as, nil, nowMs)
-		} else if !bystanderEmitted && rand.Float64() < 0.75 {
-			r.emitBotPoseLocked(i, engine.PoseEventUnderScrutiny, &as, nil, nowMs)
-			bystanderEmitted = true
+		r.broadcastJSONLocked(map[string]any{"t": "chat", "msg": cm})
+		r.broadcastJSONLocked(map[string]any{
+			"t":         "emoji",
+			"seatIndex": cue.Seat,
+			"emoji":     cue.Emoji,
+			"username":  name,
+			"ts":        nowMs,
+		})
+	case engine.CueChat:
+		text := engine.BotLinesZh[cue.LineKey]
+		if text == "" {
+			return
 		}
+		cm := types.ChatMessage{
+			ID:   "c_" + auth.RandomHex(6),
+			Seat: cue.Seat,
+			Name: name,
+			Text: text,
+			Key:  cue.LineKey,
+			Ts:   nowMs,
+		}
+		r.chatHistory = append(r.chatHistory, cm)
+		if len(r.chatHistory) > chatHistoryLimit {
+			r.chatHistory = append([]types.ChatMessage(nil), r.chatHistory[len(r.chatHistory)-chatHistoryLimit:]...)
+		}
+		r.broadcastJSONLocked(map[string]any{"t": "chat", "msg": cm})
 	}
 }
 
@@ -924,6 +949,7 @@ func (r *Room) claimSeat(ident *wsJoinIdentity) (int, error) {
 type incomingRoomMsg struct {
 	T            string   `json:"t"`
 	Ts           int64    `json:"ts"`
+	Night        *float64 `json:"night"`
 	ActionID     string   `json:"actionId"`
 	Text         string   `json:"text"`
 	Emoji        string   `json:"emoji"`
@@ -935,11 +961,18 @@ type incomingRoomMsg struct {
 	AiDifficulty *int     `json:"aiDifficulty"`
 	Difficulty   *int     `json:"difficulty"`
 	CardIndices  []int    `json:"cardIndices"`
-	TargetSeat   int      `json:"targetSeat"`
+	TargetSeat   *int     `json:"targetSeat"`
 	App          string   `json:"app"`
 	Quantity     int      `json:"quantity"`
 	Face         int      `json:"face"`
 	CallType     string   `json:"callType"`
+	// Item mode: use_item, drop_item, take_break, and play_cards with the stamp on it.
+	Item      string `json:"item"`
+	Card      string `json:"card"`
+	CardIndex *int   `json:"cardIndex"`
+	Index     *int   `json:"index"`
+	On        bool   `json:"on"`
+	Stamp     bool   `json:"stamp"`
 }
 
 func (r *Room) hasProcessedActionLocked(seatIdx int, actionID string) bool {
@@ -971,12 +1004,19 @@ func (r *Room) recordProcessedActionLocked(seatIdx int, actionID string) {
 	r.processedActions[seatIdx] = ring
 }
 
+func intOr(v *int, missing int) int {
+	if v == nil {
+		return missing
+	}
+	return *v
+}
+
 func isStaleTurnError(err error) bool {
 	if err == nil {
 		return false
 	}
 	m := err.Error()
-	return m == "not your turn" || m == "not choosing target" || m == "not your phone check" || m == "invalid phase"
+	return m == "not your turn" || m == "not choosing target" || m == "not your phone check" || m == "nothing to drop" || m == "invalid phase"
 }
 
 func (r *Room) isRecentAutoTimeoutForSeatLocked(seatIdx int, nowMs int64, err error) bool {
@@ -1075,6 +1115,14 @@ func (r *Room) handleClientMessage(conn *clientConn, seatIdx int, msg incomingRo
 			"ts":       msg.Ts,
 			"serverTs": nowMs,
 		})
+		// (its wall clock: the match's is never behind it; the others hear of it with the next state)
+		if msg.Night != nil {
+			r.mu.Lock()
+			if r.st != nil && seatIdx >= 0 && seatIdx < len(r.st.Seats) && !r.st.Seats[seatIdx].Bot {
+				engine.ReportNight(r.st, msg.Night, nowMs)
+			}
+			r.mu.Unlock()
+		}
 		return
 	}
 
@@ -1119,6 +1167,8 @@ func (r *Room) handleClientMessage(conn *clientConn, seatIdx int, msg incomingRo
 					turnCopy := r.st.TurnSeat
 					starerCopy := seatIdx
 					r.emitBotPoseLocked(tIdx, engine.PoseEventStaredAt, &turnCopy, &starerCopy, nowMs)
+					engine.DirectorOnStare(r.st, tIdx, nowMs)
+					r.scheduleTimerLocked(nowMs)
 				}
 			}
 		}
@@ -1206,7 +1256,6 @@ func (r *Room) handleClientMessage(conn *clientConn, seatIdx int, msg incomingRo
 			if len(r.st.Seats) == catalog.TableSize && len(r.readySeats) >= len(r.st.Seats) {
 				engine.StartNewRound(r.st, nowMs)
 				r.broadcastStateLocked(nowMs, seatIdx, actionID)
-				r.emitRoundOpeningBotPosesLocked(nowMs)
 				r.scheduleTimerLocked(nowMs)
 			} else if actionID != "" {
 				r.sendStateToSeatLocked(seatIdx, nowMs, actionID)
@@ -1228,9 +1277,18 @@ func (r *Room) handleClientMessage(conn *clientConn, seatIdx int, msg incomingRo
 			for i := range r.st.Seats {
 				usedChars[r.st.Seats[i].CharID] = true
 			}
+			dressedBots := 0
+			for i := range r.st.Seats {
+				if catalog.IsDressedBot(r.st.Seats[i].Bot, r.st.Seats[i].OutfitID) {
+					dressedBots++
+				}
+			}
 			for len(r.st.Seats) < catalog.TableSize {
-				bot := catalog.MakeBotSlot(diff, usedChars)
+				bot := catalog.MakeBotSlot(diff, usedChars, dressedBots)
 				usedChars[bot.CharID] = true
+				if catalog.IsDressedBot(true, bot.OutfitID) {
+					dressedBots++
+				}
 				idx := len(r.st.Seats)
 				r.st.Seats = append(r.st.Seats, engine.SeatState{
 					PublicSeat: types.PublicSeat{
@@ -1255,7 +1313,6 @@ func (r *Room) handleClientMessage(conn *clientConn, seatIdx int, msg incomingRo
 			}
 			engine.StartNewRound(r.st, nowMs)
 			r.broadcastStateLocked(nowMs, seatIdx, actionID)
-			r.emitRoundOpeningBotPosesLocked(nowMs)
 			r.scheduleTimerLocked(nowMs)
 		}
 
@@ -1268,6 +1325,7 @@ func (r *Room) handleClientMessage(conn *clientConn, seatIdx int, msg incomingRo
 			r.seatPoses = make(map[int]engine.SeatPoseFrame)
 			r.lastPoseAt = make(map[int]int64)
 			r.lastBotReactAt = make(map[int]int64)
+			engine.DirectorResetMatch(r.st)
 			r.st.Round = 0
 			r.st.WinnerSeat = nil
 			r.st.RewardCoins = 0
@@ -1285,18 +1343,20 @@ func (r *Room) handleClientMessage(conn *clientConn, seatIdx int, msg incomingRo
 				s.BombApp = engine.RandomBombApp()
 				s.CaughtLies = 0
 				s.HonestPlays = 0
+				s.CallOpps = 0
+				s.CallsMade = 0
+				s.RoundPlayed = []string{}
 				if s.Bot {
 					s.Difficulty = catalog.ParseAiDifficulty(s.Difficulty, r.defaultAiDifficulty)
 				}
 			}
 			engine.StartNewRound(r.st, nowMs)
 			r.broadcastStateLocked(nowMs, seatIdx, actionID)
-			r.emitRoundOpeningBotPosesLocked(nowMs)
 			r.scheduleTimerLocked(nowMs)
 		}
 
 	case "play_cards":
-		if err := engine.ApplyPlayCards(r.st, seatIdx, msg.CardIndices, nowMs); err != nil {
+		if err := engine.ApplyPlay(r.st, seatIdx, msg.CardIndices, msg.Stamp, nowMs); err != nil {
 			if r.isRecentAutoTimeoutForSeatLocked(seatIdx, nowMs, err) {
 				r.recordProcessedActionLocked(seatIdx, actionID)
 				r.sendStateToSeatLocked(seatIdx, nowMs, actionID)
@@ -1307,8 +1367,37 @@ func (r *Room) handleClientMessage(conn *clientConn, seatIdx int, msg incomingRo
 			r.recordProcessedActionLocked(seatIdx, actionID)
 			settleJob = r.prepareSettlementIfEndedLocked()
 			r.broadcastStateLocked(nowMs, seatIdx, actionID)
-			r.emitPostPlayBotPosesLocked(seatIdx, nowMs)
 			r.scheduleTimerLocked(nowMs)
+		}
+
+	case "use_item", "drop_item":
+		var err error
+		if msg.T == "use_item" {
+			use := engine.ItemUse{Item: msg.Item, TargetSeat: intOr(msg.TargetSeat, -1), Card: msg.Card, CardIndex: intOr(msg.CardIndex, -1)}
+			err = engine.ApplyUseItem(r.st, seatIdx, use, nowMs)
+		} else {
+			err = engine.ApplyDropItem(r.st, seatIdx, intOr(msg.Index, -1), nowMs)
+		}
+		if err != nil {
+			if r.isRecentAutoTimeoutForSeatLocked(seatIdx, nowMs, err) {
+				r.recordProcessedActionLocked(seatIdx, actionID)
+				r.sendStateToSeatLocked(seatIdx, nowMs, actionID)
+			} else {
+				conn.sendJSON(map[string]any{"t": "error", "msg": err.Error()})
+			}
+		} else {
+			r.recordProcessedActionLocked(seatIdx, actionID)
+			r.broadcastStateLocked(nowMs, seatIdx, actionID)
+			r.scheduleTimerLocked(nowMs)
+		}
+
+	case "take_break":
+		if err := engine.ApplyTakeBreak(r.st, seatIdx, msg.On); err != nil {
+			conn.sendJSON(map[string]any{"t": "error", "msg": err.Error()})
+		} else {
+			r.recordProcessedActionLocked(seatIdx, actionID)
+			// (a secret choice: a message to anybody else would tell that somebody has made it)
+			r.sendStateToSeatLocked(seatIdx, nowMs, actionID)
 		}
 
 	case "call_liar":
@@ -1327,7 +1416,7 @@ func (r *Room) handleClientMessage(conn *clientConn, seatIdx int, msg incomingRo
 		}
 
 	case "pick_target":
-		if err := engine.ApplyPickTarget(r.st, seatIdx, msg.TargetSeat, nowMs); err != nil {
+		if err := engine.ApplyPickTarget(r.st, seatIdx, intOr(msg.TargetSeat, 0), nowMs); err != nil {
 			if r.isRecentAutoTimeoutForSeatLocked(seatIdx, nowMs, err) {
 				r.recordProcessedActionLocked(seatIdx, actionID)
 				r.sendStateToSeatLocked(seatIdx, nowMs, actionID)
@@ -1368,7 +1457,6 @@ func (r *Room) handleClientMessage(conn *clientConn, seatIdx int, msg incomingRo
 			r.recordProcessedActionLocked(seatIdx, actionID)
 			settleJob = r.prepareSettlementIfEndedLocked()
 			r.broadcastStateLocked(nowMs, seatIdx, actionID)
-			r.emitPostPlayBotPosesLocked(seatIdx, nowMs)
 			r.scheduleTimerLocked(nowMs)
 		}
 
@@ -1419,11 +1507,24 @@ func (r *Room) scheduleTimerLocked(nowMs int64) {
 		r.timer.Stop()
 		r.timer = nil
 	}
-	if r.closed || r.st == nil || r.st.Phase == "lobby" || r.st.Phase == "ended" || !r.hasConnectedHumanLocked() {
+	// (with nobody connected the match goes on, its AI seats faster, and the seats of whoever left play themselves to the
+	// end: the pay and the result are written all the same, and a loss is not escaped by closing the tab)
+	if r.closed || r.st == nil || r.st.Phase == "lobby" || (r.st.Phase == "ended" && !r.hasConnectedHumanLocked()) {
 		return
 	}
 
-	nextMs := engine.NextWakeupMs(r.st, nowMs)
+	// Wake up for the next phase deadline or bot move, or earlier if an AI seat has an act or an
+	// emote due before that. After the match only the last reactions are left to send.
+	cueAt := engine.DirectorNextCueAt(r.st)
+	var nextMs int64
+	if r.st.Phase == "ended" {
+		nextMs = cueAt
+	} else {
+		nextMs = engine.NextWakeupMs(r.st, nowMs)
+		if cueAt > 0 && (nextMs <= 0 || cueAt < nextMs) {
+			nextMs = cueAt
+		}
+	}
 	if nextMs <= 0 {
 		return
 	}
@@ -1442,32 +1543,21 @@ func (r *Room) onTimerTick(gen uint64) {
 	var settleJob *settlementSnapshot
 
 	r.mu.Lock()
-	if r.closed || r.st == nil || gen != r.timerGen || !r.hasConnectedHumanLocked() {
+	if r.closed || r.st == nil || gen != r.timerGen || (r.st.Phase == "ended" && !r.hasConnectedHumanLocked()) {
 		r.mu.Unlock()
 		return
 	}
 	nowMs := time.Now().UnixMilli()
 	r.lastActivityMs = nowMs
 
-	preActor := r.currentHumanActorLocked()
-	prevPhase := r.st.Phase
-	prevTurn := r.st.TurnSeat
-	var prevAccused *int
-	if r.st.LastPlay != nil {
-		s := r.st.LastPlay.Seat
-		prevAccused = &s
-	} else if r.st.CurrentBid != nil {
-		s := r.st.CurrentBid.Seat
-		prevAccused = &s
-	}
-	var prevChooser *int
-	if r.st.ChooserSeat != nil {
-		c := *r.st.ChooserSeat
-		prevChooser = &c
-	}
+	r.flushBotCuesLocked(nowMs)
 
+	preActor := r.currentHumanActorLocked()
+	discarding := r.st.Phase == "item_discard"
 	phaseAdvanced := engine.AdvancePhaseIfDue(r.st, nowMs)
-	midPhase := r.st.Phase
+	if phaseAdvanced {
+		engine.DirectorSync(r.st, nowMs)
+	}
 	botStepped := false
 	if r.st.Phase != "ended" {
 		botStepped = engine.StepBotIfDue(r.st, nowMs)
@@ -1477,25 +1567,14 @@ func (r *Room) onTimerTick(gen uint64) {
 		if preActor >= 0 {
 			r.lastAutoActAt[preActor] = nowMs
 		}
+		if discarding {
+			// (a click that comes just too late is no mistake)
+			for i := range r.st.Seats {
+				r.lastAutoActAt[i] = nowMs
+			}
+		}
 		settleJob = r.prepareSettlementIfEndedLocked()
 		r.broadcastStateLocked(nowMs, -1, "")
-
-		if botStepped {
-			if midPhase == "playing" && prevTurn >= 0 && prevTurn < len(r.st.Seats) && r.st.Seats[prevTurn].Bot {
-				if r.st.Phase == "playing" {
-					r.emitPostPlayBotPosesLocked(prevTurn, nowMs)
-				} else if r.st.Phase == "reveal" || r.st.Phase == "dice_reveal" {
-					r.emitBotPoseLocked(prevTurn, engine.PoseEventPreCallLiar, prevAccused, nil, nowMs)
-				}
-			} else if midPhase == "choose_target" && prevChooser != nil && *prevChooser >= 0 && *prevChooser < len(r.st.Seats) {
-				cIdx := *prevChooser
-				if r.st.Seats[cIdx].Bot && r.st.Seats[cIdx].Alive {
-					r.emitBotPoseLocked(cIdx, engine.PoseEventAfterPlay, r.st.PunishedSeat, nil, nowMs)
-				}
-			}
-		} else if phaseAdvanced && prevPhase != "playing" && r.st.Phase == "playing" {
-			r.emitRoundOpeningBotPosesLocked(nowMs)
-		}
 	}
 	r.scheduleTimerLocked(nowMs)
 	r.mu.Unlock()
@@ -1569,6 +1648,9 @@ func (r *Room) prepareSettlementIfEndedLocked() *settlementSnapshot {
 		playReward = catalog.AiPlayCoins
 		rpWin = catalog.RankSoloWin[maxBotDiff]
 		rpLoss = catalog.RankSoloLoss
+	}
+	if !catalog.IsRankedMode(r.st.GameMode) {
+		rpWin, rpLoss = 0, 0 // (as SettleMatch has it)
 	}
 
 	r.st.RewardCoins = winReward
@@ -1685,6 +1767,9 @@ func (r *Room) sendStateToSeatLocked(seatIdx int, nowMs int64, ackActionID strin
 		"serverTs": nowMs,
 		"seq":      r.stateSeq,
 	}
+	if mine := engine.PrivateItemsView(r.st, seatIdx); mine != nil {
+		payload["myItems"] = mine
+	}
 	if ackActionID != "" {
 		payload["ackActionId"] = ackActionID
 	}
@@ -1692,7 +1777,12 @@ func (r *Room) sendStateToSeatLocked(seatIdx int, nowMs int64, ackActionID strin
 }
 
 func (r *Room) broadcastStateLocked(nowMs int64, ackSeat int, ackActionID string) {
-	if r.st == nil || len(r.sockets) == 0 {
+	if r.st == nil {
+		return
+	}
+	// Every change of the game passes through here: let the director plan the AI seats for the new moment.
+	engine.DirectorSync(r.st, nowMs)
+	if len(r.sockets) == 0 {
 		return
 	}
 	r.stateSeq++
@@ -1714,6 +1804,9 @@ func (r *Room) broadcastStateLocked(nowMs int64, ackSeat int, ackActionID string
 			"myDice":   dice,
 			"serverTs": nowMs,
 			"seq":      seq,
+		}
+		if mine := engine.PrivateItemsView(r.st, seatIdx); mine != nil {
+			payload["myItems"] = mine
 		}
 		if ackActionID != "" && (ackSeat < 0 || ackSeat == seatIdx) {
 			payload["ackActionId"] = ackActionID

@@ -1,0 +1,184 @@
+/*
+ * What holds for the whole page, whatever is on it: the page fills the window and never scrolls, and the bare controls
+ * that everything else builds on. Colours, sizes and the look of the interface are in stage/hud/tokens.css.
+ * (`?old` loads styles.css on top of this, which sets every one of these again.)
+ */
+/* the game's own letters (stage/font.ts says what they are); until they are there the page is written with the machine's */
+@font-face {
+  font-family: 'Office Sans';
+  src: url('/fonts/office-sans.woff2') format('woff2');
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+/* code and numbers; the marker on the whiteboard (font.ts) */
+@font-face {
+  font-family: 'Office Mono';
+  src: url('/fonts/office-mono.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Office Hand';
+  src: url('/fonts/office-hand.woff2') format('woff2');
+  font-display: swap;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #33414f transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #33414f;
+  border-radius: 999px;
+}
+
+html,
+body,
+#root,
+.app-shell {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #06070b;
+  color: #f3efe6;
+  font-family: 'Office Sans', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.app-shell {
+  position: relative;
+  isolation: isolate;
+}
+
+/* the corners of the picture, a little darker */
+.app-shell::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 36%, transparent 50%, rgba(2, 3, 7, 0.58) 100%);
+}
+
+/* the picture under everything; a finger or the mouse on it never moves the page */
+.canvas-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.canvas-bg canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  outline: none;
+  touch-action: none;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: #faf7f0;
+  line-height: 1.22;
+}
+
+input,
+select,
+textarea {
+  padding: 10px 13px;
+  border: 1px solid rgba(214, 199, 173, 0.22);
+  border-radius: 8px;
+  background: rgba(5, 6, 10, 0.82);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+  color: #faf7f0;
+  font-family: inherit;
+  font-size: 15px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #746e63;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: #5e9cff;
+  background: rgba(10, 12, 18, 0.96);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(94, 156, 255, 0.2);
+}
+
+button {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, background-color 0.16s ease,
+    border-color 0.16s ease, opacity 0.15s ease, filter 0.15s ease;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.968);
+}
+
+button:focus-visible {
+  outline: 2px solid #5e9cff;
+  outline-offset: 2px;
+}
+
+button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  filter: saturate(0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

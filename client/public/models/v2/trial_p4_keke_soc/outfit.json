@@ -1,0 +1,117 @@
+{
+ "recipe": [
+  "gallery4"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_gallery_silk": {
+   "class": "satin",
+   "roughness": 0.34,
+   "env": 0.9
+  },
+  "outfit_gallery": {
+   "class": "cloth"
+  },
+  "outfit_gallery_gem": {
+   "class": "leather",
+   "roughness": 0.22,
+   "env": 0.9
+  },
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.24
+  },
+  "outfit_sheer": {
+   "class": "sheer",
+   "base": 0.8,
+   "tint": "#0b0b0f"
+  }
+ },
+ "notes": [
+  "shoes: 0 sock parts dropped, 2 kept; carried back to the flat foot {'l': {'pitch_deg': 0.0, 'toe_box_low_mm': -10.5, 'tip_ahead_mm': 171.3}, 'r': {'pitch_deg': 0.0, 'toe_box_low_mm': -10.5, 'tip_ahead_mm': 171.3}}; the build's own hidden-skin list kept",
+  "stockings: 36 places of the foot drawn into the shoe"
+ ],
+ "pieces": [
+  {
+   "name": "slip_body",
+   "attach": "surface under it",
+   "triangles": 1656,
+   "materials": [
+    "outfit_gallery_silk"
+   ],
+   "worst_stretch": 1.13,
+   "failing_poses": {}
+  },
+  {
+   "name": "slip_cowl",
+   "attach": "surface under it, exactly as the cloth it edges",
+   "triangles": 3364,
+   "materials": [
+    "outfit_gallery_silk",
+    "outfit_gallery_gem",
+    "outfit_gallery"
+   ],
+   "worst_stretch": 1.11,
+   "failing_poses": {}
+  },
+  {
+   "name": "gold_cuff",
+   "attach": "bone: the arm it is on",
+   "triangles": 252,
+   "materials": [
+    "outfit_gallery_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "gold_drops",
+   "attach": "bone: head",
+   "triangles": 624,
+   "materials": [
+    "outfit_gallery_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "evening_heels",
+   "attach": "bones: foot, ball, calf",
+   "triangles": 1192,
+   "materials": [
+    "outfit_gallery_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "stockings",
+   "attach": "copy of the leg's own surface",
+   "triangles": 1508,
+   "materials": [
+    "outfit_sheer",
+    "outfit_gallery"
+   ],
+   "worst_stretch": 1.05,
+   "failing_poses": {}
+  },
+  {
+   "name": "slip_skirt",
+   "attach": "its own weights: trunk, then both thighs across the lap",
+   "triangles": 1792,
+   "materials": [
+    "outfit_gallery_silk"
+   ],
+   "worst_stretch": 1.19,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "shoes_toigo_mj_cloth_shoes.glb"
+ ],
+ "props_glb_bytes": 1430840,
+ "triangles": 10388,
+ "materials": 4
+}

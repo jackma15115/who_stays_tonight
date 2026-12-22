@@ -1,6 +1,7 @@
 import type { AiDifficulty } from './constants.ts';
 import type { TableEngineState } from './gameEngine.ts';
 import type { PoseGesture, SeatPoseFrame } from './protocol.ts';
+import { rnd } from './rng.ts';
 
 export const POSE_YAW_MIN = -1.35;
 export const POSE_YAW_MAX = 1.35;
@@ -53,7 +54,7 @@ function round3(val: number): number {
 }
 
 function jitter(amplitude: number): number {
-  return (Math.random() * 2 - 1) * amplitude;
+  return (rnd() * 2 - 1) * amplitude;
 }
 
 export function isValidPoseGesture(raw: unknown): raw is PoseGesture {
@@ -129,14 +130,14 @@ export function seatRelativeLookYaw(fromSeat: number, toSeat: number | null | un
 }
 
 function avertYawFrom(fromSeat: number, avoidSeat: number | null | undefined): number {
-  const baseMag = 0.96 + Math.random() * 0.22;
+  const baseMag = 0.96 + rnd() * 0.22;
   if (avoidSeat === null || avoidSeat === undefined || avoidSeat === fromSeat) {
-    return (Math.random() < 0.5 ? -1 : 1) * baseMag;
+    return (rnd() < 0.5 ? -1 : 1) * baseMag;
   }
   const toward = seatRelativeLookYaw(fromSeat, avoidSeat);
   if (toward > 0.1) return -baseMag;
   if (toward < -0.1) return baseMag;
-  return (Math.random() < 0.5 ? -1 : 1) * baseMag;
+  return (rnd() < 0.5 ? -1 : 1) * baseMag;
 }
 
 /**
@@ -218,7 +219,7 @@ export function evaluateBotPoseBT(ctx: BotPoseContext): Omit<SeatPoseFrame, 'ts'
   let gesture: PoseGesture = 'none';
   let lookAtSeat: number | null = null;
 
-  const r = Math.random();
+  const r = rnd();
 
   if (difficulty === 0) {
     // Lv.1 (呆萌实习生 / Intern): High leaky tells
@@ -250,7 +251,7 @@ export function evaluateBotPoseBT(ctx: BotPoseContext): Omit<SeatPoseFrame, 'ts'
           yaw = avertYawFrom(botSeat, focusTarget);
           pitch = -0.34 - 0.08 * danger;
           lean = -0.15;
-          gesture = Math.random() < 0.55 ? 'shake' : 'shrug';
+          gesture = rnd() < 0.55 ? 'shake' : 'shrug';
           lookAtSeat = null;
         } else {
           yaw = jitter(0.14);
@@ -286,14 +287,14 @@ export function evaluateBotPoseBT(ctx: BotPoseContext): Omit<SeatPoseFrame, 'ts'
         yaw = avertYawFrom(botSeat, starer) * 0.55;
         pitch = -0.22 - 0.06 * danger;
         lean = -0.08;
-        gesture = Math.random() < 0.45 ? 'shrug' : 'none';
+        gesture = rnd() < 0.45 ? 'shrug' : 'none';
         lookAtSeat = null;
       } else if (r < 0.78) {
         lookAtSeat = starer;
         yaw = seatRelativeLookYaw(botSeat, starer) + jitter(0.06);
         pitch = -0.03;
         lean = 0.06;
-        gesture = Math.random() < 0.35 ? 'shrug' : 'none';
+        gesture = rnd() < 0.35 ? 'shrug' : 'none';
       } else {
         yaw = jitter(0.18);
         pitch = -0.18;
@@ -307,7 +308,7 @@ export function evaluateBotPoseBT(ctx: BotPoseContext): Omit<SeatPoseFrame, 'ts'
           yaw = avertYawFrom(botSeat, focusTarget) * 0.52;
           pitch = -0.18 - 0.06 * danger;
           lean = -0.06;
-          gesture = Math.random() < 0.4 ? 'shrug' : 'none';
+          gesture = rnd() < 0.4 ? 'shrug' : 'none';
           lookAtSeat = null;
         } else if (r < 0.67) {
           lookAtSeat = focusTarget;
@@ -327,7 +328,7 @@ export function evaluateBotPoseBT(ctx: BotPoseContext): Omit<SeatPoseFrame, 'ts'
         yaw = seatRelativeLookYaw(botSeat, focusTarget) + jitter(0.05);
         pitch = -0.02;
         lean = 0.12;
-        gesture = Math.random() < 0.45 ? 'nod' : 'none';
+        gesture = rnd() < 0.45 ? 'nod' : 'none';
       } else {
         yaw = jitter(0.14);
         pitch = -0.2;
@@ -357,7 +358,7 @@ export function evaluateBotPoseBT(ctx: BotPoseContext): Omit<SeatPoseFrame, 'ts'
       yaw = avertYawFrom(botSeat, starer ?? focusTarget) * 0.96;
       pitch = -0.3;
       lean = -0.12;
-      gesture = Math.random() < 0.65 ? 'shake' : 'shrug';
+      gesture = rnd() < 0.65 ? 'shake' : 'shrug';
       lookAtSeat = null;
     } else if (event === 'pre_call_liar') {
       lookAtSeat = focusTarget;
@@ -379,7 +380,7 @@ export function evaluateBotPoseBT(ctx: BotPoseContext): Omit<SeatPoseFrame, 'ts'
         yaw = seatRelativeLookYaw(botSeat, target) + jitter(0.05);
         pitch = -0.08;
         lean = 0.12;
-        gesture = Math.random() < 0.3 ? 'nod' : 'none';
+        gesture = rnd() < 0.3 ? 'nod' : 'none';
       }
     } else {
       lookAtSeat = focusTarget;
@@ -405,7 +406,7 @@ export function evaluateBotPoseBT(ctx: BotPoseContext): Omit<SeatPoseFrame, 'ts'
       gesture = r < 0.5 ? 'shake' : 'taunt';
     } else if (r < 0.45) {
       // 45% Ice-Cold Poker Scan: zero readable tell
-      lookAtSeat = Math.random() < 0.5 ? focusTarget : null;
+      lookAtSeat = rnd() < 0.5 ? focusTarget : null;
       yaw = lookAtSeat !== null ? seatRelativeLookYaw(botSeat, lookAtSeat) : jitter(0.12);
       pitch = -0.05;
       lean = 0.08;
@@ -432,7 +433,7 @@ export function evaluateBotPoseBT(ctx: BotPoseContext): Omit<SeatPoseFrame, 'ts'
       yaw = seatRelativeLookYaw(botSeat, focusTarget);
       pitch = -0.02;
       lean = 0.4;
-      gesture = Math.random() < 0.5 ? 'stare' : 'taunt';
+      gesture = rnd() < 0.5 ? 'stare' : 'taunt';
     }
   }
 

@@ -1,69 +1,41 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getCharacter } from '@shared/catalog.ts';
-import {
-  getRankTier,
-  RANK_TIERS,
-  type AiDifficulty,
-  type CardType,
-  type GameMode,
-  type Lang,
-  type WorkAppId,
-} from '@shared/constants.ts';
-import { t } from '@shared/i18n.ts';
+import type { AiDifficulty, CardType, GameMode, Lang } from '@shared/constants.ts';
 import type {
   ChatMessage,
+  MatchSettlementEntry,
+  PrivateItems,
   PublicGameState,
   RoomClientMsg,
   RoomInviteItem,
   RoomServerMsg,
+  SeatActFrame,
   UserProfile,
 } from '@shared/protocol.ts';
-import { api, type HealthResponse, type MatchServerMsgWithRouting } from './api.ts';
-import {
-  ART_MODE_CARTRIDGES,
-  ART_PALETTE,
-  createAmbientMenuDioramaState,
-  GAME_MENU_SCOPED_CSS,
-} from './art/ArtBible.ts';
-import {
-  GameCrestLogo,
-  IconAiChip,
-  IconAlertSiren,
-  IconAudioMute,
-  IconAudioOn,
-  IconCoinChip,
-  IconComic,
-  IconCrosshairPlay,
-  IconDispatchMail,
-  IconDossier,
-  IconFullscreen,
-  IconRotateLandscape,
-  IconKeycard,
-  IconRankCrest,
-  IconServerNode,
-  IconSquad,
-  IconSuspectUser,
-  IconTrophy,
-  IconWardrobe,
-  ModeCartridgeIcon,
-} from './art/GameIcons.tsx';
+import { api, type MatchServerMsgWithRouting } from './api.ts';
 import { soundEngine } from './audio/SoundEngine.ts';
-import { CareerModal } from './components/CareerModal.tsx';
-import { ComicIntroModal } from './components/ComicIntroModal.tsx';
-import { FriendsModal } from './components/FriendsModal.tsx';
-import {
-  GameTableHUD,
-  type FloatingReaction,
-  type HudChatMessage,
-  type HudConnectionState,
-  type LookControlMode,
-  type PoseGesture,
-  type SeatPoseFrame,
+import { foley } from './audio/foley.ts';
+import { tableTalk } from './talk/tableTalk.ts';
+import type {
+  FloatingReaction,
+  HudChatMessage,
+  HudConnectionState,
+  PoseGesture,
+  SeatPoseFrame,
 } from './components/GameTableHUD.tsx';
-import { LeaderboardModal } from './components/LeaderboardModal.tsx';
-import { PhoneCheckModal } from './components/PhoneCheckModal.tsx';
-import { ShopModal } from './components/ShopModal.tsx';
-import { OfficeScene, type SeatScreenPosition } from './scene/OfficeScene.ts';
+import { GameStage } from './stage/game/index.ts';
+import { dropSeat, keepSeat, takeSeat } from './stage/game/seat.ts';
+import { firstMatch } from './stage/game/firstMatch.ts';
+import { night } from './stage/night.ts';
+import { Part } from './menu/Part.tsx';
+import { menuTable } from './menu/table.ts';
+
+/** What lies over a match. */
+const MatchHud = React.lazy(() => import('./stage/game/ui/MatchHud.tsx'));
+/** The menus over the stage: sign-in, main menu, choosing a mode, the wait, characters and outfits. */
+const Menu = React.lazy(() => import('./menu/Menu.tsx'));
+const MenuContacts = React.lazy(() => import('./menu/Contacts.tsx'));
+const TurnPhone = React.lazy(() => import('./menu/TurnPhone.tsx'));
+const Entering = React.lazy(() => import('./menu/Entering.tsx'));
 
 type Screen = 'auth' | 'lobby' | 'game';
 type MenuScreen = 'title' | 'play_lobby';
@@ -93,21 +65,6 @@ interface InboundPoseMsg {
 type OutboundRoomMsg = (RoomClientMsg & { actionId?: string }) | OutboundPoseMsg;
 type InboundRoomMsg = (RoomServerMsg & { serverTs?: number }) | InboundPoseMsg;
 
-interface LocalPoseCallbackPayload {
-  yaw: number;
-  pitch: number;
-  lean?: number;
-  gesture?: PoseGesture;
-  lookAtSeat?: number | null;
-}
-
-interface OfficeScenePoseBridge {
-  setPoseCallback?: (cb: (pose: LocalPoseCallbackPayload) => void) => void;
-  applyRemotePose?: (poseFrame: SeatPoseFrame) => void;
-  triggerLocalGesture?: (gesture: PoseGesture, targetSeat?: number | null) => void;
-  setLookControlMode?: (mode: LookControlMode) => void;
-}
-
 interface RoomEntryOptions {
   ticket?: string | null;
   code?: string | null;
@@ -122,8 +79,6 @@ interface ActiveRoomConnection {
 
 interface PendingActionState {
   id: string;
-  zh: string;
-  en: string;
 }
 
 interface OptimisticEchoEntry {
@@ -156,44 +111,14 @@ interface MatchQueueState {
 
 const COMIC_SEEN_KEY = 'ol_comic_intro_seen';
 const MUTED_STORAGE_KEY = 'ol_muted';
-// GameTableHUD already renders PhoneCheckModal internally; keep guard true to prevent double-mounting.
-const HUD_MOUNTS_PHONE_MODAL = true;
 
 // 500ms+ High-Latency UX & Pose Frame-Sync timing constants
 const PING_INTERVAL_MS = 4_000;
 const ACTION_LOCK_SAFETY_MS = 2_500;
 const OPTIMISTIC_ECHO_TTL_MS = 6_000;
 const RECONNECT_DELAYS_MS = [350, 800, 1_500, 2_500, 4_000, 6_000] as const;
-const POSE_UI_THROTTLE_MS = 400;
 const STARE_HEARTBEAT_COOLDOWN_MS = 3_000;
 const STARE_CYCLE_RESET_MS = 4_500;
-
-const REGION_CHOICES: readonly { code: string; zh: string; en: string }[] = [
-  { code: '',      zh: '自动就近分配 (Auto)', en: 'Auto-Detect Nearest' },
-  { code: 'AS-SE', zh: '东南亚 (AS-SE)',      en: 'SE Asia (AS-SE)' },
-  { code: 'AS-E',  zh: '东亚 (AS-E)',         en: 'East Asia (AS-E)' },
-  { code: 'AS-S',  zh: '南亚 (AS-S)',         en: 'South Asia (AS-S)' },
-  { code: 'OC',    zh: '大洋洲 (OC)',         en: 'Oceania (OC)' },
-  { code: 'NA-E',  zh: '北美东 (NA-E)',       en: 'North America East (NA-E)' },
-  { code: 'NA-W',  zh: '北美西 (NA-W)',       en: 'North America West (NA-W)' },
-  { code: 'EU-W',  zh: '西欧 (EU-W)',         en: 'West Europe (EU-W)' },
-  { code: 'EU-E',  zh: '东欧 (EU-E)',         en: 'East Europe (EU-E)' },
-  { code: 'SA',    zh: '南美 (SA)',           en: 'South America (SA)' },
-  { code: 'ME',    zh: '中东 (ME)',           en: 'Middle East (ME)' },
-  { code: 'AF',    zh: '非洲 (AF)',           en: 'Africa (AF)' },
-];
-
-function computeTierProgress(rp: number) {
-  const current = getRankTier(rp);
-  const idx = RANK_TIERS.findIndex((tier) => tier.id === current.id);
-  const next = idx >= 0 && idx < RANK_TIERS.length - 1 ? RANK_TIERS[idx + 1] : null;
-  if (!next) {
-    return { current, next: null, pct: 100, needed: 0 };
-  }
-  const span = Math.max(1, next.minRp - current.minRp);
-  const pct = Math.max(0, Math.min(100, Math.round(((rp - current.minRp) / span) * 100)));
-  return { current, next, pct, needed: Math.max(0, next.minRp - rp) };
-}
 
 export const App: React.FC = () => {
   const [lang, setLang] = useState<Lang>(() => {
@@ -211,6 +136,8 @@ export const App: React.FC = () => {
     }
   });
   const [user, setUser] = useState<UserProfile | null>(null);
+  // (whoever has not played a match yet gets a word of help at the table)
+  useEffect(() => firstMatch.player(user?.id, user?.gamesPlayed ?? 0), [user]);
   const [screen, setScreen] = useState<Screen>('auth');
   const [isMuted, setIsMuted] = useState<boolean>(() => {
     try {
@@ -219,9 +146,6 @@ export const App: React.FC = () => {
       return false;
     }
   });
-
-  // Backend cluster health / architecture indicator (ALL_IN_ONE vs GAME_MASTER -> GAME_UNIT)
-  const [healthInfo, setHealthInfo] = useState<HealthResponse | null>(null);
 
   // Auth form state
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
@@ -238,11 +162,9 @@ export const App: React.FC = () => {
   const [joinCode, setJoinCode] = useState('');
   const [lobbyBusy, setLobbyBusy] = useState(false);
   const [lobbyErr, setLobbyErr] = useState('');
+  const [paid, setPaid] = useState<{ coins: number; points: number } | null>(null);
   const [inGameError, setInGameError] = useState<string | null>(null);
 
-  const [showShop, setShowShop] = useState(false);
-  const [showLeaderboard, setShowLeaderboard] = useState(false);
-  const [showCareer, setShowCareer] = useState(false);
   const [showFriends, setShowFriends] = useState(false);
   const [showComic, setShowComic] = useState(false);
 
@@ -260,9 +182,6 @@ export const App: React.FC = () => {
     const d = document as Document & { webkitFullscreenElement?: Element | null };
     return Boolean(d.fullscreenElement || d.webkitFullscreenElement);
   });
-
-  // Diegetic CCTV clock seconds ticker on Title/Menu screens
-  const [cctvSec, setCctvSec] = useState(19);
 
   // Social polling in Lobby (incoming friend requests + active room invites)
   const [pendingFriendCount, setPendingFriendCount] = useState(0);
@@ -283,24 +202,20 @@ export const App: React.FC = () => {
 
   // In-game table state
   const [gameState, setGameState] = useState<PublicGameState | null>(null);
+  // what the match that has just ended was worth, by account, once it is settled
+  const [settled, setSettled] = useState<Record<string, MatchSettlementEntry> | null>(null);
   const [mySeat, setMySeat] = useState(0);
   const mySeatRef = useRef(0);
   const [myHand, setMyHand] = useState<CardType[]>([]);
   const [myDice, setMyDice] = useState<number[]>([]);
+  const [myItems, setMyItems] = useState<PrivateItems | null>(null);
   const [chatMessages, setChatMessages] = useState<HudChatMessage[]>([]);
   const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([]);
-  const [seatPositions, setSeatPositions] = useState<SeatScreenPosition[]>([]);
 
   // Real-Time Pose Frame-Sync, Gaze-Lock & Head-Gesture state
-  const [seatPoses, setSeatPoses] = useState<Record<number, SeatPoseFrame>>({});
-  const seatPosesRef = useRef<Record<number, SeatPoseFrame>>({});
-  const lastPoseUiCommitRef = useRef<Record<number, number>>({});
   const lastStareHeartbeatAtRef = useRef<number>(0);
 
-  const [localLookAtSeat, setLocalLookAtSeat] = useState<number | null>(null);
   const localLookAtSeatRef = useRef<number | null>(null);
-  const [lookControlMode, setLookControlMode] = useState<LookControlMode>('orbit');
-  const lookControlModeRef = useRef<LookControlMode>('orbit');
   const stareCycleSeatRef = useRef<number | null>(null);
   const stareCycleTsRef = useRef<number>(0);
 
@@ -333,20 +248,10 @@ export const App: React.FC = () => {
   const transitionTimersRef = useRef<number[]>([]);
 
   const canvasWrapRef = useRef<HTMLDivElement | null>(null);
-  const sceneRef = useRef<OfficeScene | null>(null);
+  const sceneRef = useRef<GameStage | null>(null);
 
-  const L = t(lang);
-
-  // Ambient 4-seat 3D table diorama state shown behind Auth & Lobby screens
-  const ambientDioramaState = useMemo(
-    () =>
-      createAmbientMenuDioramaState(
-        user?.equippedCharId,
-        user?.equippedOutfitId,
-        selectedMode,
-      ),
-    [user?.equippedCharId, user?.equippedOutfitId, selectedMode],
-  );
+  // Who sits at the table behind the menus
+  const ambientDioramaState = useMemo(() => menuTable(user?.equippedCharId), [user?.equippedCharId]);
   const ambientDioramaRef = useRef<PublicGameState>(ambientDioramaState);
   ambientDioramaRef.current = ambientDioramaState;
 
@@ -355,60 +260,11 @@ export const App: React.FC = () => {
     mySeatRef.current = mySeat;
   }, [mySeat]);
 
-  useEffect(() => {
-    lookControlModeRef.current = lookControlMode;
-  }, [lookControlMode]);
-
-  // Subtle CCTV timestamp second tick while on Auth / Lobby screens
-  useEffect(() => {
-    if (screen === 'game') return;
-    const id = window.setInterval(() => {
-      setCctvSec((prev) => (prev + 1) % 60);
-    }, 1_000);
-    return () => window.clearInterval(id);
-  }, [screen]);
-
-  // Wire OfficeScene real-time pose callback -> localLookAtSeat + live roomWs `{ t: 'pose' }` stream
-  const bindScenePoseBridge = useCallback((sc: OfficeScene | null) => {
-    if (!sc) return;
-    const poseScene = sc as unknown as OfficeScenePoseBridge;
-    poseScene.setPoseCallback?.((p) => {
-      const lookAt = p.lookAtSeat ?? null;
-      localLookAtSeatRef.current = lookAt;
-      setLocalLookAtSeat((prev) => (prev === lookAt ? prev : lookAt));
-
-      // Stream live pose frames ONLY when roomWs is OPEN; never queue stale pose frames across disconnects
-      const ws = roomWsRef.current;
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        const poseMsg: OutboundPoseMsg = {
-          t: 'pose',
-          yaw: Number((p.yaw ?? 0).toFixed(3)),
-          pitch: Number((p.pitch ?? 0).toFixed(3)),
-          lean: Number((p.lean ?? 0).toFixed(3)),
-          gesture: p.gesture ?? 'none',
-          lookAtSeat: lookAt,
-        };
-        ws.send(JSON.stringify(poseMsg));
-      }
-    });
-    poseScene.setLookControlMode?.(lookControlModeRef.current);
-  }, []);
-
-  const resetPoseState = useCallback((resetLookMode = false) => {
-    seatPosesRef.current = {};
-    lastPoseUiCommitRef.current = {};
+  const resetPoseState = useCallback(() => {
     lastStareHeartbeatAtRef.current = 0;
     stareCycleSeatRef.current = null;
     stareCycleTsRef.current = 0;
     localLookAtSeatRef.current = null;
-    setSeatPoses({});
-    setLocalLookAtSeat(null);
-    if (resetLookMode) {
-      lookControlModeRef.current = 'orbit';
-      setLookControlMode('orbit');
-      const poseScene = sceneRef.current as unknown as OfficeScenePoseBridge | null;
-      poseScene?.setLookControlMode?.('orbit');
-    }
   }, []);
 
   // 1. Unlock procedural Web Audio on first user gesture
@@ -465,7 +321,7 @@ export const App: React.FC = () => {
 
   const handleToggleFullscreen = useCallback(() => {
     soundEngine.unlock();
-    soundEngine.playClick();
+    foley.play('button');
     if (typeof document === 'undefined') return;
     try {
       const d = document as Document & {
@@ -523,7 +379,7 @@ export const App: React.FC = () => {
       if (target.closest('.fullscreen-toggle-btn')) return;
       if (
         target.closest(
-          'button, [role="button"], input[type="submit"], .hand-card, .ol-menu-blade, .ol-mode-cartridge',
+          'button, [role="button"], input[type="submit"]',
         )
       ) {
         requestLandscapeFullscreen(false);
@@ -540,10 +396,9 @@ export const App: React.FC = () => {
     if (screen !== 'lobby' || menuScreen !== 'play_lobby' || matchState.active) return;
     const onEsc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (showShop || showLeaderboard || showCareer || showFriends || showComic) return;
-      if (document.querySelector('.modal-backdrop')) return;
+      if (showFriends || showComic) return;
       e.preventDefault();
-      soundEngine.playClick();
+      foley.play('button');
       setMenuScreen('title');
     };
     window.addEventListener('keydown', onEsc);
@@ -552,11 +407,8 @@ export const App: React.FC = () => {
     matchState.active,
     menuScreen,
     screen,
-    showCareer,
     showComic,
     showFriends,
-    showLeaderboard,
-    showShop,
   ]);
 
   // Sync mute state with SoundEngine
@@ -569,17 +421,10 @@ export const App: React.FC = () => {
     }
   }, [isMuted]);
 
-  // Start / stop late-night office ambience when entering or leaving a game table
+  // The room is heard at the table and, from a little further off, in the menus
   useEffect(() => {
-    if (screen === 'game') {
-      soundEngine.startAmbience();
-    } else {
-      soundEngine.stopAmbience();
-    }
-    return () => {
-      soundEngine.stopAmbience();
-    };
-  }, [screen]);
+    if (!isMuted) foley.room(screen === 'game' ? 'table' : 'menus');
+  }, [screen, isMuted]);
 
   const handleToggleMute = useCallback(() => {
     soundEngine.unlock();
@@ -587,7 +432,7 @@ export const App: React.FC = () => {
       const next = !prev;
       soundEngine.setMuted(next);
       if (!next) {
-        soundEngine.playClick();
+        foley.play('button');
       }
       return next;
     });
@@ -596,7 +441,7 @@ export const App: React.FC = () => {
   const handleChangeLang = useCallback(
     (nextLang: Lang) => {
       soundEngine.unlock();
-      soundEngine.playClick();
+      foley.play('button');
       setLang(nextLang);
       try {
         localStorage.setItem('ol_lang', nextLang);
@@ -610,7 +455,7 @@ export const App: React.FC = () => {
     [token],
   );
 
-  // Detect nearest region & probe backend runtime / serverMode silently on mount
+  // Detect the nearest region on mount
   useEffect(() => {
     void api
       .getRegion()
@@ -619,31 +464,20 @@ export const App: React.FC = () => {
       })
       .catch(() => {});
 
-    void api
-      .getHealth()
-      .then((res) => {
-        if (res && (res.runtime || res.serverMode)) {
-          setHealthInfo(res);
-          if (res.region) {
-            setDetectedRegion((prev) => prev || res.region!);
-          }
-        }
-      })
-      .catch(() => {
-        /* ignore silently if older server does not expose /api/health */
-      });
   }, []);
 
   // Load authenticated user profile when token is present
   const refreshProfile = useCallback(
-    async (tok?: string | null) => {
+    async (tok?: string | null): Promise<UserProfile | null> => {
       const activeTok = tok ?? token;
-      if (!activeTok) return;
+      if (!activeTok) return null;
       try {
         const res = await api.profile(activeTok);
         setUser(res.user);
+        return res.user;
       } catch {
         /* ignore transient network error */
+        return null;
       }
     },
     [token],
@@ -671,12 +505,15 @@ export const App: React.FC = () => {
         }
         setScreen((cur) => (cur === 'game' ? 'game' : 'lobby'));
       })
-      .catch(() => {
+      .catch((reason: unknown) => {
         if (cancelled) return;
-        try {
-          localStorage.removeItem('ol_token');
-        } catch {
-          /* ignore */
+        // (only the server can say that a sign-in is over: a page loaded twice or a dropped line leaves it for the next try)
+        if (reason instanceof Error && /^(unauthorized|HTTP 401)$/.test(reason.message)) {
+          try {
+            localStorage.removeItem('ol_token');
+          } catch {
+            /* ignore */
+          }
         }
         setToken(null);
         setUser(null);
@@ -687,14 +524,13 @@ export const App: React.FC = () => {
     };
   }, [token]);
 
-  // Mount full-bleed 3D OfficeScene canvas (graceful fallback if WebGL unavailable)
+  // Mount the stage (without WebGL the page goes on without a picture)
   useEffect(() => {
     if (!canvasWrapRef.current) return;
-    let sc: OfficeScene | null = null;
+    let sc: GameStage | null = null;
     try {
-      sc = new OfficeScene(canvasWrapRef.current);
+      sc = new GameStage(canvasWrapRef.current);
       sceneRef.current = sc;
-      bindScenePoseBridge(sc);
       sc.syncState(ambientDioramaRef.current, 0);
     } catch {
       sceneRef.current = null;
@@ -703,15 +539,12 @@ export const App: React.FC = () => {
       sc?.dispose();
       sceneRef.current = null;
     };
-  }, [bindScenePoseBridge]);
+  }, []);
 
-  // Sync 3D OfficeScene: real match state during 'game', or 4-coworker diorama during 'auth'/'lobby'
+  // The stage shows the match, or the people behind the menus
   useEffect(() => {
     if (screen === 'game') {
       sceneRef.current?.syncState(gameState, mySeat);
-      if (gameState) {
-        setSeatPositions(sceneRef.current?.getSeatScreenPositions() ?? []);
-      }
     } else {
       sceneRef.current?.syncState(ambientDioramaState, 0);
     }
@@ -737,11 +570,9 @@ export const App: React.FC = () => {
       { seat: 3, lookAtSeat: 0, yaw: -0.38, pitch: 0.03, lean: 0.07, gesture: 'nod' },
     ];
     const id = window.setInterval(() => {
-      const poseScene = sceneRef.current as unknown as OfficeScenePoseBridge | null;
-      if (!poseScene?.applyRemotePose) return;
       const cue = script[step % script.length];
       step += 1;
-      poseScene.applyRemotePose({
+      sceneRef.current?.applyRemotePose({
         seat: cue.seat,
         yaw: cue.yaw,
         pitch: cue.pitch,
@@ -753,19 +584,6 @@ export const App: React.FC = () => {
     }, 2_800);
     return () => window.clearInterval(id);
   }, [screen]);
-
-  // Smooth 100ms seat screen projection interval while floating reactions are active
-  useEffect(() => {
-    if (screen !== 'game' || floatingReactions.length === 0) return;
-    const updatePositions = () => {
-      if (sceneRef.current) {
-        setSeatPositions(sceneRef.current.getSeatScreenPositions());
-      }
-    };
-    updatePositions();
-    const timerId = window.setInterval(updatePositions, 100);
-    return () => window.clearInterval(timerId);
-  }, [screen, floatingReactions.length]);
 
   // Smart target selection & cycling for Death Stare (`gesture === 'stare'`)
   const resolveDeathStareTarget = useCallback((explicitTarget?: number | null): number | null => {
@@ -819,7 +637,7 @@ export const App: React.FC = () => {
   const handleTriggerGesture = useCallback(
     (gesture: PoseGesture, explicitTarget?: number | null) => {
       soundEngine.unlock();
-      soundEngine.playClick();
+      foley.play('button');
 
       const resolvedTarget =
         gesture === 'stare'
@@ -830,83 +648,23 @@ export const App: React.FC = () => {
 
       if (gesture === 'stare' && resolvedTarget !== null) {
         localLookAtSeatRef.current = resolvedTarget;
-        setLocalLookAtSeat(resolvedTarget);
       }
 
-      const poseScene = sceneRef.current as unknown as OfficeScenePoseBridge | null;
-      if (poseScene && typeof poseScene.triggerLocalGesture === 'function') {
-        poseScene.triggerLocalGesture(gesture, resolvedTarget);
-      } else {
-        // Headless / non-WebGL fallback: still transmit pose gesture frame directly over roomWs
-        const ws = roomWsRef.current;
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          const fallbackPose: OutboundPoseMsg = {
-            t: 'pose',
-            yaw: 0,
-            pitch: 0,
-            lean: gesture === 'stare' ? 0.16 : 0,
-            gesture,
-            lookAtSeat: resolvedTarget ?? null,
-          };
-          ws.send(JSON.stringify(fallbackPose));
-        }
+      const ws = roomWsRef.current;
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        const pose: OutboundPoseMsg = {
+          t: 'pose',
+          yaw: 0,
+          pitch: 0,
+          lean: gesture === 'stare' ? 0.16 : 0,
+          gesture,
+          lookAtSeat: resolvedTarget ?? null,
+        };
+        ws.send(JSON.stringify(pose));
       }
     },
     [resolveDeathStareTarget],
   );
-
-  const handleToggleLookMode = useCallback(() => {
-    soundEngine.unlock();
-    soundEngine.playClick();
-    setLookControlMode((prev) => {
-      const next: LookControlMode = prev === 'orbit' ? 'look' : 'orbit';
-      lookControlModeRef.current = next;
-      const poseScene = sceneRef.current as unknown as OfficeScenePoseBridge | null;
-      poseScene?.setLookControlMode?.(next);
-      return next;
-    });
-  }, []);
-
-  // In-game keyboard hotkeys 1..4 for head gestures (ignored when chat input or modal is active)
-  useEffect(() => {
-    if (screen !== 'game') return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      const activeEl = document.activeElement as HTMLElement | null;
-      if (activeEl) {
-        const tag = activeEl.tagName;
-        if (
-          tag === 'INPUT' ||
-          tag === 'TEXTAREA' ||
-          tag === 'SELECT' ||
-          activeEl.isContentEditable
-        ) {
-          return;
-        }
-      }
-      if (showFriends || showComic || showShop || showLeaderboard || showCareer) return;
-
-      if (e.key === '1') {
-        handleTriggerGesture('nod');
-      } else if (e.key === '2') {
-        handleTriggerGesture('shake');
-      } else if (e.key === '3') {
-        handleTriggerGesture('stare');
-      } else if (e.key === '4') {
-        handleTriggerGesture('shrug');
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    handleTriggerGesture,
-    screen,
-    showCareer,
-    showComic,
-    showFriends,
-    showLeaderboard,
-    showShop,
-  ]);
 
   // Live matchmaking timer tick while queuing
   useEffect(() => {
@@ -937,6 +695,12 @@ export const App: React.FC = () => {
     }, 12_000);
     return () => window.clearInterval(id);
   }, [screen, token, refreshFriendsAndInvites]);
+
+  // (the menus' contacts over a waiting table: put away when it begins, or is left)
+  const roomWaits = screen === 'game' && gameState?.phase === 'lobby';
+  useEffect(() => {
+    if (!roomWaits) setShowFriends(false);
+  }, [roomWaits]);
 
   const stopRoomHeartbeatAndReconnectTimers = useCallback(() => {
     if (pingIntervalRef.current !== null) {
@@ -991,26 +755,32 @@ export const App: React.FC = () => {
   }, [stopRoomHeartbeatAndReconnectTimers]);
 
   const clearInGameTimers = useCallback(() => {
+    tableTalk.leave();
     for (const tid of reactionTimersRef.current) window.clearTimeout(tid);
     reactionTimersRef.current = [];
     for (const tid of transitionTimersRef.current) window.clearTimeout(tid);
     transitionTimersRef.current = [];
   }, []);
 
-  // Spawn 3.5-second floating reaction bubble over 3D seat
+  // Keep what is said or shown up over its seat for 3.5 s
   const spawnFloatingReaction = useCallback((seatIndex: number, text: string, isEmoji: boolean) => {
     const id = `fr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     setFloatingReactions((prev) => [...prev.slice(-15), { id, seatIndex, text, isEmoji }]);
-    if (sceneRef.current) {
-      setSeatPositions(sceneRef.current.getSeatScreenPositions());
-    }
     const timerId = window.setTimeout(() => {
       setFloatingReactions((prev) => prev.filter((item) => item.id !== id));
     }, 3_500);
     reactionTimersRef.current.push(timerId);
   }, []);
 
-  // Detect game state transitions to fire procedural SFX + 3D camera/lighting impacts
+  // What an AI player says: over the head and into the list of what was said
+  useEffect(() => {
+    tableTalk.show = (cm, fresh) => {
+      setChatMessages((prev) => (prev.some((x) => x.id === cm.id) ? prev : [...prev.slice(-59), cm]));
+      if (fresh && cm.text) spawnFloatingReaction(cm.seat, cm.text, false);
+    };
+  }, [spawnFloatingReaction]);
+
+  // What changed in the match, felt (it is heard when the picture shows it: stage/game/hearing.ts)
   const fireStateTransitionEffects = useCallback(
     (prev: PublicGameState | null, next: PublicGameState, seat: number) => {
       const scene = sceneRef.current;
@@ -1018,23 +788,15 @@ export const App: React.FC = () => {
 
       if (!prev) {
         if (next.phase === 'playing' && isDice) {
-          soundEngine.playDiceRoll();
           scene?.triggerImpact('dice');
-        } else if (next.phase === 'phone_check') {
-          soundEngine.playPhoneRing();
-          if (next.punishedSeat === seat) soundEngine.playHeartbeat();
         }
         return;
       }
 
       // 1. New round started
-      if (next.round !== prev.round && next.phase === 'playing') {
-        if (isDice) {
-          soundEngine.playDiceRoll();
-          scene?.triggerImpact('dice');
-        } else if (next.round > 0) {
-          soundEngine.playCardThrow(2);
-        }
+      // (item mode: the cards come some time after the round has begun)
+      if (next.phase === 'playing' && (next.round !== prev.round || prev.phase === 'item_break' || prev.phase === 'item_discard')) {
+        if (isDice) scene?.triggerImpact('dice');
       }
 
       // 2. Card thrown onto conference table
@@ -1044,7 +806,6 @@ export const App: React.FC = () => {
           : '';
         const nextKey = `${next.round}:${next.pileCount}:${next.lastPlay.seat}:${next.lastPlay.count}`;
         if (nextKey !== prevKey) {
-          soundEngine.playCardThrow(next.lastPlay.count);
           scene?.triggerImpact('throw');
         }
       }
@@ -1056,81 +817,18 @@ export const App: React.FC = () => {
           : '';
         const nextBidKey = `${next.round}:${next.currentBid.seat}:${next.currentBid.quantity}:${next.currentBid.face}`;
         if (nextBidKey !== prevBidKey) {
-          soundEngine.playDiceBid();
           scene?.triggerImpact('dice');
         }
       }
 
       // 4. Liar called (Card Reveal)
       if (prev.phase !== 'reveal' && next.phase === 'reveal') {
-        soundEngine.playLiarCall();
         scene?.triggerImpact('liar');
       }
 
-      // 5. Dice Call / Spot On Reveal + Poison Energy Drink & Overtime Check
+      // 5. Dice call or spot on: the cups go up (what follows, the stage plays itself, when it shows it)
       if (prev.phase !== 'dice_reveal' && next.phase === 'dice_reveal') {
-        soundEngine.playLiarCall();
         scene?.triggerImpact('liar');
-
-        const someoneDrank =
-          (next.diceReveal?.punishedSeats.length ?? 0) > 0 ||
-          next.seats.some((s, idx) => s.energyDrinks > (prev.seats[idx]?.energyDrinks ?? 0));
-        const someoneEliminated = next.seats.some(
-          (s, idx) => !s.alive && Boolean(prev.seats[idx]?.alive),
-        );
-
-        if (someoneDrank) {
-          const t1 = window.setTimeout(() => {
-            soundEngine.playPoisonDrink();
-          }, 260);
-          transitionTimersRef.current.push(t1);
-        }
-        if (someoneEliminated) {
-          const t2 = window.setTimeout(() => {
-            soundEngine.playPhoneP0Hit();
-            sceneRef.current?.triggerImpact('p0');
-          }, 560);
-          transitionTimersRef.current.push(t2);
-        }
-      }
-
-      // 6. Phone Check started (or moved to next victim in Devil/Chaos queue)
-      if (
-        next.phase === 'phone_check' &&
-        (prev.phase !== 'phone_check' || next.punishedSeat !== prev.punishedSeat)
-      ) {
-        soundEngine.playPhoneRing();
-        if (next.punishedSeat === seat) {
-          const tHb = window.setTimeout(() => {
-            soundEngine.playHeartbeat();
-          }, 320);
-          transitionTimersRef.current.push(tHb);
-        }
-      }
-
-      // 7. Phone Check result (Safe relief vs P0 emergency bomb hit)
-      if (prev.phase !== 'phone_result' && next.phase === 'phone_result' && next.phoneResult) {
-        if (next.phoneResult.hitBomb) {
-          soundEngine.playPhoneP0Hit();
-          scene?.triggerImpact('p0');
-        } else {
-          soundEngine.playPhoneSafe();
-          scene?.triggerImpact('safe');
-        }
-      }
-
-      // 8. Match ended (Clock-Out Victory vs All-Nighter Overtime Defeat)
-      if (prev.phase !== 'ended' && next.phase === 'ended') {
-        const tEnd = window.setTimeout(() => {
-          if (next.winnerSeat === seat) {
-            soundEngine.playVictory();
-            sceneRef.current?.triggerImpact('safe');
-          } else {
-            soundEngine.playDefeat();
-            sceneRef.current?.triggerImpact('p0');
-          }
-        }, 280);
-        transitionTimersRef.current.push(tEnd);
       }
     },
     [],
@@ -1140,7 +838,7 @@ export const App: React.FC = () => {
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     soundEngine.unlock();
-    soundEngine.playClick();
+    foley.play('button');
     setAuthErr('');
     setAuthBusy(true);
     try {
@@ -1182,7 +880,7 @@ export const App: React.FC = () => {
 
   const logout = () => {
     soundEngine.unlock();
-    soundEngine.playClick();
+    foley.play('button');
     intentionalLeaveRef.current = true;
     connGenRef.current += 1;
     activeRoomConnRef.current = null;
@@ -1190,7 +888,7 @@ export const App: React.FC = () => {
     optimisticEchoesRef.current = [];
     stopRoomHeartbeatAndReconnectTimers();
     clearPendingAction();
-    resetPoseState(true);
+    resetPoseState();
 
     matchWsRef.current?.close();
     matchWsRef.current = null;
@@ -1243,23 +941,14 @@ export const App: React.FC = () => {
   const dispatchGameplayAction = useCallback(
     (
       msg: RoomClientMsg,
-      labelZh: string,
-      labelEn: string,
-      sfx: 'click' | 'card' | 'heartbeat' = 'click',
     ) => {
       if (pendingActionRef.current !== null) return;
 
       soundEngine.unlock();
-      if (sfx === 'card') {
-        soundEngine.playCardSelect();
-      } else if (sfx === 'heartbeat') {
-        soundEngine.playHeartbeat();
-      } else {
-        soundEngine.playClick();
-      }
+      foley.play('button');
 
       const actionId = `act_${Date.now()}_${++actionSeqRef.current}`;
-      const pendingObj: PendingActionState = { id: actionId, zh: labelZh, en: labelEn };
+      const pendingObj: PendingActionState = { id: actionId };
       pendingActionRef.current = pendingObj;
       setPendingAction(pendingObj);
 
@@ -1279,13 +968,36 @@ export const App: React.FC = () => {
     [sendRoom],
   );
 
+  // The stage shows the player's own cards and takes their moves: it needs the hand and the way to send (and the way out, for whoever is out)
+  const leaveRef = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    sceneRef.current?.setPlayer({
+      inGame: screen === 'game',
+      hand: myHand,
+      dice: myDice,
+      items: myItems,
+      send: (msg) => dispatchGameplayAction(msg),
+      look: (msg) => sendRoom(msg),
+      offsetMs: serverOffsetMs,
+      leave: () => leaveRef.current(),
+    });
+  }, [screen, myHand, myDice, myItems, dispatchGameplayAction, sendRoom, serverOffsetMs]);
+
+  useEffect(() => {
+    sceneRef.current?.setTalk(screen === 'game' ? floatingReactions : []);
+  }, [screen, floatingReactions]);
+
+  const handleShowPlates = useCallback((on: boolean) => {
+    sceneRef.current?.showPlates(on);
+  }, []);
+
   // 0ms Optimistic In-Game Chat & Quick Emoji Echoes with Authoritative Broadcast Deduplication
   const handleSendChatOptimistic = useCallback(
     (rawText: string) => {
       const text = rawText.trim().slice(0, 120);
       if (!text) return;
       soundEngine.unlock();
-      soundEngine.playChatMsg();
+      foley.play('message');
 
       const now = Date.now();
       const seat = mySeatRef.current;
@@ -1322,7 +1034,7 @@ export const App: React.FC = () => {
     (emoji: string) => {
       if (!emoji) return;
       soundEngine.unlock();
-      soundEngine.playEmoji();
+      foley.play('reaction');
 
       const now = Date.now();
       const seat = mySeatRef.current;
@@ -1399,9 +1111,8 @@ export const App: React.FC = () => {
               ts: msg.ts || now,
             };
 
-            // 1. Forward immediately at 60fps to OfficeScene for smooth 3D head/spine interpolation
-            const poseScene = sceneRef.current as unknown as OfficeScenePoseBridge | null;
-            poseScene?.applyRemotePose?.(remoteFrame);
+            // 1. The stage plays it
+            sceneRef.current?.applyRemotePose(remoteFrame);
 
             // 2. Psychological intimidation heartbeat when an opponent locks a Death Stare onto us
             if (
@@ -1411,28 +1122,31 @@ export const App: React.FC = () => {
               now - lastStareHeartbeatAtRef.current >= STARE_HEARTBEAT_COOLDOWN_MS
             ) {
               lastStareHeartbeatAtRef.current = now;
-              soundEngine.playHeartbeat();
+              foley.play('pulse');
             }
 
-            // 3. Smart React HUD state guard: re-render only on gesture/gaze transitions or 400ms active hold
-            const prevPose = seatPosesRef.current[remoteFrame.seat];
-            const lastCommit = lastPoseUiCommitRef.current[remoteFrame.seat] ?? 0;
-            const gestureChanged = (prevPose?.gesture ?? 'none') !== remoteFrame.gesture;
-            const gazeChanged = (prevPose?.lookAtSeat ?? null) !== remoteFrame.lookAtSeat;
-            const hasActiveTell =
-              remoteFrame.gesture !== 'none' || remoteFrame.lookAtSeat !== null;
+            return;
+          }
 
-            if (
-              !prevPose ||
-              gestureChanged ||
-              gazeChanged ||
-              (hasActiveTell && now - lastCommit >= POSE_UI_THROTTLE_MS)
-            ) {
-              const uiFrame: SeatPoseFrame = { ...remoteFrame, ts: now };
-              seatPosesRef.current = { ...seatPosesRef.current, [remoteFrame.seat]: uiFrame };
-              lastPoseUiCommitRef.current[remoteFrame.seat] = now;
-              setSeatPoses(seatPosesRef.current);
-            }
+          if (msg.t === 'act') {
+            // A named act of an AI seat (glance, peek, fidget...). The table already shows it through the
+            // pose frame the server sends along; a scene that can play acts picks it up here.
+            const actFrame: SeatActFrame = {
+              seat: msg.seat,
+              act: msg.act,
+              targetSeat: msg.targetSeat ?? null,
+              durMs: msg.durMs,
+              intensity: msg.intensity,
+              ts: msg.ts || Date.now(),
+            };
+            sceneRef.current?.applySeatAct(actFrame);
+            window.dispatchEvent(new CustomEvent<SeatActFrame>('seat-act', { detail: actFrame }));
+            return;
+          }
+
+          if (msg.t === 'mutter') {
+            // (an AI seat may say a line under the breath now: the stage picks it, or not)
+            sceneRef.current?.applyMutter(msg.seat);
             return;
           }
 
@@ -1467,18 +1181,26 @@ export const App: React.FC = () => {
             const prev = prevGameStateRef.current;
             prevGameStateRef.current = msg.state;
             mySeatRef.current = msg.mySeat;
+            if (msg.state.phase !== 'ended') setSettled(null);
             fireStateTransitionEffects(prev, msg.state, msg.mySeat);
+            tableTalk.follow(msg.state);
 
             setGameState(msg.state);
             setMySeat(msg.mySeat);
             setMyHand(msg.myHand ?? []);
             setMyDice(msg.myDice ?? []);
+            setMyItems(msg.myItems ?? null);
 
             if (msg.state.phase === 'ended' && prev?.phase !== 'ended') {
               void refreshProfile(token);
             }
           } else if (msg.t === 'chat') {
             const cm: ChatMessage = msg.msg;
+            // (what an AI player says comes up when the table lets it, in their own words: talk/tableTalk.ts)
+            if (cm.key) {
+              tableTalk.hear(cm);
+              return;
+            }
             const now = Date.now();
             optimisticEchoesRef.current = optimisticEchoesRef.current.filter(
               (e) => now - e.ts < OPTIMISTIC_ECHO_TTL_MS,
@@ -1525,7 +1247,7 @@ export const App: React.FC = () => {
             });
 
             if (cm.text && !cm.emoji && now - cm.ts < 6_000) {
-              soundEngine.playChatMsg();
+              foley.play('message');
               spawnFloatingReaction(cm.seat, cm.text, false);
             }
           } else if (msg.t === 'emoji') {
@@ -1556,7 +1278,7 @@ export const App: React.FC = () => {
               return;
             }
 
-            soundEngine.playEmoji();
+            foley.play('reaction');
             spawnFloatingReaction(msg.seatIndex, msg.emoji, true);
             setChatMessages((prev) => {
               const duplicate = prev.some(
@@ -1579,6 +1301,7 @@ export const App: React.FC = () => {
             });
           } else if (msg.t === 'match_result') {
             if (msg.settlements) {
+              setSettled(msg.settlements);
               setUser((prevUser) => {
                 if (!prevUser) return prevUser;
                 const mine = msg.settlements?.[prevUser.id];
@@ -1607,7 +1330,7 @@ export const App: React.FC = () => {
             return;
           }
 
-          // Unexpected mid-session WebSocket drop: keep 3D OfficeScene + GameTableHUD mounted & auto-reconnect!
+          // Unexpected mid-session WebSocket drop: keep the stage and its interface up and reconnect
           const attemptIdx = reconnectAttemptRef.current;
           if (attemptIdx < RECONNECT_DELAYS_MS.length) {
             const nextAttempt = attemptIdx + 1;
@@ -1639,7 +1362,8 @@ export const App: React.FC = () => {
 
         const sendPing = () => {
           if (ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ t: 'ping', ts: Date.now() }));
+            // (with the wall clock: the match's is never behind it)
+            ws.send(JSON.stringify({ t: 'ping', ts: Date.now(), night: night.wall }));
           }
         };
         sendPing();
@@ -1698,8 +1422,7 @@ export const App: React.FC = () => {
       clearPendingAction();
       stopRoomHeartbeatAndReconnectTimers();
       clearInGameTimers();
-      resetPoseState(false);
-      bindScenePoseBridge(sceneRef.current);
+      resetPoseState();
 
       prevGameStateRef.current = null;
       setChatMessages([]);
@@ -1708,11 +1431,12 @@ export const App: React.FC = () => {
       setInGameError(null);
 
       openRoomSocket(roomId, opts);
+      // (whoever leaves the table comes back to the main menu, not to the form)
+      setMenuScreen('title');
       setScreen('game');
     },
     [
       token,
-      bindScenePoseBridge,
       clearInGameTimers,
       clearPendingAction,
       openRoomSocket,
@@ -1725,7 +1449,7 @@ export const App: React.FC = () => {
     const active = activeRoomConnRef.current;
     if (!active || !token) return;
     soundEngine.unlock();
-    soundEngine.playClick();
+    foley.play('button');
     intentionalLeaveRef.current = false;
     reconnectAttemptRef.current = 1;
     setReconnectAttempt(1);
@@ -1736,7 +1460,25 @@ export const App: React.FC = () => {
 
   const leaveRoom = useCallback(() => {
     soundEngine.unlock();
-    soundEngine.playClick();
+    foley.play('button');
+    // (gone before the end, out of it: the pay is written when the match is settled, and the menus show it then)
+    if (prevGameStateRef.current && prevGameStateRef.current.phase !== 'ended') {
+      const until = Date.now() + 360_000;
+      void refreshProfile().then((was) => {
+        const poll = (): void =>
+          void window.setTimeout(async () => {
+            const now = await refreshProfile();
+            if (now && was && now.gamesPlayed !== was.gamesPlayed) {
+              // (said in the menus, unless another match has begun meanwhile)
+              if (!prevGameStateRef.current) setPaid({ coins: now.coins - was.coins, points: now.rankPoints - was.rankPoints });
+              return;
+            }
+            if (Date.now() > until) return;
+            poll();
+          }, 5000);
+        poll();
+      });
+    }
     intentionalLeaveRef.current = true;
     connGenRef.current += 1;
     activeRoomConnRef.current = null;
@@ -1744,7 +1486,7 @@ export const App: React.FC = () => {
     optimisticEchoesRef.current = [];
     stopRoomHeartbeatAndReconnectTimers();
     clearPendingAction();
-    resetPoseState(true);
+    resetPoseState();
 
     roomWsRef.current?.close();
     roomWsRef.current = null;
@@ -1753,6 +1495,7 @@ export const App: React.FC = () => {
     setGameState(null);
     setMyHand([]);
     setMyDice([]);
+    setMyItems(null);
     setChatMessages([]);
     setFloatingReactions([]);
     setPingMs(null);
@@ -1762,6 +1505,7 @@ export const App: React.FC = () => {
     setInGameError(null);
     sceneRef.current?.syncState(ambientDioramaRef.current, 0);
     setScreen('lobby');
+    dropSeat();
     void refreshProfile();
     void refreshFriendsAndInvites();
   }, [
@@ -1772,12 +1516,44 @@ export const App: React.FC = () => {
     resetPoseState,
     stopRoomHeartbeatAndReconnectTimers,
   ]);
+  leaveRef.current = leaveRoom;
+
+  // A page that is loaded again in the middle of a match leads back to the seat
+  const matchPhase = gameState?.phase;
+  const userId = user?.id;
+  useEffect(() => {
+    const active = activeRoomConnRef.current;
+    if (!matchPhase || !active || !userId) return;
+    if (matchPhase === 'ended') dropSeat();
+    else keepSeat(active, userId);
+  }, [matchPhase, userId]);
+  // (what a match left early paid is not said over the next one)
+  useEffect(() => {
+    if (matchPhase) setPaid(null);
+  }, [matchPhase]);
+  const seatAskedRef = useRef(false);
+  useEffect(() => {
+    if (seatAskedRef.current || screen !== 'lobby' || !userId) return;
+    seatAskedRef.current = true;
+    const seat = takeSeat<RoomEntryOptions>(userId);
+    if (!seat) return;
+    enterRoom(seat.roomId, seat.opts);
+    // (nobody answers for that room: the match is over and gone, and the menus come)
+    const asked = Date.now();
+    const timer = window.setInterval(() => {
+      if (prevGameStateRef.current !== null || activeRoomConnRef.current?.roomId !== seat.roomId) window.clearInterval(timer);
+      else if (reconnectAttemptRef.current >= 2 || Date.now() - asked > 20_000) {
+        window.clearInterval(timer);
+        leaveRoom();
+      }
+    }, 500);
+  }, [screen, userId, enterRoom, leaveRoom]);
 
   // Lobby Play Actions
   const handleStartSolo = async () => {
     if (!token || lobbyBusy) return;
     soundEngine.unlock();
-    soundEngine.playClick();
+    foley.play('button');
     setLobbyErr('');
     setLobbyBusy(true);
     try {
@@ -1797,7 +1573,7 @@ export const App: React.FC = () => {
   const handleCreatePrivate = async () => {
     if (!token || lobbyBusy) return;
     soundEngine.unlock();
-    soundEngine.playClick();
+    foley.play('button');
     setLobbyErr('');
     setLobbyBusy(true);
     try {
@@ -1818,7 +1594,7 @@ export const App: React.FC = () => {
   const handleJoinByCode = async (codeRaw?: string, fallbackRoomId?: string) => {
     if (!token) return;
     soundEngine.unlock();
-    soundEngine.playClick();
+    foley.play('button');
 
     const inferredFromRoomId =
       fallbackRoomId && /^c-[a-zA-Z0-9]{6}$/i.test(fallbackRoomId.trim())
@@ -1831,7 +1607,7 @@ export const App: React.FC = () => {
 
     if (clean.length !== 6 && !fallbackRoomId) {
       setLobbyErr(
-        lang === 'zh' ? '请输入有效的 6 位房间码' : 'Please enter a valid 6-character room code',
+        lang === 'zh' ? '请输入正确的 6 位房间号' : 'Please enter a valid 6-character room code',
       );
       return;
     }
@@ -1867,7 +1643,7 @@ export const App: React.FC = () => {
   const handleCreateAndInviteFriend = async (friendId: string, _friendName: string) => {
     if (!token) return;
     soundEngine.unlock();
-    soundEngine.playClick();
+    foley.play('button');
     if (screen === 'game' && gameState?.isPrivate && gameState.code) {
       await api.inviteFriend(friendId, gameState.roomId, gameState.code, gameState.gameMode, token);
       return;
@@ -1886,7 +1662,7 @@ export const App: React.FC = () => {
 
   const handleAcceptInviteBanner = async (inv: RoomInviteItem) => {
     soundEngine.unlock();
-    soundEngine.playClick();
+    foley.play('button');
     setRoomInvites((prev) => prev.filter((x) => x.id !== inv.id));
     void api.dismissInvite(inv.id, token).catch(() => {});
     await handleJoinByCode(inv.roomCode, inv.roomId);
@@ -1894,7 +1670,7 @@ export const App: React.FC = () => {
 
   const handleDismissInviteBanner = async (inviteId: string) => {
     soundEngine.unlock();
-    soundEngine.playClick();
+    foley.play('button');
     setRoomInvites((prev) => prev.filter((x) => x.id !== inviteId));
     try {
       await api.dismissInvite(inviteId, token);
@@ -1907,7 +1683,7 @@ export const App: React.FC = () => {
   const startOnlineMatchmaking = () => {
     if (!token) return;
     soundEngine.unlock();
-    soundEngine.playClick();
+    foley.play('button');
     setLobbyErr('');
     matchWsRef.current?.close();
 
@@ -1937,7 +1713,7 @@ export const App: React.FC = () => {
         } else if (m.t === 'can_ai') {
           setMatchState((s) => ({ ...s, canAi: true }));
         } else if (m.t === 'found') {
-          soundEngine.playPhoneRing();
+          foley.play('found');
           setMatchState((s) => ({
             ...s,
             proposal: {
@@ -1966,7 +1742,7 @@ export const App: React.FC = () => {
         } else if (m.t === 'requeued') {
           setMatchState((s) => ({ ...s, proposal: null }));
         } else if (m.t === 'matched') {
-          soundEngine.playPhoneSafe();
+          foley.play('seated');
           setMatchState({
             active: false,
             region: '',
@@ -2019,7 +1795,7 @@ export const App: React.FC = () => {
 
   const cancelMatchmaking = () => {
     soundEngine.unlock();
-    soundEngine.playClick();
+    foley.play('button');
     if (matchWsRef.current?.readyState === WebSocket.OPEN) {
       matchWsRef.current.send(JSON.stringify({ t: 'cancel' }));
     }
@@ -2039,7 +1815,7 @@ export const App: React.FC = () => {
   const acceptMatchProposal = () => {
     if (!matchState.proposal || matchWsRef.current?.readyState !== WebSocket.OPEN) return;
     soundEngine.unlock();
-    soundEngine.playClick();
+    foley.play('button');
     matchWsRef.current.send(
       JSON.stringify({ t: 'accept', proposalId: matchState.proposal.id }),
     );
@@ -2050,7 +1826,7 @@ export const App: React.FC = () => {
 
   const declineMatchProposal = () => {
     soundEngine.unlock();
-    soundEngine.playClick();
+    foley.play('button');
     if (matchState.proposal && matchWsRef.current?.readyState === WebSocket.OPEN) {
       matchWsRef.current.send(
         JSON.stringify({ t: 'decline', proposalId: matchState.proposal.id }),
@@ -2072,42 +1848,9 @@ export const App: React.FC = () => {
   const pickAiInMatchmaking = () => {
     if (matchWsRef.current?.readyState !== WebSocket.OPEN) return;
     soundEngine.unlock();
-    soundEngine.playClick();
+    foley.play('button');
     matchWsRef.current.send(JSON.stringify({ t: 'pick_ai', difficulty: aiDifficulty }));
   };
-
-  // Derived UI metrics
-  const equippedChar = useMemo(
-    () => (user ? getCharacter(user.equippedCharId) : null),
-    [user?.equippedCharId],
-  );
-  const tierProgress = useMemo(
-    () => (user ? computeTierProgress(user.rankPoints) : null),
-    [user?.rankPoints],
-  );
-
-  const clusterBadge = useMemo(() => {
-    if (!healthInfo || (!healthInfo.runtime && !healthInfo.serverMode)) return null;
-    const isGo = healthInfo.runtime === 'golang';
-    const isWorker = healthInfo.runtime === 'worker';
-    const runtimeLabel = isGo ? 'GO' : isWorker ? 'EDGE' : (healthInfo.runtime ?? '').toUpperCase();
-    const modeLabel = healthInfo.serverMode ?? '';
-    const label =
-      runtimeLabel && modeLabel
-        ? `${runtimeLabel} // ${modeLabel}`
-        : runtimeLabel || modeLabel;
-    const isDistributed =
-      healthInfo.serverMode === 'GAME_MASTER' || healthInfo.serverMode === 'GAME_UNIT';
-    return {
-      label,
-      region: healthInfo.region,
-      color: isDistributed ? '#8ab89a' : '#d99b38',
-      border: isDistributed ? 'rgba(127, 166, 142, 0.46)' : 'rgba(200, 150, 62, 0.42)',
-    };
-  }, [healthInfo]);
-
-  const socialBadgeCount = pendingFriendCount + roomInvites.length;
-  const topInvite = roomInvites[0] ?? null;
 
   const elapsedQueueMs = matchState.active
     ? Math.max(matchState.waitMs, queueNowMs - matchState.startedAt)
@@ -2130,1521 +1873,202 @@ export const App: React.FC = () => {
         }
       : null;
 
-  const pendingActionLabel = pendingAction
-    ? lang === 'zh'
-      ? pendingAction.zh
-      : pendingAction.en
-    : null;
-
-  const cctvTimeStr = `02:47:${String(cctvSec).padStart(2, '0')}`;
   const isPortraitLocked = viewport.h > viewport.w && viewport.w < 960;
-
-  const selectedCartridge =
-    ART_MODE_CARTRIDGES.find((c) => c.id === selectedMode) ?? ART_MODE_CARTRIDGES[0];
-  const selectedModeDisplayName =
-    lang === 'zh' ? selectedCartridge.titleZh : selectedCartridge.titleEn;
-
-  const formatAiLevelLabel = (d: AiDifficulty): string => {
-    
-    return L.aiNames[d];
-  };
 
   return (
     <div className="app-shell">
-      <style>{GAME_MENU_SCOPED_CSS}</style>
-
-      {/* Landscape-Only Orientation Gate Overlay (Active on Portrait Mobile Viewports < 960px Wide) */}
-      <div
-        className={`landscape-lock-overlay ${isPortraitLocked ? 'is-active' : ''}`}
-        role="dialog"
-        aria-modal="true"
-        aria-hidden={!isPortraitLocked}
-      >
-          <div className="landscape-lock-card">
-            <span className="landscape-lock-eyebrow">横屏桌面模式</span>
-            <div className="landscape-phone-glyph" aria-hidden="true">
-              <IconRotateLandscape size={60} color={ART_PALETTE.tungstenBright} />
-            </div>
-            <h2 className="landscape-lock-title">
-              {lang === 'zh'
-                ? '请将设备横放以进入牌桌'
-                : 'ROTATE TO LANDSCAPE · ENTER FLOOR 28'}
-            </h2>
-            <p className="landscape-lock-sub">
-              {lang === 'zh'
-                ? '本游戏专为宽屏横置 3D 牌桌打造，横置设备即可解锁完整四人博弈视野。'
-                : 'Built exclusively for widescreen 3D 4-player table play. Rotate your device to continue.'}
-            </p>
-            <button
-              type="button"
-              className="ol-launch-blade landscape-lock-btn fullscreen-toggle-btn"
-              onClick={() => {
-                soundEngine.unlock();
-                soundEngine.playClick();
-                requestLandscapeFullscreen(true);
-              }}
-            >
-              <span>
-                {lang === 'zh' ? '点击进入全屏横屏模式' : 'TAP FOR FULLSCREEN LANDSCAPE'}
-              </span>
-            </button>
-          </div>
-      </div>
-
-      {/* Full-bleed 3D Midnight Office Scene Canvas (Live 4-Coworker Diorama in Menu + Table in Match) */}
+      {isPortraitLocked && (
+        <Part lang={lang}>
+          <TurnPhone
+            lang={lang}
+            onTurn={() => {
+              soundEngine.unlock();
+              foley.play('button');
+              requestLandscapeFullscreen(true);
+            }}
+          />
+        </Part>
+      )}
+      {/* The stage's picture, under everything */}
       <div ref={canvasWrapRef} className="canvas-bg" />
 
-      {/* Diegetic Film Grain, Chiaroscuro Vignette & CCTV Telemetry (Title & Menu) */}
-      {screen !== 'game' && (
-        <>
-          <div
-            className={`ol-cinema-frame ${
-              screen === 'lobby' && (menuScreen === 'play_lobby' || matchState.active)
-                ? 'ol-cinema-frame--play-lobby'
-                : ''
-            }`}
-          />
-          <div className="ol-film-grain" />
-          <div className="ol-cctv-telemetry">
-            <span className="ol-cctv-rec">
-              <span className="ol-cctv-dot" />
-              <span>深夜三号桌 · 实时 3D 牌局</span>
-            </span>
-            <span>
-              {lang === 'zh'
-                ? '按住画面拖动可环顾四人牌桌'
-                : '[ DRAG SCENE TO INSPECT 4P TABLE // LIVE 3D DIORAMA ]'}
-            </span>
-            <span>{detectedRegion}</span>
-          </div>
-        </>
-      )}
-
-      {/* ==================== AUTH SCREEN (screen === 'auth') ==================== */}
-      {screen === 'auth' && (
-        <>
-          <div className="ol-auth-top-controls">
-            <button
-              type="button"
-              className={`ol-diegetic-icon-btn fullscreen-toggle-btn ${
-                isFullscreen ? 'is-fullscreen' : ''
-              }`}
-              onClick={handleToggleFullscreen}
-              title={
-                isFullscreen
-                  ? lang === 'zh'
-                    ? '退出全屏'
-                    : 'Exit Fullscreen'
-                  : lang === 'zh'
-                    ? '进入全屏横屏模式'
-                    : 'Enter Fullscreen'
-              }
-              aria-label={
-                isFullscreen
-                  ? lang === 'zh'
-                    ? '退出全屏'
-                    : 'Exit Fullscreen'
-                  : lang === 'zh'
-                    ? '进入全屏横屏模式'
-                    : 'Enter Fullscreen'
-              }
-            >
-              <IconFullscreen size={14} color={ART_PALETTE.tungstenGold} active={isFullscreen} />
-            </button>
-
-            <button
-              type="button"
-              className="ol-diegetic-icon-btn"
-              onClick={handleToggleMute}
-              title={isMuted ? 'Unmute' : 'Mute'}
-              aria-label={isMuted ? 'Unmute' : 'Mute'}
-            >
-              {isMuted ? (
-                <IconAudioMute size={14} color={ART_PALETTE.crimsonBright} />
-              ) : (
-                <IconAudioOn size={14} color={ART_PALETTE.tungstenGold} />
-              )}
-              <span>{isMuted ? 'MUTE' : 'SFX'}</span>
-            </button>
-
-            <div className="lang-toggle">
-              <button
-                type="button"
-                className={lang === 'zh' ? 'active' : ''}
-                onClick={() => handleChangeLang('zh')}
-              >
-                中文
-              </button>
-              <button
-                type="button"
-                className={lang === 'en' ? 'active' : ''}
-                onClick={() => handleChangeLang('en')}
-              >
-                EN
-              </button>
-            </div>
-          </div>
-
-          <div className="ol-auth-stage">
-            <div className="ol-auth-dock">
-              <div className="ol-title-lockup">
-                <div className="ol-p0-stamp-row">
-                  <span className="ol-p0-stamp">四人实时心理博弈</span>
-                  {clusterBadge && (
-                    <span
-                      className="ol-node-tag"
-                      style={{
-                        color: clusterBadge.color,
-                        borderColor: clusterBadge.border,
-                      }}
-                    >
-                      <IconServerNode size={11} color={clusterBadge.color} />
-                      <span>{clusterBadge.label}</span>
-                    </span>
-                  )}
-                </div>
-
-                <div className="ol-brand-hero">
-                  <GameCrestLogo size={50} />
-                  <div>
-                    <h1 className="ol-game-title-main">{L.appTitle}</h1>
-                    <div className="ol-game-title-sub">
-                      {lang === 'zh'
-                        ? 'WHO STAYS TONIGHT · 深夜牌桌'
-                        : 'WHO STAYS TONIGHT · MIDNIGHT BLUFF TABLE'}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="ol-brass-rule">
-                  <span className="ol-brass-diamond" />
-                  <span className="ol-brass-rule-line" />
-                </div>
-
-                <p className="ol-noir-tagline">
-                  {lang === 'zh'
-                    ? '真假扣牌心理试探 · 抓到破绽当场点开未读红点'
-                    : '28F Midnight Sprint · Tactical Card Bluffing · 1/7 Work-App Roulette'}
-                </p>
-              </div>
-
-              <div className="auth-panel ol-terminal-plate">
-                <div className="ol-terminal-header">
-                  <span>账号登录</span>
-                  <span style={{ color: ART_PALETTE.tungstenGold }}>
-                    {authMode === 'login' ? '欢迎回来' : '新玩家入座'}
-                  </span>
-                </div>
-
-                <div className="tab-row">
-                  <button
-                    type="button"
-                    className={authMode === 'login' ? 'active' : ''}
-                    onClick={() => {
-                      soundEngine.playClick();
-                      setAuthErr('');
-                      setAuthMode('login');
-                    }}
-                  >
-                    {L.login}
-                  </button>
-                  <button
-                    type="button"
-                    className={authMode === 'register' ? 'active' : ''}
-                    onClick={() => {
-                      soundEngine.playClick();
-                      setAuthErr('');
-                      setAuthMode('register');
-                    }}
-                  >
-                    {L.register}
-                  </button>
-                </div>
-
-                <form onSubmit={handleAuthSubmit} className="auth-form">
-                  <label>
-                    <span>{L.username}</span>
-                    <input
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      placeholder={L.usernameHint}
-                      autoComplete="username"
-                      required
-                    />
-                  </label>
-
-                  <label>
-                    <span>{L.password}</span>
-                    <input
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder={L.passwordHint}
-                      autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
-                      required
-                    />
-                  </label>
-
-                  <label>
-                    <span>
-                      {lang === 'zh'
-                        ? `服务器分区（自动推荐 ${detectedRegion}）`
-                        : `Server Region (Auto ${detectedRegion})`}
-                    </span>
-                    <select
-                      value={authRegion}
-                      onChange={(e) => setAuthRegion(e.target.value)}
-                    >
-                      {REGION_CHOICES.map((r) => (
-                        <option
-                          key={r.code || 'auto'}
-                          value={r.code}
-                          style={{ background: '#090807', color: '#f7efe0' }}
-                        >
-                          {r.code === ''
-                            ? lang === 'zh'
-                              ? `${r.zh} · ${detectedRegion}`
-                              : `${r.en} (${detectedRegion})`
-                            : r[lang]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  {authErr && <div className="err-banner">{authErr}</div>}
-
-                  <button type="submit" className="ol-launch-blade" disabled={authBusy}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                      <IconCrosshairPlay size={17} color="#0b0804" />
-                      <span>
-                        {authBusy
-                          ? lang === 'zh'
-                            ? '正在进入...'
-                            : 'CLOCKING IN...'
-                          : authMode === 'login'
-                            ? L.login
-                            : L.register}
-                      </span>
-                    </span>
-                    <span className="ol-launch-blade-sub">ENTER</span>
-                  </button>
-                </form>
-
-                <button
-                  type="button"
-                  className="ol-manila-strip-btn"
-                  onClick={() => {
-                    soundEngine.unlock();
-                    soundEngine.playClick();
-                    setShowComic(true);
-                  }}
-                >
-                  <IconComic size={15} color={ART_PALETTE.tungstenGold} />
-                  <span>
-                    {lang === 'zh' ? '序章四格漫画 & 规则速览' : 'Story Prologue & Rules'}
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* ==================== MULTI-LEVEL MAIN MENU & PLAY LOBBY (screen === 'lobby') ==================== */}
-      {screen === 'lobby' && user && tierProgress && (
-        <div className="ol-lobby-shell" data-menu-level={matchState.active ? 'matchmaking' : menuScreen}>
-          {/* Compact Top Row: Back Button (on Level 2) + Minimal Top-Right Utility Strip ONLY */}
-          <header className="ol-menu-topbar">
-            <div className="ol-menu-topbar-left">
-              {!matchState.active && menuScreen === 'play_lobby' && (
-                <button
-                  type="button"
-                  className="ol-back-menu-btn"
-                  onClick={() => {
-                    soundEngine.playClick();
-                    setLobbyErr('');
-                    setMenuScreen('title');
-                  }}
-                >
-                  <span>{lang === 'zh' ? '← 返回主菜单' : '← MAIN MENU'}</span>
-                  <kbd className="ol-back-kbd">ESC</kbd>
-                </button>
-              )}
-            </div>
-
-            <div className="ol-top-utility-strip">
-              <button
-                type="button"
-                className="ol-identity-pill"
-                onClick={() => {
-                  soundEngine.playClick();
-                  setShowCareer(true);
-                }}
-                title={lang === 'zh' ? '查看生涯工牌档案' : 'Open Career Dossier'}
-              >
-                <span style={{ color: ART_PALETTE.manilaBright }}>{user.username}</span>
-                <span className="ol-identity-divider" />
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    color: tierProgress.current.color,
-                  }}
-                >
-                  <IconRankCrest size={13} color={tierProgress.current.color} />
-                  <span>{tierProgress.current.name[lang]}</span>
-                </span>
-                <span className="ol-identity-divider" />
-                <span className="ol-identity-coins" title={L.coins}>
-                  <IconCoinChip size={13} />
-                  <span>{user.coins}</span>
-                </span>
-              </button>
-
-              {clusterBadge && (
-                <span
-                  className="ol-node-tag"
-                  title={
-                    clusterBadge.region
-                      ? `Active Backend: ${clusterBadge.label} (${clusterBadge.region})`
-                      : `Active Backend: ${clusterBadge.label}`
-                  }
-                  style={{
-                    color: clusterBadge.color,
-                    borderColor: clusterBadge.border,
-                    height: 32,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                  }}
-                >
-                  <IconServerNode size={11} color={clusterBadge.color} />
-                  <span>{clusterBadge.label}</span>
-                </span>
-              )}
-
-              <button
-                type="button"
-                className={`ol-util-pill-btn fullscreen-toggle-btn ${
-                  isFullscreen ? 'is-fullscreen' : ''
-                }`}
-                onClick={handleToggleFullscreen}
-                title={
-                  isFullscreen
-                    ? lang === 'zh'
-                      ? '退出全屏'
-                      : 'Exit Fullscreen'
-                    : lang === 'zh'
-                      ? '全屏横屏模式'
-                      : 'Fullscreen'
-                }
-                aria-label={
-                  isFullscreen
-                    ? lang === 'zh'
-                      ? '退出全屏'
-                      : 'Exit Fullscreen'
-                    : lang === 'zh'
-                      ? '全屏横屏模式'
-                      : 'Fullscreen'
-                }
-              >
-                <IconFullscreen size={14} color={ART_PALETTE.tungstenGold} active={isFullscreen} />
-              </button>
-
-              <button
-                type="button"
-                className="ol-util-pill-btn"
-                onClick={handleToggleMute}
-                title={isMuted ? 'Unmute' : 'Mute'}
-                aria-label={isMuted ? 'Unmute' : 'Mute'}
-              >
-                {isMuted ? (
-                  <IconAudioMute size={13} color={ART_PALETTE.crimsonBright} />
-                ) : (
-                  <IconAudioOn size={13} color={ART_PALETTE.tungstenGold} />
-                )}
-              </button>
-
-              <button
-                type="button"
-                className="ol-util-pill-btn"
-                onClick={() => handleChangeLang(lang === 'zh' ? 'en' : 'zh')}
-              >
-                {lang === 'zh' ? '中/EN' : 'EN/中'}
-              </button>
-
-              <button
-                type="button"
-                className="ol-util-pill-btn"
-                onClick={logout}
-              >
-                {L.logout}
-              </button>
-            </div>
-          </header>
-
-          {/* Floating Urgent Room Invite / Error Alerts */}
-          {(topInvite || lobbyErr) && (
-            <div className="ol-floating-alerts">
-              {topInvite && (
-                <div className="ol-dispatch-invite">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                    <IconDispatchMail size={20} color={ART_PALETTE.tungstenGold} />
-                    <div>
-                      <div style={{ fontSize: 13, fontWeight: 800, color: ART_PALETTE.manilaBright }}>
-                        <strong>{topInvite.fromUsername}</strong> {L.incomingInvite}
-                        {roomInvites.length > 1 && (
-                          <span style={{ marginLeft: 6, fontSize: 11, color: ART_PALETTE.tungstenBright }}>
-                            (+{roomInvites.length - 1})
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ fontSize: 11, color: ART_PALETTE.manilaMuted, marginTop: 2 }}>
-                        {L.modes[topInvite.gameMode]?.name ?? topInvite.gameMode} · {L.roomCode}:{' '}
-                        <strong
-                          style={{
-                            fontFamily: 'var(--ol-font-crt)',
-                            color: ART_PALETTE.tungstenBright,
-                            letterSpacing: 1.4,
-                          }}
-                        >
-                          {topInvite.roomCode}
-                        </strong>
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <button
-                      type="button"
-                      className="btn-primary btn-sm"
-                      disabled={lobbyBusy}
-                      onClick={() => void handleAcceptInviteBanner(topInvite)}
-                      style={{
-                        borderRadius: 0,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                      }}
-                    >
-                      <IconCrosshairPlay size={13} color="#160c02" />
-                      <span>{lang === 'zh' ? L.joinNow : 'Join Table'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="ol-chamfer-secondary btn-sm"
-                      onClick={() => void handleDismissInviteBanner(topInvite.id)}
-                    >
-                      {lang === 'zh' ? '忽略' : 'Dismiss'}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {lobbyErr && (
-                <div
-                  className="err-banner"
-                  style={{
-                    borderRadius: 0,
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                  }}
-                >
-                  <span>{lobbyErr}</span>
-                  <button
-                    type="button"
-                    onClick={() => setLobbyErr('')}
-                    style={{ background: 'transparent', color: '#fecaca', padding: '0 6px' }}
-                  >
-                    ✕
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ==================== LEVEL 1: CINEMATIC MAIN TITLE SCREEN ==================== */}
-          {!matchState.active && menuScreen === 'title' && (
-            <main className="ol-level1-stage">
-              <div className="ol-title-menu-rail">
-                <div className="ol-title-brand-block">
-                  <span className="ol-title-eyebrow">深夜三号桌 · 四人吹牛牌局</span>
-                  <div className="ol-title-hero-row">
-                    <GameCrestLogo size={52} />
-                    <div>
-                      <h1 className="ol-title-hero-h1">{L.appTitle}</h1>
-                      <p className="ol-title-hero-sub">
-                        {lang === 'zh'
-                          ? '真假难辨 · 谁点红点谁留守'
-                          : 'FOUR PLAYERS · ONE STAYS BEHIND'}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Frameless AAA Vertical Menu Blades */}
-                <nav className="ol-blade-stack" aria-label={lang === 'zh' ? '主菜单' : 'Main Menu'}>
-                  {/* Primary Hero Blade 1: 开始入局 / PLAY */}
-                  <button
-                    type="button"
-                    className="ol-menu-blade is-hero nav-play-btn"
-                    onClick={() => {
-                      soundEngine.unlock();
-                      soundEngine.playClick();
-                      setLobbyErr('');
-                      setMenuScreen('play_lobby');
-                    }}
-                  >
-                    <span className="ol-menu-blade-main">
-                      <IconCrosshairPlay size={20} color="#0b0804" />
-                      <span className="ol-menu-blade-title">
-                        {lang === 'zh' ? '开始游戏' : 'PLAY'}
-                      </span>
-                    </span>
-                    <span className="ol-menu-blade-meta">
-                      {lang === 'zh' ? '选择玩法 →' : '4 MODES →'}
-                    </span>
-                  </button>
-
-                  {/* Blade 2: 角色装扮 / WARDROBE */}
-                  <button
-                    type="button"
-                    className="ol-menu-blade"
-                    onClick={() => {
-                      soundEngine.playClick();
-                      setShowShop(true);
-                    }}
-                  >
-                    <span className="ol-menu-blade-main">
-                      <IconWardrobe size={16} color={ART_PALETTE.tungstenGold} />
-                      <span className="ol-menu-blade-title">
-                        {lang === 'zh' ? '角色与装扮' : 'WARDROBE'}
-                      </span>
-                    </span>
-                    <span className="ol-menu-blade-meta">
-                      {equippedChar?.name[lang] ?? L.shop}
-                    </span>
-                  </button>
-
-                  {/* Blade 3: 段位榜 / RANKINGS */}
-                  <button
-                    type="button"
-                    className="ol-menu-blade"
-                    onClick={() => {
-                      soundEngine.playClick();
-                      setShowLeaderboard(true);
-                    }}
-                  >
-                    <span className="ol-menu-blade-main">
-                      <IconTrophy size={16} color={ART_PALETTE.tungstenGold} />
-                      <span className="ol-menu-blade-title">
-                        {lang === 'zh' ? '排行榜' : 'RANKINGS'}
-                      </span>
-                    </span>
-                    <span className="ol-menu-blade-meta">{user.region}</span>
-                  </button>
-
-                  {/* Blade 4: 生涯档案 / CAREER */}
-                  <button
-                    type="button"
-                    className="ol-menu-blade"
-                    onClick={() => {
-                      soundEngine.playClick();
-                      setShowCareer(true);
-                    }}
-                  >
-                    <span className="ol-menu-blade-main">
-                      <IconDossier size={16} color={ART_PALETTE.tungstenGold} />
-                      <span className="ol-menu-blade-title">
-                        {lang === 'zh' ? '个人战绩' : 'CAREER'}
-                      </span>
-                    </span>
-                    <span className="ol-menu-blade-meta">{user.rankPoints} RP</span>
-                  </button>
-
-                  {/* Blade 5: 好友开黑 / FRIENDS */}
-                  <button
-                    type="button"
-                    className="ol-menu-blade"
-                    onClick={() => {
-                      soundEngine.playClick();
-                      setShowFriends(true);
-                    }}
-                  >
-                    <span className="ol-menu-blade-main">
-                      <IconSquad size={16} color={ART_PALETTE.tungstenGold} />
-                      <span className="ol-menu-blade-title">
-                        {lang === 'zh' ? '好友同桌' : 'FRIENDS'}
-                      </span>
-                    </span>
-                    <span className="ol-menu-blade-meta">
-                      {socialBadgeCount > 0 ? (
-                        <span className="ol-nav-badge">{socialBadgeCount}</span>
-                      ) : (
-                        <span>邀请同桌</span>
-                      )}
-                    </span>
-                  </button>
-
-                  {/* Blade 6: 序章漫画 / STORY & GUIDE */}
-                  <button
-                    type="button"
-                    className="ol-menu-blade"
-                    onClick={() => {
-                      soundEngine.playClick();
-                      setShowComic(true);
-                    }}
-                  >
-                    <span className="ol-menu-blade-main">
-                      <IconComic size={16} color={ART_PALETTE.manilaInk} />
-                      <span className="ol-menu-blade-title">
-                        {lang === 'zh' ? '规则与序章' : 'STORY & GUIDE'}
-                      </span>
-                    </span>
-                    <span className="ol-menu-blade-meta">
-                      {lang === 'zh' ? '四格导览' : 'PROLOGUE'}
-                    </span>
-                  </button>
-                </nav>
-              </div>
-            </main>
-          )}
-
-          {/* ==================== LEVEL 2: DEDICATED PLAY & MODE SELECTION LOBBY ==================== */}
-          {!matchState.active && menuScreen === 'play_lobby' && (
-            <main className="ol-level2-stage">
-              <div className="ol-play-lobby-grid">
-                {/* Step 1: 4 Visual Mode Cards */}
-                <section className="ol-play-zone-pane">
-                  <div className="ol-zone-header">
-                    <span className="ol-zone-step-title">
-                      <IconCrosshairPlay size={15} color={ART_PALETTE.tungstenGold} />
-                      <span>{lang === 'zh' ? '选择牌局规则' : '01 · SELECT TABLE MODE'}</span>
-                    </span>
-                    <span className="ol-zone-step-tag">四人局</span>
-                  </div>
-
-                  <div className="ol-mode-grid">
-                    {ART_MODE_CARTRIDGES.map((mc) => {
-                      const active = selectedMode === mc.id;
-                      const modeName = lang === 'zh' ? mc.titleZh : mc.titleEn;
-                      return (
-                        <button
-                          key={mc.id}
-                          type="button"
-                          className={`ol-mode-cartridge ${active ? 'is-active' : ''}`}
-                          onClick={() => {
-                            soundEngine.playClick();
-                            setSelectedMode(mc.id);
-                          }}
-                          style={
-                            {
-                              '--mc-accent': mc.accent,
-                              background: active ? mc.tintBg : undefined,
-                              borderColor: active ? mc.borderActive : undefined,
-                            } as React.CSSProperties
-                          }
-                        >
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: 6,
-                            }}
-                          >
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 7,
-                                minWidth: 0,
-                              }}
-                            >
-                              <ModeCartridgeIcon mode={mc.id} size={20} color={mc.accent} />
-                              <span
-                                style={{
-                                  fontSize: 14.5,
-                                  fontWeight: 900,
-                                  color: active ? '#ffffff' : ART_PALETTE.manilaBright,
-                                  whiteSpace: 'nowrap',
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis',
-                                }}
-                              >
-                                {modeName}
-                              </span>
-                            </span>
-                            <span
-                              style={{
-                                fontFamily: 'var(--ol-font-crt)',
-                                fontSize: 9.5,
-                                fontWeight: 800,
-                                color: mc.accent,
-                                flexShrink: 0,
-                              }}
-                            >
-                              {mc.serial}
-                            </span>
-                          </div>
-
-                          <div
-                            style={{
-                              fontFamily: 'var(--ol-font-crt)',
-                              fontSize: 10,
-                              fontWeight: 800,
-                              color: mc.accent,
-                              letterSpacing: 0.4,
-                            }}
-                          >
-                            {lang === 'zh' ? mc.tagZh : mc.tagEn}
-                          </div>
-
-                          <div className="ol-cartridge-tagline">
-                            {lang === 'zh' ? mc.oneLineZh : mc.oneLineEn}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-
-                {/* Step 2: Clean 3-Tab Entry Selector (Ranked | Solo | Private) */}
-                <section className="ol-play-zone-pane">
-                  <div className="ol-zone-header">
-                    <span className="ol-zone-step-title">
-                      <IconKeycard size={15} color={ART_PALETTE.tungstenGold} />
-                      <span>{lang === 'zh' ? '选择开局方式' : '02 · TABLE ENTRY'}</span>
-                    </span>
-                    <span className="ol-zone-step-tag" style={{ color: selectedCartridge.accent }}>
-                      {selectedModeDisplayName}
-                    </span>
-                  </div>
-
-                  <div className="ol-entry-tabs" role="tablist">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={playEntryTab === 'ranked'}
-                      className={`ol-entry-tab-btn ${playEntryTab === 'ranked' ? 'is-active' : ''}`}
-                      onClick={() => {
-                        soundEngine.playClick();
-                        setPlayEntryTab('ranked');
-                      }}
-                    >
-                      {lang === 'zh' ? '四人匹配' : 'Ranked 4P'}
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={playEntryTab === 'solo'}
-                      className={`ol-entry-tab-btn ${playEntryTab === 'solo' ? 'is-active' : ''}`}
-                      onClick={() => {
-                        soundEngine.playClick();
-                        setPlayEntryTab('solo');
-                      }}
-                    >
-                      {lang === 'zh' ? '单人练手' : 'Solo vs AI'}
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={playEntryTab === 'private'}
-                      className={`ol-entry-tab-btn ${playEntryTab === 'private' ? 'is-active' : ''}`}
-                      onClick={() => {
-                        soundEngine.playClick();
-                        setPlayEntryTab('private');
-                      }}
-                    >
-                      {lang === 'zh' ? '好友包厢' : 'Private Room'}
-                    </button>
-                  </div>
-
-                  {/* TAB 1: 4P RANKED MATCH */}
-                  {playEntryTab === 'ranked' && (
-                    <div className="ol-entry-body">
-                      <div className="ol-ranked-summary-box">
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 8,
-                          }}
-                        >
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 6,
-                              fontWeight: 900,
-                              fontSize: 14,
-                              color: tierProgress.current.color,
-                            }}
-                          >
-                            <IconRankCrest size={15} color={tierProgress.current.color} />
-                            <span>{tierProgress.current.name[lang]}</span>
-                          </span>
-                          <span
-                            style={{
-                              fontFamily: 'var(--ol-font-crt)',
-                              fontSize: 12,
-                              fontWeight: 800,
-                              color: ART_PALETTE.tungstenBright,
-                            }}
-                          >
-                            {user.rankPoints} RP
-                          </span>
-                        </div>
-
-                        <div
-                          style={{
-                            width: '100%',
-                            height: 5,
-                            background: 'rgba(200, 150, 62, 0.16)',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          <div
-                            style={{
-                              width: `${tierProgress.pct}%`,
-                              height: '100%',
-                              background: `linear-gradient(90deg, ${ART_PALETTE.agedBrass}, ${ART_PALETTE.tungstenBright})`,
-                            }}
-                          />
-                        </div>
-
-                        <div style={{ fontSize: 11.5, color: ART_PALETTE.manilaMuted }}>
-                          {lang === 'zh'
-                            ? `当前分区 ${user.region} · 活到最后赢得筹码与积分`
-                            : `Region ${user.region} · Win to climb corporate tiers & earn coins`}
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        className="ol-launch-blade"
-                        disabled={lobbyBusy}
-                        onClick={startOnlineMatchmaking}
-                      >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
-                          <IconCrosshairPlay size={19} color="#0b0804" />
-                          <span>
-                            {lang === 'zh'
-                              ? `开始四人匹配 · ${selectedModeDisplayName}`
-                              : `${L.quickMatch} · ${selectedModeDisplayName}`}
-                          </span>
-                        </span>
-                        <span className="ol-launch-blade-sub">RANKED</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* TAB 2: SOLO VS 3 AI */}
-                  {playEntryTab === 'solo' && (
-                    <div className="ol-entry-body">
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        <div
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 6,
-                            fontSize: 12,
-                            fontWeight: 800,
-                            color: ART_PALETTE.manilaInk,
-                          }}
-                        >
-                          <IconAiChip size={14} color={ART_PALETTE.tungstenGold} />
-                          <span>
-                            {lang === 'zh' ? '选择同桌 3 名 AI 对手强度' : 'Select 3 AI Coworker Skill'}
-                          </span>
-                        </div>
-
-                        <div className="ol-diff-grid">
-                          {([0, 1, 2, 3] as AiDifficulty[]).map((d) => {
-                            const active = aiDifficulty === d;
-                            return (
-                              <button
-                                key={d}
-                                type="button"
-                                className={`diff-btn ${active ? 'active' : ''}`}
-                                onClick={() => {
-                                  soundEngine.playClick();
-                                  setAiDifficulty(d);
-                                }}
-                              >
-                                {formatAiLevelLabel(d)}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        className="ol-launch-blade"
-                        disabled={lobbyBusy}
-                        onClick={() => void handleStartSolo()}
-                      >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
-                          <IconCrosshairPlay size={19} color="#0b0804" />
-                          <span>
-                            {lang === 'zh'
-                              ? '立即开局（单人 vs 3 名 AI）'
-                              : `${L.playSolo} (vs 3 AI)`}
-                          </span>
-                        </span>
-                        <span className="ol-launch-blade-sub">SOLO</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* TAB 3: 4P PRIVATE ROOM */}
-                  {playEntryTab === 'private' && (
-                    <div className="ol-entry-body">
-                      <button
-                        type="button"
-                        className="ol-launch-blade"
-                        disabled={lobbyBusy}
-                        onClick={() => void handleCreatePrivate()}
-                      >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
-                          <IconKeycard size={18} color="#0b0804" />
-                          <span>
-                            {lang === 'zh'
-                              ? `创建 4 人私人房 · ${selectedModeDisplayName}`
-                              : `Create 4P ${L.createRoom}`}
-                          </span>
-                        </span>
-                        <span className="ol-launch-blade-sub">HOST</span>
-                      </button>
-
-                      <div className="ol-private-divider">
-                        <span>{lang === 'zh' ? '或凭 6 位房间码入座' : 'OR JOIN BY 6-CHAR CODE'}</span>
-                      </div>
-
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          void handleJoinByCode();
-                        }}
-                        style={{
-                          display: 'flex',
-                          gap: 8,
-                          width: '100%',
-                        }}
-                      >
-                        <input
-                          className="ol-code-slot-input"
-                          value={joinCode}
-                          onChange={(e) =>
-                            setJoinCode(
-                              e.target.value
-                                .toUpperCase()
-                                .replace(/[^A-Z0-9]/g, '')
-                                .slice(0, 6),
-                            )
-                          }
-                          placeholder={L.roomCodePlaceholder}
-                          maxLength={6}
-                          style={{ flex: 1, minWidth: 0 }}
-                        />
-                        <button
-                          type="submit"
-                          className="ol-chamfer-secondary"
-                          disabled={lobbyBusy || joinCode.trim().length < 6}
-                          style={{ padding: '9px 18px', fontSize: 13 }}
-                        >
-                          {L.joinRoom}
-                        </button>
-                      </form>
-                    </div>
-                  )}
-                </section>
-              </div>
-            </main>
-          )}
-
-          {/* ==================== LEVEL 3: DEDICATED MATCHMAKING WAITING STAGE ==================== */}
-          {matchState.active && (
-            <main className="ol-level3-stage">
-              <div className="ol-queue-radar">
-                <div
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 9,
-                    fontSize: 17,
-                    fontWeight: 900,
-                    color: ART_PALETTE.tungstenBright,
-                  }}
-                >
-                  <IconCrosshairPlay size={18} color={ART_PALETTE.tungstenGold} />
-                  <span>{L.matching}</span>
-                  <span
-                    style={{
-                      fontFamily: 'var(--ol-font-crt)',
-                      color: '#ffffff',
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    [{elapsedQueueSec}s]
-                  </span>
-                </div>
-
-                <div
-                  style={{
-                    fontFamily: 'var(--ol-font-crt)',
-                    fontSize: 11.5,
-                    color: ART_PALETTE.manilaMuted,
-                  }}
-                >
-                  {selectedModeDisplayName} //{' '}
-                  {lang === 'zh' ? `NODE ${matchState.region}` : `ORIGIN ${matchState.region}`}
-                </div>
-
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    flexWrap: 'wrap',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {(
-                    [
-                      { id: 'local', zh: '同赛区 (LOCAL)', en: 'LOCAL' },
-                      { id: 'nearby', zh: '邻近赛区 (NEARBY)', en: 'NEARBY' },
-                      { id: 'any', zh: '全球跨服 (GLOBAL)', en: 'GLOBAL' },
-                    ] as const
-                  ).map((st, idx) => {
-                    const isCur = effectiveStage === st.id;
-                    const isReached =
-                      st.id === 'local' ||
-                      (st.id === 'nearby' &&
-                        (effectiveStage === 'nearby' || effectiveStage === 'any')) ||
-                      (st.id === 'any' && effectiveStage === 'any');
-                    return (
-                      <React.Fragment key={st.id}>
-                        {idx > 0 && (
-                          <span style={{ color: ART_PALETTE.manilaDim, fontSize: 11 }}>
-                            //
-                          </span>
-                        )}
-                        <span
-                          style={{
-                            padding: '3px 9px',
-                            fontFamily: 'var(--ol-font-crt)',
-                            fontSize: 10.5,
-                            fontWeight: 800,
-                            background: isCur
-                              ? 'rgba(240, 168, 48, 0.24)'
-                              : isReached
-                                ? 'rgba(200, 150, 62, 0.1)'
-                                : 'rgba(255, 255, 255, 0.03)',
-                            border: isCur
-                              ? `1px solid ${ART_PALETTE.tungstenGold}`
-                              : '1px solid rgba(200, 150, 62, 0.2)',
-                            color: isCur
-                              ? ART_PALETTE.tungstenBright
-                              : isReached
-                                ? ART_PALETTE.manilaInk
-                                : ART_PALETTE.manilaDim,
-                          }}
-                        >
-                          {st[lang]}
-                        </span>
-                      </React.Fragment>
-                    );
-                  })}
-                </div>
-
-                {showAiQueueOffer && (
-                  <div
-                    style={{
-                      width: '100%',
-                      marginTop: 4,
-                      padding: '10px 12px',
-                      background: 'rgba(201, 42, 42, 0.14)',
-                      border: '1px solid rgba(240, 168, 48, 0.45)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 8,
-                    }}
-                  >
-                    <div style={{ fontSize: 11.5, color: ART_PALETTE.tungstenBright, fontWeight: 700 }}>
-                      {lang === 'zh'
-                        ? '深夜工位较少？可选择 AI 强度立即补位开局：'
-                        : 'Late night floor quiet? Fill remaining seats with AI now:'}
-                    </div>
-                    <div className="ol-diff-grid">
-                      {([0, 1, 2, 3] as AiDifficulty[]).map((d) => (
-                        <button
-                          key={d}
-                          type="button"
-                          className={`diff-btn ${aiDifficulty === d ? 'active' : ''}`}
-                          onClick={() => {
-                            soundEngine.playClick();
-                            setAiDifficulty(d);
-                          }}
-                        >
-                          {formatAiLevelLabel(d)}
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      className="ol-launch-blade"
-                      onClick={pickAiInMatchmaking}
-                      style={{ justifyContent: 'center', fontSize: 14, padding: '10px 14px' }}
-                    >
-                      <IconAiChip size={15} color="#0b0804" />
-                      <span>{L.fillWithAi}</span>
-                    </button>
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  className="ol-chamfer-secondary btn-sm"
-                  onClick={cancelMatchmaking}
-                  style={{ padding: '7px 16px' }}
-                >
-                  ✕ {L.cancel}
-                </button>
-              </div>
-            </main>
-          )}
-        </div>
-      )}
-
-      {/* ==================== P0 EMERGENCY SUMMONS READY-CHECK OVERLAY ==================== */}
-      {matchState.active && matchState.proposal && (
-        <div className="modal-backdrop" style={{ zIndex: 45 }}>
-          <div className="ol-p0-summons-plate">
-            <div className="ol-hazard-bar" />
-            <div
-              style={{
-                fontFamily: 'var(--ol-font-crt)',
-                fontSize: 10.5,
-                fontWeight: 800,
-                letterSpacing: 1.8,
-                color: '#ff9e9e',
-                marginBottom: 8,
-              }}
-            >
-              牌桌人齐了 · 确认入座
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 6 }}>
-              <IconAlertSiren size={34} />
-            </div>
-
-            <h2
-              style={{
-                margin: '0 0 6px',
-                fontFamily: 'var(--ol-font-cond)',
-                fontSize: 24,
-                letterSpacing: 1,
-                textTransform: 'uppercase',
-                color: ART_PALETTE.manilaBright,
-              }}
-            >
-              {L.matchFound}
-            </h2>
-
-            <div
-              style={{
-                fontFamily: 'var(--ol-font-crt)',
-                fontSize: 12,
-                color: ART_PALETTE.tungstenBright,
-                fontWeight: 800,
-                marginBottom: 14,
-              }}
-            >
-              {selectedModeDisplayName} //{' '}
-              {Math.max(0, Math.ceil((matchState.proposal.deadlineAt - queueNowMs) / 1000))}s
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: 6,
-                justifyContent: 'center',
-                marginBottom: 14,
-              }}
-            >
-              {matchState.proposal.players.map((pName, idx) => (
-                <span
-                  key={`${pName}-${idx}`}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 5,
-                    padding: '5px 10px',
-                    background: 'rgba(200, 150, 62, 0.14)',
-                    border: '1px solid rgba(240, 168, 48, 0.45)',
-                    color: ART_PALETTE.manilaBright,
-                    fontSize: 12,
-                    fontWeight: 800,
-                  }}
-                >
-                  <IconSuspectUser size={12} color={ART_PALETTE.tungstenGold} />
-                  <span>{pName}</span>
-                </span>
-              ))}
-            </div>
-
-            <div
-              style={{
-                fontFamily: 'var(--ol-font-crt)',
-                fontSize: 13,
-                fontWeight: 800,
-                color: ART_PALETTE.tungstenBright,
-                marginBottom: 16,
-              }}
-            >
-              {L.ready}: {matchState.proposal.accepted} / {matchState.proposal.total}
-            </div>
-
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-              <button
-                type="button"
-                className="ol-launch-blade"
-                disabled={matchState.proposal.hasAccepted}
-                onClick={acceptMatchProposal}
-                style={{ flex: 1, justifyContent: 'center', padding: '11px 14px', fontSize: 15 }}
-              >
-                <IconCrosshairPlay size={16} color="#0b0804" />
-                <span>
-                  {matchState.proposal.hasAccepted ? `✓ ${L.ready}` : L.accept}
-                </span>
-              </button>
-              <button
-                type="button"
-                className="btn-danger btn-lg"
-                onClick={declineMatchProposal}
-                style={{
-                  borderRadius: 0,
-                  clipPath:
-                    'polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)',
-                }}
-              >
-                {L.decline}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ==================== LEVEL 3B: IN-GAME TABLE & PRIVATE ROOM WAITING VIEW ==================== */}
+      {/* A match, and the private room before it */}
       {screen === 'game' && gameState && (
-        <>
-          <GameTableHUD
+        <React.Suspense fallback={null}>
+          <MatchHud
             lang={lang}
             state={gameState}
             mySeat={mySeat}
-            myHand={myHand}
-            myDice={myDice}
             myRankPoints={user?.rankPoints ?? 1000}
+            myPay={(user && settled?.[user.id]?.coinsDelta) ?? null}
             aiDifficulty={aiDifficulty}
-            chatMessages={chatMessages}
-            floatingReactions={floatingReactions}
-            seatPositions={seatPositions}
-            isMuted={isMuted}
-            isFullscreen={isFullscreen}
-            onToggleFullscreen={handleToggleFullscreen}
+            chat={chatMessages}
+            muted={isMuted}
+            full={isFullscreen}
             pingMs={pingMs}
-            serverOffsetMs={serverOffsetMs}
-            connectionState={connectionState}
-            reconnectAttempt={reconnectAttempt}
-            maxReconnectAttempts={RECONNECT_DELAYS_MS.length}
-            pendingActionLabel={pendingActionLabel}
-            inGameError={inGameError}
+            connection={connectionState}
+            attempt={reconnectAttempt}
+            attempts={RECONNECT_DELAYS_MS.length}
+            waiting={Boolean(pendingAction)}
+            error={inGameError}
             onDismissError={() => setInGameError(null)}
-            onManualReconnect={handleManualReconnect}
-            onCardSelectSound={() => {
-              soundEngine.unlock();
-              soundEngine.playCardSelect();
-            }}
-            seatPoses={seatPoses}
-            localLookAtSeat={localLookAtSeat}
-            lookControlMode={lookControlMode}
-            onTriggerGesture={handleTriggerGesture}
-            onToggleLookMode={handleToggleLookMode}
-            onPlayCards={(cardIndices) => {
-              dispatchGameplayAction(
-                { t: 'play_cards', cardIndices },
-                '出牌同步中...',
-                'Syncing play...',
-                'card',
-              );
-            }}
-            onCallLiar={() => {
-              dispatchGameplayAction(
-                { t: 'call_liar' },
-                '质疑同步中...',
-                'Syncing challenge...',
-                'click',
-              );
-            }}
-            onPickTarget={(targetSeat) => {
-              dispatchGameplayAction(
-                { t: 'pick_target', targetSeat },
-                '点名同步中...',
-                'Syncing target...',
-                'click',
-              );
-            }}
-            onDiceBid={(quantity, face) => {
-              dispatchGameplayAction(
-                { t: 'dice_bid', quantity, face },
-                '喊价同步中...',
-                'Syncing bid...',
-                'click',
-              );
-            }}
-            onDiceCall={(callType) => {
-              dispatchGameplayAction(
-                { t: 'dice_call', callType },
-                callType === 'spot_on' ? '预言同步中...' : '开骰同步中...',
-                callType === 'spot_on' ? 'Syncing Spot On...' : 'Syncing call...',
-                'click',
-              );
-            }}
-            onPhoneTap={(app: WorkAppId) => {
-              dispatchGameplayAction(
-                { t: 'check_phone', app },
-                '正在拉取消息...',
-                'Checking Server...',
-                'heartbeat',
-              );
-            }}
-            onSendChat={handleSendChatOptimistic}
-            onSendEmoji={handleSendEmojiOptimistic}
-            onStartNow={(diff) => {
-              dispatchGameplayAction(
-                { t: 'start_now', aiDifficulty: diff },
-                '开局同步中...',
-                'Starting table...',
-                'click',
-              );
-            }}
-            onRematch={() => {
-              dispatchGameplayAction(
-                { t: 'rematch' },
-                '重开同步中...',
-                'Syncing rematch...',
-                'click',
-              );
-            }}
+            onReconnect={handleManualReconnect}
+            onSay={handleSendChatOptimistic}
+            onReact={handleSendEmojiOptimistic}
+            onGesture={handleTriggerGesture}
+            onPlates={handleShowPlates}
+            onStart={(diff) =>
+              dispatchGameplayAction({ t: 'start_now', aiDifficulty: diff })
+            }
+            onRematch={() => dispatchGameplayAction({ t: 'rematch' })}
             onLeave={leaveRoom}
-            onToggleMute={handleToggleMute}
-            onOpenFriends={
+            onMute={handleToggleMute}
+            onFull={handleToggleFullscreen}
+            onInvite={
               gameState.isPrivate
                 ? () => {
                     soundEngine.unlock();
-                    soundEngine.playClick();
+                    foley.play('button');
                     setShowFriends(true);
                   }
                 : undefined
             }
           />
-
-          {!HUD_MOUNTS_PHONE_MODAL &&
-            (gameState.phase === 'phone_check' || gameState.phase === 'phone_result') && (
-              <PhoneCheckModal
-                lang={lang}
-                state={gameState}
-                mySeat={mySeat}
-                pendingSync={Boolean(pendingAction) && gameState.phase === 'phone_check'}
-                onTapApp={(app: WorkAppId) => {
-                  dispatchGameplayAction(
-                    { t: 'check_phone', app },
-                    '正在拉取消息...',
-                    'Checking Server...',
-                    'heartbeat',
-                  );
-                }}
-              />
-            )}
-        </>
+        </React.Suspense>
       )}
 
-      {/* ==================== GLOBAL MODALS ==================== */}
-      {showShop && user && token && (
-        <ShopModal
-          lang={lang}
-          user={user}
-          onBuy={async (itemId) => {
-            soundEngine.unlock();
-            const res = await api.buyItem(token, itemId);
-            soundEngine.playShopBuy();
-            setUser(res.user);
-          }}
-          onEquip={async (charId, outfitId) => {
-            soundEngine.unlock();
-            const res = await api.equip(token, charId, outfitId);
-            soundEngine.playClick();
-            setUser(res.user);
-          }}
-          onClose={() => {
-            soundEngine.playClick();
-            setShowShop(false);
-          }}
-        />
+      {/* On the way to a table */}
+      {screen === 'game' && !gameState && (
+        <Part lang={lang}>
+          <Entering
+            lang={lang}
+            connection={connectionState}
+            attempt={reconnectAttempt}
+            attempts={RECONNECT_DELAYS_MS.length}
+            error={inGameError}
+            onRetry={handleManualReconnect}
+            onLeave={leaveRoom}
+          />
+        </Part>
+      )}
+      {/* The menus */}
+      {screen !== 'game' && (
+        <Part lang={lang} wait>
+          <Menu
+            lang={lang}
+            muted={isMuted}
+            full={isFullscreen}
+            onMute={handleToggleMute}
+            onFull={handleToggleFullscreen}
+            onLang={handleChangeLang}
+            onClick={() => foley.play('button')}
+            user={screen === 'lobby' ? user : null}
+            restoring={Boolean(token) && !authBusy && screen === 'auth'}
+            auth={{
+              mode: authMode,
+              username,
+              password,
+              region: authRegion,
+              detected: detectedRegion,
+              error: authErr,
+              busy: authBusy,
+              onMode: (mode) => {
+                foley.play('button');
+                setAuthErr('');
+                setAuthMode(mode);
+              },
+              onUsername: setUsername,
+              onPassword: setPassword,
+              onRegion: setAuthRegion,
+              onSubmit: (event) => void handleAuthSubmit(event),
+            }}
+            onSignOut={logout}
+            mode={selectedMode}
+            onMode={setSelectedMode}
+            level={aiDifficulty}
+            onLevel={setAiDifficulty}
+            company={({ ranked: 'people', solo: 'computer', private: 'friends' } as const)[playEntryTab]}
+            onCompany={(company) => setPlayEntryTab(({ people: 'ranked', computer: 'solo', friends: 'private' } as const)[company])}
+            code={joinCode}
+            onCode={setJoinCode}
+            choosing={menuScreen === 'play_lobby'}
+            onChoosing={(on) => {
+              setLobbyErr('');
+              setMenuScreen(on ? 'play_lobby' : 'title');
+            }}
+            busy={lobbyBusy}
+            error={lobbyErr}
+            onDismissError={() => setLobbyErr('')}
+            paid={paid}
+            onPaidSeen={() => setPaid(null)}
+            onQueue={startOnlineMatchmaking}
+            onSolo={() => void handleStartSolo()}
+            onRoom={() => void handleCreatePrivate()}
+            onJoin={() => void handleJoinByCode()}
+            waiting={
+              matchState.active
+                ? {
+                    seconds: elapsedQueueSec,
+                    reach: effectiveStage,
+                    canFill: showAiQueueOffer,
+                    found: matchState.proposal && {
+                      players: matchState.proposal.players,
+                      seconds: Math.max(0, Math.ceil((matchState.proposal.deadlineAt - queueNowMs) / 1000)),
+                      accepted: matchState.proposal.accepted,
+                      total: matchState.proposal.total,
+                      mine: matchState.proposal.hasAccepted,
+                    },
+                  }
+                : null
+            }
+            onCancelQueue={cancelMatchmaking}
+            onFill={pickAiInMatchmaking}
+            onAccept={acceptMatchProposal}
+            onDecline={declineMatchProposal}
+            invites={roomInvites}
+            requests={pendingFriendCount}
+            onAcceptInvite={(invite) => void handleAcceptInviteBanner(invite)}
+            onDismissInvite={(invite) => void handleDismissInviteBanner(invite.id)}
+            onAskFriend={handleCreateAndInviteFriend}
+            onContactsSeen={() => void refreshFriendsAndInvites()}
+            prologue={showComic && !isPortraitLocked}
+            onPrologue={() => setShowComic(true)}
+            onPrologueEnd={() => setShowComic(false)}
+            onBuy={async (itemId) => {
+              soundEngine.unlock();
+              const res = await api.buyItem(token ?? '', itemId);
+              foley.play('print');
+              setUser(res.user);
+            }}
+            onWear={async (charId, outfitId) => {
+              soundEngine.unlock();
+              const res = await api.equip(token ?? '', charId, outfitId);
+              foley.play('wear');
+              setUser(res.user);
+            }}
+          />
+        </Part>
       )}
 
-      <LeaderboardModal
-        open={showLeaderboard}
-        lang={lang}
-        userRegion={user?.region ?? detectedRegion}
-        onClose={() => {
-          soundEngine.playClick();
-          setShowLeaderboard(false);
-        }}
-      />
-
-      {user && (
-        <CareerModal
-          open={showCareer}
-          lang={lang}
-          user={user}
-          onClose={() => {
-            soundEngine.playClick();
-            setShowCareer(false);
-          }}
-        />
+      {/* The contacts over a table that still waits for people */}
+      {showFriends && roomWaits && (
+        <Part lang={lang}>
+          <MenuContacts
+            lang={lang}
+            room={currentPrivateRoomInfo}
+            seated={gameState?.seats.map((seat: { userId: string | null }) => seat.userId)}
+            mode={selectedMode}
+            onMode={setSelectedMode}
+            onAsk={handleCreateAndInviteFriend}
+            onJoin={(invite) => void handleAcceptInviteBanner(invite)}
+            onClick={() => foley.play('button')}
+            onBack={() => {
+              foley.play('button');
+              setShowFriends(false);
+            }}
+          />
+        </Part>
       )}
-
-      <FriendsModal
-        open={showFriends}
-        lang={lang}
-        currentRoom={currentPrivateRoomInfo}
-        defaultGameMode={selectedMode}
-        onClose={() => {
-          soundEngine.playClick();
-          setShowFriends(false);
-          if (screen === 'lobby') {
-            void refreshFriendsAndInvites();
-          }
-        }}
-        onJoinRoom={(roomId, roomCode) => {
-          void handleJoinByCode(roomCode, roomId);
-        }}
-        onCreateAndInvite={handleCreateAndInviteFriend}
-      />
-
-      <ComicIntroModal
-        open={showComic}
-        lang={lang}
-        onClose={() => {
-          soundEngine.playClick();
-          setShowComic(false);
-        }}
-      />
     </div>
   );
 };

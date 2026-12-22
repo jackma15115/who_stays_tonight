@@ -1,0 +1,17 @@
+{
+ "recipe": [
+  "usual_qiang_ge"
+ ],
+ "legs": "apart",
+ "surfaces": {},
+ "notes": [
+  "Top_male_worksuit01: draped on the seated figure, 5% of width"
+ ],
+ "pieces": [],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "top_male_worksuit01.glb",
+  "top_male_worksuit01.glb"
+ ]
+}

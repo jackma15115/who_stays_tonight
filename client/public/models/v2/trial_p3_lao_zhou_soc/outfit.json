@@ -1,0 +1,51 @@
+{
+ "recipe": [
+  "cellar"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "slot:top": {
+   "class": "velvet"
+  },
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.3
+  },
+  "outfit_tie_red": {
+   "class": "satin"
+  },
+  "outfit_gold": {
+   "class": "metal"
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "cravat",
+   "attach": "surface under it",
+   "triangles": 444,
+   "materials": [
+    "outfit_tie_red"
+   ],
+   "worst_stretch": 1.06,
+   "failing_poses": {}
+  },
+  {
+   "name": "gold_watch_l",
+   "attach": "bone: lowerarm",
+   "triangles": 392,
+   "materials": [
+    "outfit_gold",
+    "outfit_watch_dial",
+    "outfit_ink"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "props_glb_bytes": 79776,
+ "triangles": 836,
+ "materials": 4
+}

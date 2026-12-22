@@ -49,7 +49,7 @@ export interface CreateMatchRoomOptions {
 }
 
 export function parseGameMode(raw: unknown): GameMode {
-  if (raw === 'devil' || raw === 'chaos' || raw === 'dice') return raw;
+  if (raw === 'devil' || raw === 'chaos' || raw === 'dice' || raw === 'items') return raw;
   return 'classic';
 }
 
@@ -69,15 +69,29 @@ const BOT_POOL = [
   { zh: '[AI] 复盘姐', en: '[AI] RetroBot' },
 ];
 
-export function makeBotSlot(difficulty: AiDifficulty, usedCharIds: Set<string>): RoomSlotInit {
+/**
+ * What AI players may dress up in: the catalogue's slots that stand for caveman, socialite and cosplay (see
+ * client/src/stage/game/outfits.ts). Slot 1 is what they wear anyway. The same in go-server/internal/catalog.
+ */
+const DRESSED_SLOTS = [2, 4, 5];
+/** At most this many of them at one table: the office stays an office. */
+const MAX_DRESSED_BOTS = 2;
+
+/** How many of these seats are AI players in something other than their usual clothes. */
+export function countDressedBots(seats: readonly { bot: boolean; outfitId: string }[]): number {
+  return seats.filter((seat) => seat.bot && !seat.outfitId.endsWith('_1')).length;
+}
+
+/** `dressedBots`: how many AI players at the table are dressed up already. */
+export function makeBotSlot(difficulty: AiDifficulty, usedCharIds: Set<string>, dressedBots: number): RoomSlotInit {
   const validDiff = parseAiDifficulty(difficulty, 1);
   const pool = CHARACTERS.filter((c) => !usedCharIds.has(c.id));
   const ch = (pool.length ? pool : CHARACTERS)[Math.floor(Math.random() * (pool.length || CHARACTERS.length))];
   usedCharIds.add(ch.id);
   const outfits = getOutfitsForCharacter(ch.id);
-  const preferredTiers = [3, 0, 2, 4, 1];
-  const tierSlot = Math.max(0, usedCharIds.size - 2) % preferredTiers.length;
-  const outfit = outfits[preferredTiers[tierSlot] % outfits.length] || outfits[0];
+  // half of the time their usual clothes, otherwise one of the three with equal chance
+  const slot = dressedBots < MAX_DRESSED_BOTS && Math.random() < 0.5 ? DRESSED_SLOTS[Math.floor(Math.random() * DRESSED_SLOTS.length)] : 1;
+  const outfit = outfits.find((o) => o.id.endsWith(`_${slot}`)) ?? outfits[0];
   return {
     userId: null,
     name: `[AI] ${ch.name.zh} (Lv.${validDiff + 1})`,
@@ -113,7 +127,7 @@ export async function createMatchRoom(
     outfitId: m.outfitId,
   }));
   while (slots.length < TABLE_SIZE) {
-    slots.push(makeBotSlot(validDiff, usedChars));
+    slots.push(makeBotSlot(validDiff, usedChars, countDressedBots(slots)));
   }
 
   const serverMode = parseServerMode(env.SERVER_MODE);

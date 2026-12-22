@@ -1,0 +1,1442 @@
+/*
+ * The menus (see Menu.tsx), on the kit's tokens and classes (client/src/stage/hud). The scene is the
+ * title screen: what is here lies at the lower edge, on the table before the player, and in the two upper corners.
+ * Nobody's face, the wall clock and the banners stay free.
+ *
+ * Sizes that the kit has no token for are named here (prefix --mn-).
+ */
+.mn {
+  --mn-main-h: calc(42 * var(--xb-u));
+  --mn-field-h: calc(44 * var(--xb-u));
+  --mn-card-w: calc(272 * var(--xb-u));
+  --mn-fs-name: calc(24 * var(--xb-u));
+
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+}
+.mn[hidden] {
+  display: none;
+}
+.mn[data-input='touch'] {
+  --mn-main-h: max(48px, calc(42 * var(--xb-u)));
+  --mn-field-h: max(48px, calc(44 * var(--xb-u)));
+}
+.mn button {
+  font: inherit;
+  letter-spacing: inherit;
+  touch-action: manipulation;
+}
+/* (the wide tracking is for Chinese; it makes English thin and long) */
+.mn[data-lang='en'] {
+  letter-spacing: 0.01em;
+}
+.mn p,
+.mn h2 {
+  margin: 0;
+}
+.mn-i {
+  display: inline-flex;
+  flex: none;
+}
+.mn .mn-i .xb-icon {
+  width: var(--xb-icon-small);
+  height: var(--xb-icon-small);
+}
+
+/* the room comes out of the dark once, when it is there */
+.mn-veil {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #05070c;
+  transition: opacity 90ms linear;
+}
+.mn-veil[data-off] {
+  opacity: 0;
+  transition-duration: 700ms;
+}
+/* (the clock of the first picture is where the camera over the table sees it) */
+.mn:is([data-screen='lockers'], [data-screen='ranking'], [data-screen='record'], [data-screen='contacts'], [data-screen='handbook']) #first {
+  display: none;
+}
+/* ---- shared pieces ---- */
+
+/* where the keys are, on something with an edge of its own: that edge, brighter */
+.mn .mn-choice button:focus-visible,
+.mn .mn-modes button:focus-visible,
+.mn .mn-regions button:focus-visible,
+.mn .mn-dresses button:focus-visible,
+.mn .mn-roster button:focus-visible {
+  outline: 1px solid var(--xb-accent);
+  outline-offset: -1px;
+}
+
+/* the one thing to do now */
+.mn .mn-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--xb-s2);
+  box-sizing: border-box;
+  height: var(--mn-main-h);
+  margin: 0;
+  padding: 0 var(--xb-s4) 0 var(--xb-s3);
+  border: 1px solid var(--xb-accent-line);
+  border-radius: var(--xb-r-chip);
+  background: linear-gradient(var(--xb-accent-wash), var(--xb-accent-wash)), var(--xb-glass-solid);
+  color: var(--xb-text);
+  font-size: var(--xb-fs-title);
+  font-weight: var(--xb-fw-strong);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    background-color var(--xb-t-fast) linear,
+    border-color var(--xb-t-fast) linear;
+}
+.mn .mn-main:disabled {
+  border-color: var(--xb-line-faint);
+  background: var(--xb-glass-solid);
+  color: var(--xb-text-faint);
+  opacity: 1;
+}
+.mn .mn-main[aria-busy] {
+  color: var(--xb-text-dim);
+  cursor: progress;
+}
+.mn .mn-main[aria-busy] .xb-key {
+  animation: mn-wait 1s steps(2, jump-none) infinite;
+}
+.mn .mn-main:active:not(:disabled) .xb-key {
+  box-shadow: 0 0 0 var(--xb-key-lip);
+  transform: translateY(calc(var(--xb-key-lift) / 2));
+}
+.mn[data-input='touch'] .mn-main .xb-key,
+.mn[data-input='touch'] .mn-side .xb-key {
+  display: none;
+}
+.mn[data-input='touch'] .mn-main {
+  padding: 0 var(--xb-s4);
+}
+.mn .mn-main .mn-i {
+  color: var(--xb-accent);
+}
+@keyframes mn-wait {
+  to {
+    opacity: 0.35;
+  }
+}
+
+/* a quiet button beside it */
+.mn .mn-side {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xb-inset);
+  height: var(--xb-chip-h);
+  margin: 0;
+  padding: 0 var(--xb-s2);
+  border: 0;
+  border-radius: var(--xb-r-chip);
+  background: none;
+  color: var(--xb-text-dim);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.mn-side {
+  flex: none;
+}
+.mn[data-input='touch'] .mn-side {
+  min-width: 44px;
+  height: 44px;
+}
+
+/* a word that can be pressed */
+.mn .mn-word {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xb-inset);
+  min-height: calc(26 * var(--xb-u));
+  margin: 0;
+  padding: 0 var(--xb-inset);
+  border: 0;
+  border-radius: var(--xb-r-key);
+  background: none;
+  color: var(--xb-text-dim);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.mn-word b,
+.mn .mn-word[data-strong] {
+  color: var(--xb-text);
+  font-weight: var(--xb-fw-strong);
+}
+.mn-word i {
+  font-style: normal;
+}
+.mn-word .xb-icon {
+  width: calc(14 * var(--xb-u));
+  height: calc(14 * var(--xb-u));
+}
+.mn[data-input='touch'] .mn-word {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.mn-quiet {
+  color: var(--xb-text-dim);
+  font-size: var(--xb-fs-small);
+  line-height: 1.5;
+}
+
+/* a choice of a few: the chosen one is lit, the rest lie flat */
+.mn-choice {
+  display: flex;
+  gap: 1px;
+  padding: calc(2 * var(--xb-u));
+  border: 1px solid var(--xb-line-faint);
+  border-radius: var(--xb-r-chip);
+  background: rgba(0, 0, 0, 0.24);
+}
+.mn .mn-choice button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xb-s1);
+  height: calc(26 * var(--xb-u));
+  margin: 0;
+  padding: 0 calc(10 * var(--xb-u));
+  border: 0;
+  border-radius: var(--xb-r-key);
+  background: none;
+  color: var(--xb-text-dim);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.mn[data-input='touch'] .mn-choice button {
+  height: 40px;
+}
+.mn .mn-choice .xb-icon {
+  width: calc(16 * var(--xb-u));
+  height: calc(16 * var(--xb-u));
+}
+.mn .mn-choice button[aria-checked='true'] {
+  background: var(--xb-accent-wash);
+  box-shadow: inset 0 0 0 1px var(--xb-accent-line);
+  color: var(--xb-text);
+}
+
+@media (hover: hover) {
+  .mn .mn-main:hover:not(:disabled) {
+    border-color: var(--xb-accent);
+    background: linear-gradient(rgba(94, 156, 255, 0.24), rgba(94, 156, 255, 0.24)), var(--xb-glass-solid);
+  }
+  .mn .mn-side:hover,
+  .mn .mn-word:hover,
+  .mn .mn-word:hover b {
+    color: var(--xb-text);
+  }
+  .mn .mn-word:hover {
+    background: rgba(214, 226, 244, 0.08);
+  }
+  .mn .mn-choice button:hover {
+    color: var(--xb-text);
+  }
+}
+
+/* ---- top left: who the player is, and what they are told ---- */
+.mn-status {
+  position: absolute;
+  top: calc(var(--xb-s3) + var(--xb-safe-t));
+  left: calc(var(--xb-s3) + var(--xb-safe-l));
+  display: flex;
+  align-items: center;
+  height: calc(28 * var(--xb-u));
+  border-radius: var(--xb-r-chip);
+  color: var(--xb-text-dim);
+  font-size: var(--xb-fs-small);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.mn-status > * {
+  padding: 0 calc(10 * var(--xb-u));
+}
+.mn-status > * + * {
+  border-left: 1px solid var(--xb-line-faint);
+}
+.mn-status strong {
+  overflow: hidden;
+  max-width: calc(130 * var(--xb-u));
+  color: var(--xb-text);
+  font-weight: var(--xb-fw-strong);
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+}
+.mn-status .mn-status__what--short {
+  display: none;
+}
+.mn-status b {
+  margin-left: calc(3 * var(--xb-u));
+  color: var(--xb-text);
+  font-weight: var(--xb-fw-strong);
+}
+
+/* what somebody wants, or what went wrong: top right beside the settings, clear of the clock and the banners */
+.mn-notices {
+  position: absolute;
+  top: calc(var(--xb-s3) + var(--xb-safe-t));
+  right: calc(var(--xb-s3) + var(--xb-safe-r) + var(--xb-chip-h) + var(--xb-s2));
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--xb-s2);
+}
+.mn[data-input='touch'] .mn-notices {
+  right: calc(var(--xb-s3) + var(--xb-safe-r) + 44px + var(--xb-s2));
+}
+/* (where the way back stands in that corner: under the player's own line) */
+.mn .mn-notices[data-beside] {
+  top: calc(var(--xb-s3) + var(--xb-safe-t) + calc(28 * var(--xb-u)) + var(--xb-s2));
+  right: auto;
+  left: calc(var(--xb-s3) + var(--xb-safe-l));
+  align-items: flex-start;
+}
+.mn .mn-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--xb-s2);
+  box-sizing: border-box;
+  max-width: calc(360 * var(--xb-u));
+  min-height: calc(32 * var(--xb-u));
+  margin: 0;
+  padding: var(--xb-s1) var(--xb-inset) var(--xb-s1) calc(10 * var(--xb-u));
+  border-radius: var(--xb-r-chip);
+  color: var(--xb-text);
+  font-size: var(--xb-fs-small);
+  line-height: 1.4;
+  text-align: left;
+  pointer-events: auto;
+  animation: xb-in var(--xb-t-move) var(--xb-ease) both;
+}
+.mn-notice b {
+  font-weight: var(--xb-fw-strong);
+}
+.mn-notice em {
+  margin-left: var(--xb-s2);
+  color: var(--xb-text-dim);
+  font-style: normal;
+}
+.mn .mn-notice[data-bad] {
+  border-color: var(--xb-alert-line);
+  background: linear-gradient(var(--xb-alert-wash), var(--xb-alert-wash)), var(--xb-glass-solid);
+  cursor: pointer;
+}
+.mn .mn-notice[data-paid] {
+  border-color: var(--xb-line-strong);
+  cursor: pointer;
+}
+.mn .mn-notice[data-paid] b {
+  white-space: nowrap;
+}
+.mn .mn-notice > .mn-i .xb-icon {
+  width: calc(14 * var(--xb-u));
+  height: calc(14 * var(--xb-u));
+  color: var(--xb-text-dim);
+}
+
+/* ---- top right: the settings ---- */
+.mn-corner {
+  position: absolute;
+  top: calc(var(--xb-s3) + var(--xb-safe-t));
+  right: calc(var(--xb-s3) + var(--xb-safe-r));
+  z-index: 2;
+  display: flex;
+  gap: var(--xb-inset);
+}
+.mn .mn-tool,
+.mn .mn-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--xb-inset);
+  box-sizing: border-box;
+  min-width: var(--xb-chip-h);
+  height: var(--xb-chip-h);
+  margin: 0;
+  padding: 0;
+  border-radius: var(--xb-r-chip);
+  color: var(--xb-text);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.mn .mn-tool[aria-expanded='true'] {
+  border-color: var(--xb-line-strong);
+  background: var(--xb-glass-raised);
+}
+.mn[data-input='touch'] .mn-tool,
+.mn[data-input='touch'] .mn-back {
+  min-width: 44px;
+  height: 44px;
+}
+/* (one row at the upper edge, over the ceiling: no face, no clock and no slogan is there) */
+.mn-settings {
+  display: flex;
+  box-sizing: border-box;
+  height: var(--xb-chip-h);
+  border-radius: var(--xb-r-chip);
+  pointer-events: auto;
+  animation: xb-in var(--xb-t-move) var(--xb-ease) both;
+}
+.mn .mn-row {
+  display: flex;
+  align-items: center;
+  gap: var(--xb-inset);
+  height: 100%;
+  margin: 0;
+  padding: 0 calc(10 * var(--xb-u)) 0 var(--xb-s2);
+  border: 0;
+  border-radius: var(--xb-r-key);
+  background: none;
+  color: var(--xb-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mn .mn-row + .mn-row {
+  box-shadow: inset 1px 0 0 var(--xb-line-faint);
+}
+.mn-row .xb-icon {
+  color: var(--xb-text-dim);
+}
+.mn-row em {
+  color: var(--xb-text-dim);
+  font-style: normal;
+}
+.mn-row[data-sure],
+.mn-row[data-sure] .xb-icon {
+  color: var(--xb-alert);
+}
+.mn[data-input='touch'] .mn-settings {
+  height: 44px;
+}
+/* (what else stands in that corner makes room) */
+.mn[data-settings] .mn-notices:not([data-beside]),
+.mn[data-settings] .mn-back {
+  visibility: hidden;
+}
+@media (hover: hover) {
+  .mn .mn-row:hover {
+    background: rgba(214, 226, 244, 0.08);
+  }
+  .mn .mn-tool:hover,
+  .mn .mn-back:hover,
+  .mn .mn-item:hover {
+    border-color: var(--xb-line-strong);
+    background: var(--xb-glass-raised);
+  }
+}
+
+/* ---- on the table: one thing at a time, bottom centre ---- */
+.mn-dock {
+  position: absolute;
+  right: 0;
+  bottom: var(--mn-keyboard, 0px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 calc(var(--xb-s4) + var(--xb-safe-r)) calc(var(--xb-s4) + var(--xb-safe-b)) calc(var(--xb-s4) + var(--xb-safe-l));
+}
+.mn-dock > * {
+  animation: xb-in var(--xb-t-move) var(--xb-ease) both;
+}
+.mn-dock > .mn-quiet {
+  padding-bottom: var(--xb-s5);
+  text-shadow: 0 0 calc(6 * var(--xb-u)) #000;
+}
+
+/* ---- signing in ---- */
+.mn-sign {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.mn-said {
+  display: flex;
+  align-items: center;
+  min-height: calc(24 * var(--xb-u));
+  margin-bottom: var(--xb-s1);
+  padding: 0 calc(10 * var(--xb-u));
+  color: var(--xb-text);
+  font-size: var(--xb-fs-body);
+  line-height: 1.4;
+  text-align: center;
+  text-shadow:
+    0 0 calc(4 * var(--xb-u)) #000,
+    0 0 calc(10 * var(--xb-u)) #000;
+}
+.mn-said[data-bad] {
+  border: 1px solid var(--xb-alert-line);
+  border-radius: var(--xb-r-chip);
+  background: linear-gradient(var(--xb-alert-wash), var(--xb-alert-wash)), var(--xb-glass-solid);
+  text-shadow: none;
+}
+.mn-strip {
+  display: flex;
+  align-items: center;
+  padding: calc(4 * var(--xb-u));
+  border-radius: var(--xb-r-panel);
+  pointer-events: auto;
+}
+.mn-field {
+  display: flex;
+  align-items: center;
+  gap: var(--xb-s2);
+  box-sizing: border-box;
+  height: var(--mn-main-h);
+  padding-left: var(--xb-s3);
+  color: var(--xb-text-dim);
+  white-space: nowrap;
+  cursor: text;
+}
+.mn-field + .mn-field {
+  border-left: 1px solid var(--xb-line-faint);
+}
+.mn .mn-field input {
+  box-sizing: border-box;
+  width: calc(118 * var(--xb-u));
+  height: 100%;
+  margin: 0;
+  padding: 0 var(--xb-s2) 0 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--xb-text);
+  font: var(--xb-fw) var(--xb-fs-title) / 1.2 var(--xb-font);
+  letter-spacing: 0.02em;
+  caret-color: var(--xb-accent);
+  -webkit-user-select: text;
+  user-select: text;
+}
+.mn[data-input='touch'] .mn-field input {
+  /* (a phone zooms in on fields with smaller type) */
+  font-size: max(16px, var(--xb-fs-title));
+}
+.mn .mn-field input::placeholder {
+  color: var(--xb-text-faint);
+  font-size: var(--xb-fs-small);
+}
+/* the browser's own fill-in keeps the strip's colours */
+.mn .mn-field input:-webkit-autofill {
+  -webkit-text-fill-color: var(--xb-text);
+  transition: background-color 99999s;
+}
+.mn-field:focus-within {
+  box-shadow: inset 0 calc(-2 * var(--xb-u)) 0 var(--xb-accent);
+  color: var(--xb-text);
+}
+.mn-strip .mn-main {
+  min-width: calc(128 * var(--xb-u));
+  margin-left: var(--xb-s1);
+}
+.mn-under {
+  display: flex;
+  justify-content: space-between;
+  align-self: stretch;
+  gap: var(--xb-s4);
+  margin-top: var(--xb-s1);
+  font-size: var(--xb-fs-small);
+}
+.mn-under .mn-word {
+  text-shadow:
+    0 0 calc(4 * var(--xb-u)) #000,
+    0 0 calc(8 * var(--xb-u)) #000;
+}
+.mn-regions {
+  position: absolute;
+  bottom: calc(100% + var(--xb-s1));
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: calc(2 * var(--xb-u));
+  width: auto;
+  padding: var(--xb-inset);
+}
+.mn .mn-regions button {
+  height: calc(28 * var(--xb-u));
+  margin: 0;
+  padding: 0 calc(10 * var(--xb-u));
+  border: 0;
+  border-radius: var(--xb-r-key);
+  background: none;
+  color: var(--xb-text-dim);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mn[data-input='touch'] .mn-regions button {
+  height: 40px;
+}
+.mn .mn-regions button[aria-checked='true'] {
+  background: var(--xb-accent-wash);
+  box-shadow: inset 0 0 0 1px var(--xb-accent-line);
+  color: var(--xb-text);
+}
+.mn .mn-regions button:hover {
+  color: var(--xb-text);
+}
+
+/* ---- the main menu ---- */
+.mn-home {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--xb-s2);
+}
+.mn-home > .mn-main {
+  min-width: calc(210 * var(--xb-u));
+  font-size: calc(17 * var(--xb-u));
+}
+.mn-bar {
+  display: flex;
+  gap: var(--xb-inset);
+}
+.mn .mn-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xb-s2);
+  box-sizing: border-box;
+  height: var(--xb-chip-h);
+  margin: 0;
+  padding: 0 var(--xb-s3) 0 var(--xb-inset);
+  border-radius: var(--xb-r-chip);
+  color: var(--xb-text);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+/* something there waits for an answer */
+.mn-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: calc(16 * var(--xb-u));
+  height: calc(16 * var(--xb-u));
+  padding: 0 calc(3 * var(--xb-u));
+  box-sizing: border-box;
+  border-radius: var(--xb-r-key);
+  background: var(--xb-accent);
+  color: var(--xb-accent-ink);
+  font-size: var(--xb-fs-micro);
+  font-style: normal;
+  font-weight: var(--xb-fw-strong);
+  letter-spacing: 0;
+}
+.mn[data-input='touch'] .mn-home {
+  flex-direction: row-reverse;
+  align-items: stretch;
+}
+.mn[data-input='touch'] .mn-home > .mn-main {
+  height: var(--xb-touch);
+  min-width: calc(132 * var(--xb-u));
+  font-size: var(--xb-fs-title);
+}
+.mn[data-input='touch'] .mn-item {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--xb-inset);
+  min-width: calc(64 * var(--xb-u));
+  height: var(--xb-touch);
+  padding: 0 var(--xb-inset);
+  font-size: var(--xb-fs-small);
+}
+.mn[data-input='touch'] .mn-item .xb-icon {
+  width: var(--xb-icon);
+  height: var(--xb-icon);
+}
+.mn[data-input='touch'] .mn-count {
+  position: absolute;
+  top: calc(4 * var(--xb-u));
+  right: calc(4 * var(--xb-u));
+}
+
+/* ---- the overtime request ---- */
+.mn-request {
+  width: calc(588 * var(--xb-u));
+  max-width: 100%;
+  padding: var(--xb-s2) var(--xb-s3) var(--xb-s3);
+  font-size: var(--xb-fs-body);
+}
+.mn-request header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--xb-s1);
+}
+.mn-request h2 {
+  font-size: var(--xb-fs-title);
+  font-weight: var(--xb-fw-strong);
+  line-height: 1.3;
+}
+.mn-request header .mn-side {
+  margin-right: calc(-1 * var(--xb-s2));
+}
+.mn-modes {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  border: 1px solid var(--xb-line-faint);
+  border-radius: var(--xb-r-chip);
+  background: rgba(0, 0, 0, 0.24);
+}
+.mn .mn-modes button {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xb-inset);
+  margin: 0;
+  padding: calc(10 * var(--xb-u));
+  border: 0;
+  border-radius: var(--xb-r-chip);
+  background: none;
+  color: var(--xb-text-dim);
+  text-align: left;
+  cursor: pointer;
+}
+.mn .mn-modes button + button {
+  box-shadow: inset 1px 0 0 var(--xb-line-faint);
+}
+.mn-modes__name {
+  display: flex;
+  align-items: center;
+  gap: var(--xb-inset);
+  font-weight: var(--xb-fw-strong);
+  white-space: nowrap;
+}
+.mn-modes__line {
+  font-size: var(--xb-fs-small);
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+  text-wrap: pretty;
+}
+.mn .mn-modes button[aria-checked='true'] {
+  background: var(--xb-accent-wash);
+  box-shadow: inset 0 0 0 1px var(--xb-accent-line);
+  color: var(--xb-text);
+}
+.mn .mn-modes button[aria-checked='true'] .mn-i {
+  color: var(--xb-accent);
+}
+@media (hover: hover) {
+  .mn .mn-modes button:hover {
+    color: var(--xb-text);
+  }
+}
+/* (five modes: the form grows, the words keep their size) */
+.mn-request:has(.mn-modes[data-many]) {
+  width: calc(712 * var(--xb-u));
+}
+.mn-request__line {
+  display: none;
+}
+.mn-request__row {
+  display: flex;
+  align-items: center;
+  gap: var(--xb-s2);
+  min-height: calc(32 * var(--xb-u));
+  margin-top: calc(10 * var(--xb-u));
+}
+.mn-label {
+  color: var(--xb-text-dim);
+  white-space: nowrap;
+}
+.mn-choice + .mn-label {
+  margin-left: var(--xb-s3);
+}
+/* (English is longer: the words do without their icons, and the levels say themselves what they are) */
+.mn[data-lang='en'] .mn-request__row .mn-i,
+.mn[data-lang='en'] .mn-choice + .mn-label {
+  display: none;
+}
+.mn[data-lang='en'] .mn-choice button {
+  padding: 0 var(--xb-s2);
+}
+.mn-field--code {
+  height: calc(32 * var(--xb-u));
+  margin-left: var(--xb-s3);
+  border: 1px solid var(--xb-line-faint);
+  border-radius: var(--xb-r-chip);
+  background: rgba(0, 0, 0, 0.24);
+}
+.mn .mn-field--code input {
+  width: calc(96 * var(--xb-u));
+  letter-spacing: 0.16em;
+}
+.mn .mn-field--code input::placeholder {
+  letter-spacing: 0.02em;
+}
+.mn-request footer,
+.mn-queue footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--xb-s2);
+  margin-top: calc(10 * var(--xb-u));
+}
+.mn-request footer p,
+.mn-queue footer p {
+  margin-right: auto;
+  color: var(--xb-text-dim);
+  font-size: var(--xb-fs-small);
+  line-height: 1.45;
+}
+.mn-request footer p[data-bad] {
+  color: #ff8a8e;
+}
+
+/* ---- waiting for the others: what it is about stands on the plate above ---- */
+.mn-queue {
+  width: max-content;
+  min-width: calc(480 * var(--xb-u));
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: var(--xb-s2) var(--xb-s3);
+  font-size: var(--xb-fs-body);
+}
+.mn-queue footer {
+  margin-top: 0;
+}
+.mn-queue footer p {
+  display: flex;
+  align-items: center;
+  font-size: var(--xb-fs-body);
+}
+.mn-queue time {
+  margin-right: var(--xb-s2);
+  min-width: calc(40 * var(--xb-u));
+  color: var(--xb-text);
+  font-size: var(--xb-fs-head);
+  font-weight: var(--xb-fw-strong);
+  letter-spacing: 0;
+}
+.mn-queue time[data-late] {
+  color: var(--xb-alert);
+}
+.mn-queue__fill {
+  display: flex;
+  align-items: center;
+  gap: var(--xb-s2);
+}
+.mn-names {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--xb-inset);
+  margin: 0 0 var(--xb-s2);
+  padding: 0;
+  list-style: none;
+}
+.mn-names li {
+  overflow: hidden;
+  padding: var(--xb-s1) 0 var(--xb-inset);
+  line-height: 1.4;
+  border-bottom: 1px solid var(--xb-line-strong);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- the locker room ---- */
+.mn-locker {
+  position: absolute;
+  inset: 0;
+  animation: xb-in var(--xb-t-move) var(--xb-ease) both;
+}
+.mn .mn-back {
+  position: absolute;
+  top: calc(var(--xb-s3) + var(--xb-safe-t));
+  right: calc(var(--xb-s3) + var(--xb-safe-r) + var(--xb-chip-h) + var(--xb-s2));
+  padding: 0 var(--xb-s3) 0 var(--xb-inset);
+}
+.mn[data-input='touch'] .mn-back {
+  right: calc(var(--xb-s3) + var(--xb-safe-r) + 44px + var(--xb-s2));
+}
+.mn-card {
+  position: absolute;
+  right: calc(var(--xb-s3) + var(--xb-safe-r));
+  bottom: calc(var(--xb-s4) + var(--xb-safe-b));
+  width: var(--mn-card-w);
+  padding: var(--xb-s4);
+  font-size: var(--xb-fs-body);
+}
+.mn-card h2 {
+  display: flex;
+  align-items: baseline;
+  gap: calc(10 * var(--xb-u));
+  font-size: var(--mn-fs-name);
+  font-weight: var(--xb-fw-strong);
+  line-height: 1.2;
+}
+.mn-card h2 small {
+  color: var(--xb-text-dim);
+  font-size: var(--xb-fs-body);
+  font-weight: var(--xb-fw);
+}
+.mn-card__line {
+  margin-top: var(--xb-inset) !important;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.mn-dresses {
+  margin: var(--xb-s3) 0 var(--xb-s2);
+  border-top: 1px solid var(--xb-line-faint);
+}
+.mn .mn-dresses button[role='radio'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xb-s2);
+  width: 100%;
+  height: calc(34 * var(--xb-u));
+  margin: 0;
+  padding: 0 calc(10 * var(--xb-u));
+  border: 0;
+  border-bottom: 1px solid var(--xb-line-faint);
+  border-radius: 0;
+  background: none;
+  color: var(--xb-text-dim);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mn[data-input='touch'] .mn-dresses button[role='radio'] {
+  height: 44px;
+}
+.mn .mn-dresses button[aria-checked='true'] {
+  background: var(--xb-accent-wash);
+  box-shadow: inset calc(2 * var(--xb-u)) 0 0 var(--xb-accent);
+  color: var(--xb-text);
+}
+.mn-dresses em {
+  color: var(--xb-text-dim);
+  font-size: var(--xb-fs-small);
+  font-style: normal;
+}
+.mn-dresses .mn-quiet {
+  display: flex;
+  align-items: center;
+  min-height: calc(34 * var(--xb-u));
+  padding: 0 calc(10 * var(--xb-u));
+}
+.mn-card__dress {
+  min-height: 2.9em;
+  text-wrap: pretty;
+  color: var(--xb-text-dim);
+  font-size: var(--xb-fs-small);
+  line-height: 1.45;
+}
+.mn-card footer p[role='status'] {
+  margin-bottom: var(--xb-s2);
+  font-size: var(--xb-fs-small);
+  line-height: 1.45;
+}
+.mn-card footer p[data-bad] {
+  color: #ff8a8e;
+}
+.mn-card footer {
+  margin-top: var(--xb-s2);
+}
+.mn-card .mn-main {
+  width: 100%;
+}
+.mn-card__me {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--xb-inset);
+  height: var(--mn-main-h);
+  color: var(--xb-text);
+}
+.mn-card__me .xb-icon {
+  color: var(--xb-text-dim);
+}
+
+/* the staff, with the photos from their badges: one low row, under the hands of who sits there */
+.mn-roster {
+  position: absolute;
+  bottom: calc(var(--xb-s3) + var(--xb-safe-b));
+  left: calc(var(--xb-s3) + var(--xb-safe-l));
+  right: calc(var(--xb-s3) + var(--xb-safe-r) + var(--mn-card-w) + var(--xb-s3));
+  display: flex;
+  justify-content: center;
+  gap: var(--xb-inset);
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: none;
+}
+.mn .mn-roster button {
+  display: flex;
+  flex: 0 1 calc(98 * var(--xb-u));
+  align-items: center;
+  gap: var(--xb-inset);
+  min-width: calc(76 * var(--xb-u));
+  height: calc(40 * var(--xb-u));
+  margin: 0;
+  padding: 0 var(--xb-s1) 0 0;
+  overflow: hidden;
+  border-radius: var(--xb-r-chip);
+  color: var(--xb-text-dim);
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.mn-roster img,
+.mn-roster .mn-i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(32 * var(--xb-u));
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+  filter: grayscale(0.55) brightness(0.72);
+  transition: filter var(--xb-t-fast) linear;
+}
+.mn-roster span:not(.mn-i) {
+  min-width: 0;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.mn[data-lang='en'] .mn-roster span {
+  font-size: var(--xb-fs-small);
+  letter-spacing: -0.01em;
+}
+/* what they cost, under the name */
+.mn-roster em {
+  display: block;
+  color: var(--xb-text-dim);
+  font-size: var(--xb-fs-micro);
+  font-style: normal;
+  letter-spacing: 0;
+}
+.mn .mn-roster button[aria-checked='true'] {
+  border-color: var(--xb-accent);
+  color: var(--xb-text);
+}
+.mn .mn-roster button[aria-checked='true'] img {
+  filter: none;
+}
+/* the one the player goes as */
+.mn .mn-roster button[data-mine] {
+  box-shadow: inset 0 calc(-2 * var(--xb-u)) 0 var(--xb-accent);
+}
+@media (hover: hover) {
+  .mn .mn-roster button:hover {
+    border-color: var(--xb-line-strong);
+    color: var(--xb-text);
+  }
+  .mn .mn-roster button:hover img {
+    filter: grayscale(0.2) brightness(0.9);
+  }
+}
+
+/*
+ * ---- a phone lying on its side ----
+ * One row at the lower edge, so that the plate and the hands on the table are seen above it, and the status in the
+ * corner beside the banner instead of over it.
+ */
+@media (max-height: 500px) {
+  .mn-dock {
+    padding-bottom: calc(var(--xb-s2) + var(--xb-safe-b));
+  }
+  .mn-status {
+    top: calc(var(--xb-s2) + var(--xb-safe-t));
+    left: calc(var(--xb-s2) + var(--xb-safe-l));
+    flex-direction: column;
+    align-items: flex-start;
+    height: auto;
+    padding: calc(5 * var(--xb-u)) 0;
+    line-height: 1.5;
+  }
+  .mn-status > * {
+    padding: 0 var(--xb-s2);
+  }
+  .mn-status > * + * {
+    border-left: 0;
+  }
+  .mn-status strong {
+    max-width: calc(106 * var(--xb-u));
+  }
+  .mn-status__points,
+  .mn-status .mn-status__what {
+    display: none;
+  }
+  .mn-status .mn-status__what--short {
+    display: inline;
+  }
+
+  /* an invitation or an error: over the right one's jacket, between the plate and the edge. No face is there */
+  .mn[data-screen='home'] .mn-notices,
+  .mn[data-screen='queue'] .mn-notices {
+    top: auto;
+    right: calc(var(--xb-s2) + var(--xb-safe-r));
+    bottom: calc(var(--xb-s2) + var(--xb-safe-b) + var(--xb-touch) + var(--xb-s2));
+    visibility: visible;
+  }
+  .mn .mn-notices[data-beside] {
+    top: calc(var(--xb-s2) + var(--xb-safe-t) + 78px + var(--xb-s2));
+    left: calc(var(--xb-s2) + var(--xb-safe-l));
+  }
+  .mn .mn-notice {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 0;
+    max-width: calc(176 * var(--xb-u));
+    padding: var(--xb-inset) var(--xb-inset) 0 calc(10 * var(--xb-u));
+  }
+  .mn .mn-notice:is([data-bad], [data-paid]) {
+    flex-wrap: nowrap;
+    padding-bottom: var(--xb-inset);
+  }
+  .mn .mn-notice:not([data-bad], [data-paid]) > span:first-child {
+    flex: 1 1 100%;
+  }
+  /* (the icons say these two: the row ends before the clock) */
+  .mn-row__name,
+  .mn[data-lang='en'] .mn-row__name + em:not([data-stays]) {
+    display: none;
+  }
+
+  /* signing in: the two words beside the strip */
+  .mn-sign {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    column-gap: var(--xb-s2);
+  }
+  .mn-said {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+  .mn-strip {
+    grid-column: 2;
+  }
+  .mn[data-lang='en'] .mn-strip input {
+    width: calc(104 * var(--xb-u));
+  }
+  .mn-under {
+    display: contents;
+  }
+  .mn-under .mn-word {
+    grid-row: 2;
+    grid-column: 1;
+    flex-wrap: wrap;
+    align-self: center;
+    justify-self: end;
+    justify-content: flex-end;
+    gap: 0;
+    max-width: calc(100 * var(--xb-u));
+    font-size: var(--xb-fs-small);
+    line-height: 1.5;
+    text-align: right;
+    text-wrap: balance;
+    white-space: normal;
+  }
+  .mn-under .mn-word:last-child {
+    grid-column: 3;
+    justify-self: start;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .mn-under .mn-word .mn-i,
+  .mn-under .mn-word i {
+    display: none;
+  }
+  .mn-regions {
+    grid-template-columns: repeat(6, auto);
+  }
+
+  /* the request: the names, whom with, and one line about it beside the button */
+  .mn-request {
+    padding: var(--xb-s2);
+  }
+  .mn-request header {
+    position: absolute;
+    right: var(--xb-s2);
+    bottom: calc(100% + var(--xb-s1));
+    margin: 0;
+  }
+  .mn-request {
+    position: relative;
+  }
+  .mn-request h2,
+  .mn .mn-modes button .mn-modes__line {
+    display: none;
+  }
+  .mn-request header .mn-side {
+    margin: 0;
+    border: 1px solid var(--xb-line);
+    background: var(--xb-glass-solid);
+    color: var(--xb-text);
+  }
+  .mn .mn-modes button {
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    padding: 0 var(--xb-s1);
+  }
+  .mn-request__row {
+    margin-top: var(--xb-inset);
+  }
+  .mn-request footer {
+    margin-top: var(--xb-inset);
+  }
+  .mn-request__line {
+    display: block;
+    color: var(--xb-text);
+  }
+  .mn-field--code {
+    height: 44px;
+  }
+
+  /* waiting: one row, and the question is on the plate */
+  .mn-queue {
+    padding: var(--xb-inset) var(--xb-s2) var(--xb-inset) var(--xb-s3);
+  }
+  .mn-queue__fill .mn-label {
+    display: none;
+  }
+  .mn-names {
+    margin-bottom: var(--xb-s1);
+  }
+  .mn-names li {
+    padding: 0 0 calc(3 * var(--xb-u));
+  }
+
+  /* the locker room: the card under the two buttons, outfits two in a row */
+  .mn[data-input] .mn-back {
+    top: calc(var(--xb-s2) + var(--xb-safe-t));
+  }
+  .mn-corner {
+    top: calc(var(--xb-s2) + var(--xb-safe-t));
+  }
+  .mn-card {
+    bottom: calc(var(--xb-s2) + var(--xb-safe-b));
+    box-sizing: border-box;
+    max-height: calc(100% - 44px - 3 * var(--xb-s2));
+    padding: var(--xb-s2) var(--xb-s3) var(--xb-s3);
+    overflow: hidden auto;
+    scrollbar-width: none;
+    pointer-events: auto;
+  }
+  .mn-card h2 {
+    font-size: calc(20 * var(--xb-u));
+  }
+  .mn-card__line {
+    margin-top: calc(2 * var(--xb-u)) !important;
+    font-size: var(--xb-fs-small);
+  }
+  .mn-dresses {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--xb-s2);
+    margin: var(--xb-inset) 0;
+    border-top: 0;
+  }
+  .mn .mn-dresses button[role='radio'] {
+    padding: 0 var(--xb-s2);
+    line-height: 1.25;
+    white-space: normal;
+  }
+  .mn-dresses button span {
+    min-width: 0;
+  }
+  .mn[data-lang='zh'] .mn-dresses button span {
+    letter-spacing: 0;
+    word-break: keep-all; /* (a long name has its own place to break) */
+  }
+  .mn .mn-dresses em {
+    flex: none;
+  }
+  .mn[data-lang='zh'] .mn-dresses button[role='radio'] {
+    gap: var(--xb-inset);
+    padding: 0 var(--xb-inset);
+  }
+  .mn[data-lang='en'] .mn-dresses button[role='radio'] {
+    gap: var(--xb-s1);
+    padding: 0 var(--xb-inset);
+    font-size: var(--xb-fs-small);
+  }
+  .mn .mn-dresses em {
+    font-size: var(--xb-fs-micro);
+  }
+  .mn-dresses .mn-quiet {
+    grid-column: 1 / -1;
+    min-height: 44px;
+  }
+  .mn-card__dress {
+    min-height: 0;
+  }
+  .mn-card footer {
+    margin-top: var(--xb-inset);
+  }
+  /* (faces only: whose they are stands on the plate and on the card) */
+  .mn-roster {
+    bottom: calc(var(--xb-s2) + var(--xb-safe-b));
+    left: calc(var(--xb-s2) + var(--xb-safe-l));
+    right: calc(var(--xb-s3) + var(--xb-safe-r) + var(--mn-card-w) + var(--xb-s2));
+    gap: var(--xb-s1);
+  }
+  .mn .mn-roster button {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .mn .mn-roster img,
+  .mn .mn-roster .mn-i {
+    width: 100%;
+  }
+  .mn-roster span:not(.mn-i) {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 0;
+    font-size: 0;
+  }
+  .mn .mn-roster em {
+    position: absolute;
+    right: calc(2 * var(--xb-u));
+    bottom: calc(2 * var(--xb-u));
+    padding: 1px calc(3 * var(--xb-u));
+    border-radius: var(--xb-r-key);
+    background: var(--xb-glass-solid);
+    color: var(--xb-text);
+    font-size: calc(10 * var(--xb-u));
+    line-height: 1.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mn *,
+  .mn-veil {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------- the prologue
+ * A film on the same table: black above and below, the line in the black, so that it lies on nobody.
+ */
+.mn[data-telling] > :not(.mn-prologue, .mn-veil, .mn-lost) {
+  visibility: hidden;
+}
+/* (the lamp first, then the title, then what can be done) */
+.mn[data-told] > :not(.mn-prologue, .mn-veil, .mn-lost) {
+  animation: mn-appear 500ms linear 1000ms backwards;
+}
+@keyframes mn-appear {
+  from {
+    opacity: 0;
+  }
+}
+.mn-prologue {
+  --mn-bar: calc(76 * var(--xb-u));
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: auto;
+  user-select: none;
+}
+.mn-prologue canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mn-prologue canvas[hidden] {
+  display: none;
+}
+.mn-prologue__dark {
+  position: absolute;
+  inset: 0;
+  background: #020305;
+  opacity: 0;
+  transition: opacity 110ms linear;
+}
+.mn-prologue[data-dark] .mn-prologue__dark {
+  opacity: 1;
+  transition: none;
+}
+.mn-prologue__bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--mn-bar) * 0.62);
+  background: #020305;
+}
+.mn-prologue__bar--line {
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--mn-bar);
+  padding: 0 calc(110 * var(--xb-u) + var(--xb-safe-r)) var(--xb-safe-b);
+}
+.mn-prologue__bar p {
+  color: var(--xb-text);
+  font-size: calc(19 * var(--xb-u));
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  animation: mn-appear 260ms linear 120ms backwards;
+}
+.mn-prologue__bar button {
+  position: absolute;
+  right: calc(var(--xb-s5) + var(--xb-safe-r));
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xb-s2);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--xb-s2);
+  border: 0;
+  background: none;
+  color: var(--xb-text-dim);
+  font-size: var(--xb-fs-body);
+  cursor: pointer;
+}
+.mn-prologue__bar button:hover,
+.mn-prologue__bar button:focus-visible {
+  color: var(--xb-text);
+}
+.mn-prologue__bar button:focus-visible {
+  outline: 2px solid var(--xb-accent);
+  outline-offset: -4px;
+}
+@media (max-height: 480px) {
+  .mn-prologue {
+    --mn-bar: calc(50 * var(--xb-u));
+  }
+  .mn-prologue__bar {
+    height: calc(var(--mn-bar) * 0.4);
+  }
+  .mn-prologue__bar--line {
+    height: var(--mn-bar);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn[data-told] > *,
+  .mn-prologue__bar p {
+    animation: none;
+  }
+  .mn-prologue__dark {
+    transition: none;
+  }
+}

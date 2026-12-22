@@ -334,8 +334,8 @@ node scripts/test_backend_e2e.mjs
 # 4) 分布式 3 模式 × 4 大拓扑全链路 E2E (Go ALL_IN_ONE / Go 集群 / Worker 集群 / Go<->Worker 跨语言混部 + 宕机故障转移)
 node scripts/test_cluster_3modes_e2e.mjs
 
-# 5) 真实无头 Chromium WebGL 3D 桌面端 (1440x900) + 移动端触屏竖屏/横屏 (390x844 & 844x390) 浏览器 E2E
-python3 scripts/test_browser_e2e.py
+# 5) 真实无头 Chrome WebGL 3D 桌面端 (1440x900) + 移动端触屏竖屏/横屏 (390x844 & 844x390) 浏览器 E2E（Playwright 驱动本机已装的 Chrome，不需要另装驱动）
+node scripts/test_browser_e2e.mjs
 
 # 6) 一键执行发布前总门禁检查
 ./scripts/deploy_check.sh

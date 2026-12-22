@@ -1,0 +1,50 @@
+{
+ "recipe": [
+  "windfall"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "slot:top": {
+   "class": "satin",
+   "roughness": 0.5,
+   "env": 0.55
+  },
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.3
+  },
+  "outfit_gold": {
+   "class": "metal"
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "gold_chain_big",
+   "attach": "surface under it, arms left out",
+   "triangles": 488,
+   "materials": [
+    "outfit_gold"
+   ],
+   "worst_stretch": 1.2,
+   "failing_poses": {}
+  },
+  {
+   "name": "gold_watch_l",
+   "attach": "bone: lowerarm",
+   "triangles": 392,
+   "materials": [
+    "outfit_gold",
+    "outfit_watch_dial",
+    "outfit_ink"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "props_glb_bytes": 108840,
+ "triangles": 880,
+ "materials": 3
+}

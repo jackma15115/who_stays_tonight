@@ -1,0 +1,93 @@
+{
+ "recipe": [
+  "cave_intern"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_under_shorts": {
+   "class": "cloth"
+  },
+  "outfit_fur_brown": {
+   "class": "fur"
+  },
+  "outfit_hide_spotted": {
+   "class": "cloth"
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "under_shorts",
+   "attach": "copy of the body's own surface",
+   "triangles": 1060,
+   "materials": [
+    "outfit_under_shorts"
+   ],
+   "worst_stretch": 1.19,
+   "failing_poses": {}
+  },
+  {
+   "name": "hair_bone",
+   "attach": "bone: head",
+   "triangles": 332,
+   "materials": [
+    "outfit_bone"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "hide_skirt",
+   "attach": "own weights: trunk to both thighs",
+   "triangles": 1656,
+   "materials": [
+    "outfit_hide_spotted",
+    "outfit_strap",
+    "outfit_fur_brown"
+   ],
+   "worst_stretch": 1.16,
+   "failing_poses": {
+    "slam@2": {
+     "worst_stretch": 1.16,
+     "long_edges": 0,
+     "in_cushion": 2,
+     "under_floor": 0
+    },
+    "slam_reach@2": {
+     "worst_stretch": 1.09,
+     "long_edges": 0,
+     "in_cushion": 2,
+     "under_floor": 0
+    },
+    "phone_up@0": {
+     "worst_stretch": 1.05,
+     "long_edges": 0,
+     "in_cushion": 1,
+     "under_floor": 0
+    },
+    "phone_2@0": {
+     "worst_stretch": 1.05,
+     "long_edges": 0,
+     "in_cushion": 1,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "hide_capelet",
+   "attach": "surface under it, arms limited",
+   "triangles": 1368,
+   "materials": [
+    "outfit_hide_spotted",
+    "outfit_fur_brown"
+   ],
+   "worst_stretch": 1.33,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 4,
+ "props_glb_bytes": 1665696,
+ "triangles": 4416,
+ "materials": 5
+}

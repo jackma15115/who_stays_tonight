@@ -41,10 +41,10 @@ interface NormalizedMatchRow {
 const CORPORATE_GRADE_META: Record<string, { code: string; subZh: string; subEn: string }> = {
   intern:   { code: 'P1', subZh: '试用期背锅位', subEn: 'Probation Scapegoat' },
   junior:   { code: 'P2', subZh: '全栈牛马专员', subEn: 'Associate Grinder' },
-  senior:   { code: 'P3', subZh: '沉稳控桌牌手', subEn: 'Pantry Ops Specialist' },
-  manager:  { code: 'M1', subZh: '高阶心理猎手', subEn: 'Cross-Team Blame Lead' },
+  senior:   { code: 'P3', subZh: '茶水间情报员', subEn: 'Pantry Ops Specialist' },
+  manager:  { code: 'M1', subZh: '跨部门甩锅负责人', subEn: 'Cross-Team Blame Lead' },
   director: { code: 'M2', subZh: 'PPT 赋能副总裁', subEn: 'VP of Deck Alignment' },
-  god:      { code: 'CTO', subZh: '暗夜牌桌主理人', subEn: 'CTO / Partner' },
+  god:      { code: 'CTO', subZh: '到点就走的大老板', subEn: 'CTO / Partner' },
 };
 
 const MODE_BADGE_STYLE: Record<
@@ -61,7 +61,7 @@ const MODE_BADGE_STYLE: Record<
   },
   devil: {
     icon: '😈',
-    zh: '老板空降',
+    zh: '单张急件',
     en: 'Devil',
     color: '#fca5a5',
     bg: 'rgba(239, 68, 68, 0.16)',
@@ -69,7 +69,7 @@ const MODE_BADGE_STYLE: Record<
   },
   chaos: {
     icon: '🌪️',
-    zh: '大乱斗',
+    zh: '短局乱斗',
     en: 'Chaos',
     color: '#d8b4fe',
     bg: 'rgba(192, 132, 252, 0.16)',
@@ -83,10 +83,18 @@ const MODE_BADGE_STYLE: Record<
     bg: 'rgba(245, 158, 11, 0.16)',
     border: 'rgba(245, 158, 11, 0.42)',
   },
+  items: {
+    icon: '◆',
+    zh: '道具赛',
+    en: 'Office Perks',
+    color: '#86efac',
+    bg: 'rgba(34, 197, 94, 0.14)',
+    border: 'rgba(34, 197, 94, 0.38)',
+  },
 };
 
 function sanitizeGameMode(raw: unknown): GameMode {
-  if (raw === 'devil' || raw === 'chaos' || raw === 'dice' || raw === 'classic') {
+  if (raw === 'devil' || raw === 'chaos' || raw === 'dice' || raw === 'items' || raw === 'classic') {
     return raw;
   }
   return 'classic';
@@ -96,6 +104,7 @@ function inferRankDelta(rec: FlexibleMatchRecord, won: boolean, coins: number): 
   if (typeof rec.rankDelta === 'number' && Number.isFinite(rec.rankDelta)) {
     return rec.rankDelta;
   }
+  if (rec.gameMode === 'items') return 0; // no ranking points in this mode
   const isSolo = rec.mode === 'solo' || (typeof rec.humanCount === 'number' && rec.humanCount <= 1);
   if (isSolo) {
     if (!won) return RANK_DELTA.soloLoss;
@@ -376,7 +385,7 @@ export function CareerModal(props: CareerModalProps): JSX.Element {
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <h2 style={{ margin: 0, fontSize: 19, letterSpacing: 0.3 }}>
-                  {lang === 'zh' ? '个人战绩与收集档案' : 'Corporate Career & Overtime Dossier'}
+                  {lang === 'zh' ? '个人战绩与收集进度' : 'Corporate Career & Overtime Dossier'}
                 </h2>
                 <span
                   style={{
@@ -474,10 +483,10 @@ export function CareerModal(props: CareerModalProps): JSX.Element {
                 <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 1 }}>
                   {roadmap.nextTier
                     ? lang === 'zh'
-                      ? `距晋升【${roadmap.nextTier.name.zh}】还差 ${roadmap.rpNeeded} RP (${roadmap.tierSpanPct}%)`
+                      ? `距晋升【${roadmap.nextTier.name.zh}】还差 ${roadmap.rpNeeded} 积分 (${roadmap.tierSpanPct}%)`
                       : `${roadmap.rpNeeded} RP to ${roadmap.nextTier.name.en} (${roadmap.tierSpanPct}%)`
                     : lang === 'zh'
-                      ? '已登顶最高段位 · 暗夜大庄家'
+                      ? '已登顶最高段位 · 下班之神'
                       : 'Max Corporate Tier Reached · CTO / Partner'}
                 </div>
               </div>
@@ -611,7 +620,7 @@ export function CareerModal(props: CareerModalProps): JSX.Element {
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
                   {lang === 'zh'
-                    ? `含 ${kpis.overtimeNights} 次深夜留守加班`
+                    ? `其中 ${kpis.overtimeNights} 次留下加班`
                     : `${kpis.overtimeNights} all-nighter shifts logged`}
                 </div>
               </div>
@@ -626,7 +635,7 @@ export function CareerModal(props: CareerModalProps): JSX.Element {
                 }}
               >
                 <div style={{ fontSize: 12, color: '#86efac' }}>
-                  🏃 {lang === 'zh' ? '准点逃离 (胜场)' : 'Escaped On Time'}
+                  🏃 {lang === 'zh' ? '安全下班（胜场）' : 'Escaped On Time'}
                 </div>
                 <div style={{ fontSize: 22, fontWeight: 800, color: '#4ade80', marginTop: 4 }}>
                   {kpis.wins.toLocaleString()}
@@ -646,7 +655,7 @@ export function CareerModal(props: CareerModalProps): JSX.Element {
                 }}
               >
                 <div style={{ fontSize: 12, color: '#7dd3fc' }}>
-                  📈 {lang === 'zh' ? '安全下班胜率' : 'Win Rate %'}
+                  📈 {lang === 'zh' ? '安全下班率' : 'Win Rate %'}
                 </div>
                 <div style={{ fontSize: 22, fontWeight: 800, color: '#38bdf8', marginTop: 4 }}>
                   {kpis.winRatePct}%
@@ -668,7 +677,7 @@ export function CareerModal(props: CareerModalProps): JSX.Element {
                 }}
               >
                 <div style={{ fontSize: 12, color: '#d8b4fe' }}>
-                  📱 {lang === 'zh' ? '排雷生还率' : 'Overtime Survival Rate'}
+                  📱 {lang === 'zh' ? '红点存活率' : 'Overtime Survival Rate'}
                 </div>
                 <div style={{ fontSize: 22, fontWeight: 800, color: '#c084fc', marginTop: 4 }}>
                   {kpis.survivalRatePct}%
@@ -676,10 +685,10 @@ export function CareerModal(props: CareerModalProps): JSX.Element {
                 <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
                   {kpis.gamesPlayed > 0
                     ? lang === 'zh'
-                      ? '7 大办公 App 紧急需求闪避率'
+                      ? '点开未读消息没中招的比例'
                       : '7-App P0 roulette survival rate'
                     : lang === 'zh'
-                      ? '初始 6/7 办公软件安全概率'
+                      ? '还没开过局 · 7 个红点里 6 个安全'
                       : 'Base 6/7 work-phone safe odds'}
                 </div>
               </div>
@@ -694,13 +703,13 @@ export function CareerModal(props: CareerModalProps): JSX.Element {
                 }}
               >
                 <div style={{ fontSize: 12, color: '#fde68a' }}>
-                  🪙 {lang === 'zh' ? '筹码余额' : 'Slacking Coins'}
+                  🪙 {lang === 'zh' ? '加班费余额' : 'Overtime Pay'}
                 </div>
                 <div style={{ fontSize: 22, fontWeight: 800, color: '#fbbf24', marginTop: 4 }}>
                   {user.coins.toLocaleString()}
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
-                  {lang === 'zh' ? '可前往装扮商城解锁新战袍' : 'Spend in Shop on avatars & outfits'}
+                  {lang === 'zh' ? '可以去「角色与装扮」解锁新装扮' : 'Spend in Shop on avatars & outfits'}
                 </div>
               </div>
 
@@ -722,7 +731,7 @@ export function CareerModal(props: CareerModalProps): JSX.Element {
                     color: 'var(--muted)',
                   }}
                 >
-                  <span>👔 {lang === 'zh' ? '衣橱收集进度' : 'Collection Progress'}</span>
+                  <span>👔 {lang === 'zh' ? '收集进度' : 'Collection Progress'}</span>
                   <span style={{ color: 'var(--accent)', fontWeight: 700 }}>
                     {kpis.collectionPct}%
                   </span>
@@ -850,7 +859,7 @@ export function CareerModal(props: CareerModalProps): JSX.Element {
                   }}
                 >
                   {lang === 'zh'
-                    ? '牌桌已经摆好，去赢下第一局赚取筹码与段位积分吧。'
+                    ? '牌桌已经摆好，去赢下第一局，赚点加班费和积分吧。'
                     : 'The 1:30 AM conference room coffee is still lukewarm. Jump into a match, bluff your PRDs, and escape before P0 strikes!'}
                 </div>
               </div>

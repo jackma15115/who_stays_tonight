@@ -24,7 +24,7 @@ const APP_SUBTITLE: Record<WorkAppId, { zh: string; en: string }> = {
   teams:    { zh: '语音来电', en: 'Missed Call' },
   gchat:    { zh: '项目群聊', en: 'Group Chat' },
   lark:     { zh: '私信通知', en: 'Direct Msg' },
-  gmail:    { zh: '加急信件', en: 'Urgent Mail' },
+  gmail:    { zh: '加急邮件', en: 'Urgent Mail' },
   whatsapp: { zh: '外部联络', en: 'Client Line' },
   wechat:   { zh: '未听语音', en: '59s Voice' },
 };
@@ -500,7 +500,7 @@ export const PhoneCheckModal: React.FC<PhoneCheckModalProps> = ({
                   : `ODDS 1/${remainingCount} (${dangerPct}%)`
                 : isBomb
                   ? lang === 'zh'
-                    ? '今晚留守'
+                    ? '今晚加班'
                     : 'ELIMINATED'
                   : lang === 'zh'
                     ? '安全过关'
@@ -569,7 +569,7 @@ export const PhoneCheckModal: React.FC<PhoneCheckModalProps> = ({
                       ? `嗡—— 正在点开「${WORK_APP_META[tappingApp].label}」未读消息...`
                       : `Opening ${WORK_APP_META[tappingApp].label} alert...`
                     : lang === 'zh'
-                      ? `${effectiveVictimName} 咬牙点下去了！正在展开消息...`
+                      ? `${effectiveVictimName} 咬牙点下去了！消息加载中...`
                       : `${effectiveVictimName} tapped! Revealing message...`}
                 </div>
               </div>
@@ -787,7 +787,7 @@ export const PhoneCheckModal: React.FC<PhoneCheckModalProps> = ({
                 >
                   {isBomb
                     ? lang === 'zh'
-                      ? '今晚留守通知（中招出局！）'
+                      ? '加班通知（中招出局！）'
                       : 'STAY-BEHIND ORDER (OUT!)'
                     : lang === 'zh'
                       ? '无关消息 · 虚惊一场'

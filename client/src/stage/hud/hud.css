@@ -1,0 +1,571 @@
+/*
+ * 「下班别走」 interface classes (prefix .xb-), built on the tokens in tokens.css.
+ *
+ *   .xb-ui      the scope: sets the type and colour, and carries [data-input]; put it on any root that uses the kit
+ *   .xb-layer   the overlay over the picture; holds .xb-dock (bottom centre) and .xb-corner (top right)
+ *   .xb-glass   the smoked-glass surface every piece sits on
+ *   .xb-key     a key cap
+ *   .xb-bar     the row of prompts; .xb-chip one prompt (key cap + label, or icon + label on touch screens)
+ *   .xb-hint    a one-off prompt with an icon
+ *   .xb-panel   a panel; .xb-seg a segmented choice; .xb-btn a small button
+ *
+ * [data-input='keys' | 'touch'] on .xb-ui picks key caps or touch tiles.
+ */
+
+/* ---- the scope: type and colour for everything inside ---- */
+
+.xb-ui {
+  color: var(--xb-text);
+  font: var(--xb-fw) var(--xb-fs-body) / 1 var(--xb-font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--xb-track);
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* the page's own button rules (a brighten on hover, a squeeze on press, a gold focus ring) stop here */
+.xb-ui button:hover:not(:disabled),
+.xb-ui button:active:not(:disabled) {
+  filter: none;
+  transform: none;
+}
+
+.xb-ui button:disabled {
+  filter: none;
+  cursor: default;
+}
+
+.xb-ui button:focus-visible {
+  outline: 1px solid var(--xb-accent);
+  outline-offset: calc(2 * var(--xb-u));
+}
+
+/* ---- the layer over the picture ---- */
+
+.xb-layer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--xb-z-hud);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.xb-layer[data-off] {
+  display: none;
+}
+
+/* (in the flow of the layer, not positioned: what is placed inside it by hand is placed against the whole picture) */
+.xb-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--xb-s3);
+  padding: 0 calc(var(--xb-s4) + var(--xb-safe-r)) calc(var(--xb-s4) + var(--xb-safe-b))
+    calc(var(--xb-s4) + var(--xb-safe-l));
+}
+
+.xb-corner {
+  position: absolute;
+  top: calc(var(--xb-s3) + var(--xb-safe-t));
+  right: calc(var(--xb-s3) + var(--xb-safe-r));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--xb-s2);
+}
+
+/* ---- surface ---- */
+
+.xb-glass {
+  border: 1px solid var(--xb-line);
+  background: var(--xb-glass);
+  -webkit-backdrop-filter: var(--xb-blur);
+  backdrop-filter: var(--xb-blur);
+  box-shadow: var(--xb-shade);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .xb-glass {
+    background: var(--xb-glass-solid);
+  }
+}
+
+.xb-icon {
+  display: block;
+  flex: none;
+  width: var(--xb-icon);
+  height: var(--xb-icon);
+}
+
+/* ---- key cap ---- */
+
+.xb-key {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  min-width: var(--xb-key-h);
+  height: var(--xb-key-h);
+  padding: 0 calc(5 * var(--xb-u));
+  border: 1px solid var(--xb-key-line);
+  border-radius: var(--xb-r-key);
+  background: var(--xb-key-face);
+  box-shadow: 0 var(--xb-key-lift) 0 var(--xb-key-lip);
+  color: var(--xb-key-text);
+  font-family: inherit; /* (a <kbd> would take the machine's typewriter face) */
+  font-size: var(--xb-fs-micro);
+  font-weight: var(--xb-fw-strong);
+  line-height: 1;
+  letter-spacing: 0;
+  /* the cap stands proud of its lip and goes down onto it when pressed */
+  transform: translateY(calc(var(--xb-key-lift) / -2));
+  transition:
+    transform 70ms linear,
+    box-shadow 70ms linear;
+}
+
+.xb-key[hidden] {
+  display: none;
+}
+
+.xb-key[data-tone='accent'] {
+  border-color: var(--xb-accent);
+  background: var(--xb-accent);
+  box-shadow: 0 var(--xb-key-lift) 0 var(--xb-accent-deep);
+  color: var(--xb-accent-ink);
+}
+
+.xb-key[data-tone='alert'] {
+  border-color: var(--xb-alert);
+  background: var(--xb-alert);
+  box-shadow: 0 var(--xb-key-lift) 0 var(--xb-alert-deep);
+  color: var(--xb-alert-ink);
+}
+
+/* ---- action bar ---- */
+
+.xb-bar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--xb-s2);
+  max-width: 100%;
+  transition: opacity var(--xb-t-fast) linear;
+}
+
+/* nothing pressed or moved for a while: the bar leaves the picture alone */
+.xb-bar[data-idle] {
+  opacity: 0;
+  transition-duration: var(--xb-t-idle);
+}
+
+.xb-bar[data-idle] .xb-chip {
+  pointer-events: none;
+}
+
+.xb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xb-s2);
+  box-sizing: border-box;
+  height: var(--xb-chip-h);
+  margin: 0;
+  padding: 0 var(--xb-s3) 0 var(--xb-inset);
+  border-radius: var(--xb-r-chip);
+  color: var(--xb-text);
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
+  transition:
+    background-color var(--xb-t-fast) linear,
+    border-color var(--xb-t-fast) linear;
+}
+
+.xb-chip__icon {
+  display: none;
+}
+
+/* no key cap to lead it (its key is in other hands for now): the label sits in the middle */
+.xb-chip[data-bare] {
+  padding-left: var(--xb-s3);
+}
+
+.xb-chip > * {
+  transition: opacity var(--xb-t-move) linear;
+}
+
+/* not possible right now: the glass stays, what is on it goes quiet */
+.xb-chip[data-state='dim'] {
+  border-color: var(--xb-line-faint);
+  cursor: default;
+}
+
+.xb-chip[data-state='dim'] > * {
+  opacity: 0.34;
+}
+
+.xb-chip[data-state='hidden'] {
+  display: none;
+}
+
+.xb-chip[data-state='primary'] .xb-key {
+  border-color: var(--xb-accent);
+  background: var(--xb-accent);
+  box-shadow: 0 var(--xb-key-lift) 0 var(--xb-accent-deep);
+  color: var(--xb-accent-ink);
+}
+
+.xb-chip:active:not([data-state='dim']) .xb-key,
+.xb-chip[data-pressed] .xb-key {
+  box-shadow: 0 0 0 var(--xb-key-lip);
+  transform: translateY(calc(var(--xb-key-lift) / 2));
+}
+
+.xb-chip[data-pressed] {
+  background: var(--xb-glass-raised);
+  border-color: var(--xb-line-strong);
+}
+
+@media (hover: hover) {
+  .xb-chip:hover:not([data-state='dim']) {
+    background: var(--xb-glass-raised);
+    border-color: var(--xb-line-strong);
+  }
+}
+
+/* a chip on its way out: a copy left where it stood, laid over the bar */
+.xb-chip[data-ghost] {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+
+/* touch screens: a tile per prompt, icon over label, under the thumbs */
+
+.xb-ui[data-input='touch'] .xb-bar {
+  width: 100%;
+}
+
+.xb-ui[data-input='touch'] .xb-bar[data-idle] {
+  opacity: 0.5;
+}
+
+.xb-ui[data-input='touch'] .xb-bar[data-idle] .xb-chip {
+  pointer-events: auto;
+}
+
+.xb-ui[data-input='touch'] .xb-chip {
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--xb-inset);
+  min-width: calc(48 * var(--xb-u));
+  max-width: calc(72 * var(--xb-u));
+  height: var(--xb-touch);
+  padding: 0 calc(2 * var(--xb-u));
+  font-size: var(--xb-fs-small);
+}
+
+.xb-ui[data-input='touch'] .xb-chip .xb-key {
+  display: none;
+}
+
+.xb-ui[data-input='touch'] .xb-chip__icon {
+  display: block;
+}
+
+.xb-ui[data-input='touch'] .xb-chip[data-state='primary'] {
+  border-color: var(--xb-accent-line);
+}
+
+.xb-ui[data-input='touch'] .xb-chip[data-state='primary'] .xb-icon {
+  color: var(--xb-accent);
+}
+
+.xb-ui[data-input='touch'] .xb-chip:active:not([data-state='dim']) {
+  background: var(--xb-glass-raised);
+  border-color: var(--xb-line-strong);
+}
+
+@media (orientation: landscape) {
+  /* held sideways: the cards under the left thumb, the rest under the right, the first of them in the corner */
+  .xb-ui[data-input='touch'] .xb-bar {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+
+  .xb-ui[data-input='touch'] .xb-chip {
+    flex: 0 0 calc(64 * var(--xb-u));
+    order: var(--xb-order, 0);
+  }
+
+  .xb-ui[data-input='touch'] .xb-chip[data-thumb='left'] {
+    order: 0;
+    margin-right: auto;
+  }
+}
+
+
+/* ---- one-off hint ---- */
+
+.xb-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xb-s2);
+  box-sizing: border-box;
+  height: var(--xb-hint-h);
+  padding: 0 calc(10 * var(--xb-u)) 0 var(--xb-inset);
+  border-radius: var(--xb-r-chip);
+  color: var(--xb-text);
+  font-size: var(--xb-fs-small);
+  white-space: nowrap;
+  animation: xb-in var(--xb-t-move) var(--xb-ease) both;
+  transition:
+    opacity var(--xb-t-move) linear,
+    transform var(--xb-t-move) var(--xb-ease);
+}
+
+.xb-hint[data-leaving] {
+  opacity: 0;
+  transform: translateY(calc(-1 * var(--xb-rise)));
+}
+
+.xb-hint__icons {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(2 * var(--xb-u));
+}
+
+.xb-hint .xb-icon {
+  width: var(--xb-icon-small);
+  height: var(--xb-icon-small);
+  color: var(--xb-text-dim);
+}
+
+.xb-ui[data-input='touch'] .xb-hint [data-for='keys'],
+.xb-ui[data-input='keys'] .xb-hint [data-for='touch'] {
+  display: none;
+}
+
+.xb-icon-dot {
+  animation: xb-look 4s var(--xb-ease) 0.6s infinite;
+}
+
+@media (orientation: landscape) {
+  /* a touch screen held sideways: up at the top centre, clear of the player's cards and of both thumbs */
+  .xb-ui[data-input='touch'] .xb-hint {
+    position: absolute;
+    top: calc(var(--xb-s3) + var(--xb-safe-t));
+    right: 0;
+    left: 0;
+    width: fit-content;
+    margin: 0 auto;
+  }
+}
+
+@keyframes xb-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--xb-rise));
+  }
+}
+
+/* the point goes left, right, back, then down */
+@keyframes xb-look {
+  0%,
+  8% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-3px, 0);
+  }
+  44% {
+    transform: translate(3px, 0);
+  }
+  56%,
+  62% {
+    transform: translate(0, 0);
+  }
+  76% {
+    transform: translate(0, 3px);
+  }
+  90%,
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+/* ---- panel ---- */
+
+.xb-panel {
+  box-sizing: border-box;
+  width: var(--xb-panel-w);
+  padding: var(--xb-s3);
+  border-radius: var(--xb-r-panel);
+  background: var(--xb-glass-solid);
+  font-size: var(--xb-fs-small);
+  pointer-events: auto;
+  animation: xb-in var(--xb-t-move) var(--xb-ease) both;
+}
+
+.xb-panel[hidden] {
+  display: none;
+}
+
+.xb-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xb-s2);
+  height: var(--xb-key-h);
+}
+
+.xb-panel__title {
+  color: var(--xb-text);
+  font-weight: var(--xb-fw-strong);
+}
+
+.xb-panel__aside {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xb-inset);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--xb-text-faint);
+  font: inherit;
+  font-size: var(--xb-fs-micro);
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.xb-panel__label {
+  margin: var(--xb-s3) 0 var(--xb-inset);
+  color: var(--xb-text-faint);
+  font-size: var(--xb-fs-micro);
+}
+
+.xb-panel__note {
+  margin: var(--xb-s3) 0 0;
+  color: var(--xb-text-faint);
+  font-size: var(--xb-fs-micro);
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+}
+
+.xb-panel .xb-key {
+  min-width: calc(18 * var(--xb-u));
+  height: calc(18 * var(--xb-u));
+  padding: 0 var(--xb-s1);
+  box-shadow: 0 calc(var(--xb-key-lift) / 2) 0 var(--xb-key-lip);
+  font-size: calc(10 * var(--xb-u));
+  transform: none;
+}
+
+/* a cap that carries a sign, not a letter or a digit: drawn larger, or it cannot be read */
+.xb-panel .xb-key[data-glyph] {
+  font-size: var(--xb-fs-title);
+  line-height: 0.8;
+}
+
+.xb-seg {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  border: 1px solid var(--xb-line);
+  border-radius: var(--xb-r-chip);
+  overflow: hidden;
+}
+
+.xb-seg__item,
+.xb-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--xb-inset);
+  box-sizing: border-box;
+  height: var(--xb-row-h);
+  margin: 0;
+  color: var(--xb-text);
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition:
+    background-color var(--xb-t-fast) linear,
+    border-color var(--xb-t-fast) linear,
+    color var(--xb-t-fast) linear;
+}
+
+.xb-seg__item {
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--xb-line-faint);
+  border-radius: 0;
+  background: transparent;
+  color: var(--xb-text-dim);
+}
+
+.xb-seg__item:first-child {
+  border-left: 0;
+}
+
+.xb-seg__item[aria-pressed='true'] {
+  background: var(--xb-accent-wash);
+  box-shadow: inset 0 calc(-2 * var(--xb-u)) 0 var(--xb-accent);
+  color: var(--xb-text);
+}
+
+.xb-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--xb-inset);
+}
+
+.xb-btn {
+  padding: 0 var(--xb-s2) 0 var(--xb-inset);
+  border: 1px solid var(--xb-line-faint);
+  border-radius: var(--xb-r-chip);
+  background: rgba(214, 226, 244, 0.05);
+}
+
+.xb-btn[data-flash] {
+  border-color: var(--xb-line-strong);
+  background: rgba(214, 226, 244, 0.14);
+}
+
+@media (hover: hover) {
+  .xb-seg__item:hover:not([aria-pressed='true']) {
+    background: rgba(214, 226, 244, 0.06);
+    color: var(--xb-text);
+  }
+
+  .xb-btn:hover {
+    border-color: var(--xb-line);
+    background: rgba(214, 226, 244, 0.1);
+  }
+}
+
+/* ---- still for those who ask ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  .xb-ui *,
+  .xb-ui *::before,
+  .xb-ui *::after {
+    animation: none !important;
+    transition-duration: 1ms !important;
+  }
+}

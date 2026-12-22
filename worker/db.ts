@@ -2,6 +2,7 @@ import { CHARACTERS, OUTFITS } from '../shared/catalog.ts';
 import {
   RANK_DELTA,
   REWARD_COINS,
+  isRankedMode,
   type AiDifficulty,
   type GameMode,
   type Lang,
@@ -75,6 +76,11 @@ interface UserRow {
 }
 
 const DEFAULT_UNLOCKS = ['char_m1', 'char_f1', 'outfit_m1_1', 'outfit_f1_1'];
+/** Who a new account sits at the table as: one of the two it owns, so that two new people are not twins. */
+const STARTERS = [
+  { charId: 'char_m1', outfitId: 'outfit_m1_1' },
+  { charId: 'char_f1', outfitId: 'outfit_f1_1' },
+];
 const DEFAULT_REGION = 'AS-SE';
 const INVITE_TTL_MS = 15 * 60 * 1000;
 
@@ -83,7 +89,7 @@ function normalizeRegion(region?: string): string {
 }
 
 function normalizeGameMode(mode?: string): GameMode {
-  if (mode === 'devil' || mode === 'chaos' || mode === 'dice') return mode;
+  if (mode === 'devil' || mode === 'chaos' || mode === 'dice' || mode === 'items') return mode;
   return 'classic';
 }
 
@@ -136,15 +142,16 @@ export async function registerUser(
   const userId = 'u_' + randomHex(8);
   const now = Date.now();
   const validRegion = normalizeRegion(region);
+  const starter = STARTERS[parseInt(userId.slice(-1), 16) % STARTERS.length];
   const { hash, salt } = await hashPassword(password);
 
   const stmts: D1PreparedStatement[] = [
     db
       .prepare(
         `INSERT INTO users (id, username, password_hash, password_salt, coins, rank_points, region, wins, games_played, equipped_char_id, equipped_outfit_id, preferred_lang, created_at)
-         VALUES (?, ?, ?, ?, 300, 1000, ?, 0, 0, 'char_m1', 'outfit_m1_1', ?, ?)`,
+         VALUES (?, ?, ?, ?, 300, 1000, ?, 0, 0, ?, ?, ?, ?)`,
       )
-      .bind(userId, username, hash, salt, validRegion, lang, now),
+      .bind(userId, username, hash, salt, validRegion, starter.charId, starter.outfitId, lang, now),
     ...DEFAULT_UNLOCKS.map((itemId) =>
       db
         .prepare('INSERT OR IGNORE INTO user_inventory (user_id, item_id, unlocked_at) VALUES (?, ?, ?)')
@@ -204,7 +211,7 @@ export async function buyCatalogItem(
   }
 
   const price = charItem ? charItem.price : outfitItem!.price;
-  if (profile.coins < price) return { ok: false, error: 'Not enough coins', status: 400 };
+  if (profile.coins < price) return { ok: false, error: 'Not enough overtime pay', status: 400 };
 
   const now = Date.now();
   const stmts: D1PreparedStatement[] = [
@@ -276,8 +283,9 @@ export async function settleMatch(
 
   const winReward = opts?.winReward ?? (isOnlinePvP ? REWARD_COINS.onlineWin : REWARD_COINS.aiWinByDifficulty[diffIdx]);
   const playReward = opts?.playReward ?? (isOnlinePvP ? REWARD_COINS.onlinePlay : REWARD_COINS.aiPlay);
-  const rpWin = isOnlinePvP ? RANK_DELTA.onlineWin : RANK_DELTA.soloWinByDifficulty[diffIdx];
-  const rpLoss = isOnlinePvP ? RANK_DELTA.onlineLoss : RANK_DELTA.soloLoss;
+  const ranked = isRankedMode(normalizeGameMode(gameMode));
+  const rpWin = !ranked ? 0 : isOnlinePvP ? RANK_DELTA.onlineWin : RANK_DELTA.soloWinByDifficulty[diffIdx];
+  const rpLoss = !ranked ? 0 : isOnlinePvP ? RANK_DELTA.onlineLoss : RANK_DELTA.soloLoss;
 
   // Fetch current rank_points so we can return accurate post-match RP
   const placeholders = uniqueIds.map(() => '?').join(', ');

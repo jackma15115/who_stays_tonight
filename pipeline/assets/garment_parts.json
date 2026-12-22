@@ -1,0 +1,7 @@
+{
+  "_about": "Connected parts of garments by their vertex count (fitting never changes topology): {\"<asset>\": {\"<part>\": count | [counts]}}. What is not named is \"rest\". Used by \"remove\", \"dyes.<slot>.parts\" and \"surfaces.<slot>.parts\" in outfit specs. The build logs every garment's islands (\"parts of <slot> <asset>\") so new entries can be read from a log. Counts below as measured by the outfit line (pipeline/outfits/build_needs.md, need 2).",
+  "toigo_male_suit_3": { "jacket": 4256, "trousers": 2053, "shirt": 766, "tie": 675 },
+  "toigo_suit_with_jacket_and_bowtie": { "jacket": 6425, "trousers": 1129, "shirt": 806, "bowtie": [625,349], "buttons": 289 },
+  "mrgreaterthan_vietnam_military_jacket": { "body": 11830, "collar": 890, "pockets": 288, "flaps": 144 },
+  "toigo_suit_with_dinner_jacket": { "jacket": 2775, "trousers": 1021, "bowtie": [625,349], "collar": 535, "shirt": 222, "buttons": 213 }
+}

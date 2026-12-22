@@ -1,0 +1,109 @@
+/*
+ * 「下班别走」 interface tokens.
+ *
+ * The look: work software seen through smoked glass, in an office at midnight. Cold, small, quiet and precise.
+ * Dark translucent surfaces with a hairline edge, cold white text, one cold accent used sparingly, red kept for
+ * danger and for time running out. Nothing warm, nothing round, nothing that bounces.
+ *
+ * Everything is a custom property on :root with the prefix --xb-, so any part of the interface (the plain-DOM stage
+ * HUD here, the React HUD later) reads the same values. Classes that use them are in hud.css, prefix .xb-.
+ */
+:root {
+  /*
+   * scale: one unit for every size. It is 1.15 px on a picture 900 px high or lower and grows with the height of the
+   * screen up to 1.7 times that, so the interface keeps its proportions (and stays readable) on a large screen.
+   * Sizes below are written in units: `calc(13 * var(--xb-u))`. Hairlines stay 1 px.
+   */
+  --xb-u: clamp(1.15px, calc(100vh / 783), 1.955px);
+
+  /* surfaces: smoked glass over the picture */
+  --xb-ink: #0c0f14;
+  --xb-glass: rgba(12, 15, 20, 0.78);
+  --xb-glass-raised: rgba(28, 33, 42, 0.82);
+  --xb-glass-solid: rgba(12, 15, 20, 0.9);
+  --xb-blur: blur(14px) saturate(0.6);
+  --xb-shade: 0 6px 18px rgba(0, 0, 0, 0.32);
+
+  /* hairlines */
+  --xb-line: rgba(214, 226, 244, 0.16);
+  --xb-line-strong: rgba(214, 226, 244, 0.36);
+  --xb-line-faint: rgba(214, 226, 244, 0.08);
+
+  /* text: cold white, two quieter steps */
+  --xb-text: #e6ebf2;
+  --xb-text-dim: #929baa;
+  --xb-text-faint: #5f6775;
+
+  /* the one accent: the blue of a screen left on. Only on the thing to do now, on what is selected, on focus. */
+  --xb-accent: #5e9cff;
+  --xb-accent-deep: #2c5fb8;
+  --xb-accent-ink: #050f21;
+  --xb-accent-line: rgba(94, 156, 255, 0.6);
+  --xb-accent-wash: rgba(94, 156, 255, 0.14);
+
+  /* alert: danger, or the clock running out. Nowhere else. */
+  --xb-alert: #f0444b;
+  --xb-alert-deep: #a3262c;
+  --xb-alert-ink: #1d0406;
+  --xb-alert-line: rgba(240, 68, 75, 0.6);
+  --xb-alert-wash: rgba(240, 68, 75, 0.14);
+
+  /* key caps */
+  --xb-key-face: linear-gradient(180deg, #3a4250 0%, #2a303b 100%);
+  --xb-key-line: rgba(214, 226, 244, 0.3);
+  --xb-key-lip: #07090c;
+  --xb-key-text: #eef2f8;
+
+  /* radii: square enough to read as software, never a pill */
+  --xb-r-key: calc(3 * var(--xb-u));
+  --xb-r-chip: calc(4 * var(--xb-u));
+  --xb-r-panel: calc(6 * var(--xb-u));
+
+  /* type: one Chinese sans, two weights (500 and 700): our own copy (stage/font.ts), and the machine's for what it has not */
+  --xb-font: 'Office Sans', 'Noto Sans SC', 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Microsoft YaHei UI',
+    'Microsoft YaHei', system-ui, sans-serif;
+  --xb-fs-micro: calc(11 * var(--xb-u));
+  --xb-fs-small: calc(12 * var(--xb-u));
+  --xb-fs-body: calc(13 * var(--xb-u));
+  --xb-fs-title: calc(15 * var(--xb-u));
+  --xb-fs-head: calc(18 * var(--xb-u));
+  --xb-fw: 500;
+  --xb-fw-strong: 700;
+  --xb-track: 0.06em;
+
+  /* space: a step of 4 units; --xb-inset is the gap between a surface's edge and the key cap or icon that leads it */
+  --xb-s1: calc(4 * var(--xb-u));
+  --xb-s2: calc(8 * var(--xb-u));
+  --xb-s3: calc(12 * var(--xb-u));
+  --xb-s4: calc(16 * var(--xb-u));
+  --xb-s5: calc(24 * var(--xb-u));
+  --xb-inset: calc(6 * var(--xb-u));
+
+  /* sizes */
+  --xb-chip-h: calc(32 * var(--xb-u));
+  --xb-key-h: calc(20 * var(--xb-u));
+  --xb-key-lift: calc(2 * var(--xb-u)); /* how far a key cap stands over its lip */
+  --xb-touch: calc(56 * var(--xb-u)); /* touch tiles; never under 44 px */
+  --xb-icon: calc(22 * var(--xb-u));
+  --xb-icon-small: calc(18 * var(--xb-u));
+  --xb-hint-h: calc(28 * var(--xb-u));
+  --xb-row-h: calc(30 * var(--xb-u)); /* a row in a panel */
+  --xb-panel-w: calc(232 * var(--xb-u));
+
+  /* motion: fade and a slight rise, no overshoot */
+  --xb-t-fast: 150ms;
+  --xb-t-move: 200ms;
+  --xb-t-idle: 450ms;
+  --xb-ease: cubic-bezier(0.2, 0, 0, 1);
+  --xb-rise: calc(4 * var(--xb-u));
+
+  /* the screen's own edges (notches, home bars) */
+  --xb-safe-t: env(safe-area-inset-top, 0px);
+  --xb-safe-r: env(safe-area-inset-right, 0px);
+  --xb-safe-b: env(safe-area-inset-bottom, 0px);
+  --xb-safe-l: env(safe-area-inset-left, 0px);
+
+  /* stacking */
+  --xb-z-hud: 20;
+  --xb-z-panel: 30;
+}

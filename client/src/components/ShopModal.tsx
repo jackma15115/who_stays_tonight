@@ -23,6 +23,13 @@ type GenderFilter = 'all' | Gender;
 
 const TOTAL_CATALOG_ITEMS = CHARACTERS.length + OUTFITS.length;
 
+/** What the server answers when a purchase is refused, in Chinese. */
+const SHOP_ERRORS_ZH: Record<string, string> = {
+  'Not enough overtime pay': '加班费不够',
+  'Already owned': '已经拥有了',
+  'Unlock the character first': '需先解锁该角色',
+};
+
 const SERIES_RARITY_STYLE: Record<
   CosmeticSeriesKey,
   {
@@ -156,7 +163,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({ lang, user, onBuy, onEquip
       await fn();
       if (successMsg) flashFeedback(successMsg);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      const message = e instanceof Error ? e.message : String(e);
+      setErr(lang === 'zh' ? (SHOP_ERRORS_ZH[message] ?? message) : message);
     } finally {
       setBusy(false);
     }
@@ -262,7 +270,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ lang, user, onBuy, onEquip
                   <span style={{ fontSize: 11.5, color: '#fbbf24', fontWeight: 700 }}>
                     {charDef.traitLabel[lang]} ·{' '}
                     {lang === 'zh'
-                      ? `专属桌物：${charDef.propLabel.zh}`
+                      ? `随身物品：${charDef.propLabel.zh}`
                       : `Table Prop: ${charDef.propLabel.en}`}
                   </span>
                 </div>

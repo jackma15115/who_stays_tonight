@@ -1,0 +1,84 @@
+{
+ "recipe": [
+  "hr4"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_hr": {
+   "class": "cloth"
+  },
+  "outfit_fur_hr_nap": {
+   "class": "satin",
+   "roughness": 0.72,
+   "env": 0.2
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "hr_dress",
+   "attach": "surface under it",
+   "triangles": 4612,
+   "materials": [
+    "outfit_hr"
+   ],
+   "worst_stretch": 1.34,
+   "failing_poses": {}
+  },
+  {
+   "name": "hr_fur",
+   "attach": "surface under it",
+   "triangles": 4200,
+   "materials": [
+    "outfit_fur_hr_nap"
+   ],
+   "worst_stretch": 1.23,
+   "failing_poses": {}
+  },
+  {
+   "name": "hair_bone",
+   "attach": "bone: head",
+   "triangles": 348,
+   "materials": [
+    "outfit_hr"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "hr_under",
+   "attach": "copy of the body's own surface",
+   "triangles": 376,
+   "materials": [
+    "outfit_hr"
+   ],
+   "worst_stretch": 1.06,
+   "failing_poses": {}
+  },
+  {
+   "name": "hr_skirt",
+   "attach": "its own weights: trunk, then both thighs across the lap",
+   "triangles": 1232,
+   "materials": [
+    "outfit_hr"
+   ],
+   "worst_stretch": 1.39,
+   "failing_poses": {}
+  },
+  {
+   "name": "hr_hem",
+   "attach": "the hem's own weights",
+   "triangles": 1048,
+   "materials": [
+    "outfit_fur_hr_nap"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "props_glb_bytes": 4369144,
+ "triangles": 11816,
+ "materials": 2
+}

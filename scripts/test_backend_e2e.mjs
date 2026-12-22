@@ -20,12 +20,17 @@
  */
 
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import net from 'node:net';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { findGo, tmpPath } from './platform_support.mjs';
+
+// The AI seats think like people (ten seconds and more before they lay cards). Tests do not wait
+// for that: the servers started here run the bots five times faster, unless AI_PACE says otherwise.
+process.env.AI_PACE ??= '0.2';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -315,7 +320,7 @@ async function apiCall(pathname, { method = 'GET', token = null, body = undefine
 
 // ---------------- Spawn Local Server ----------------
 function startServer() {
-  const proc = spawn('node', [path.join(PROJECT_ROOT, 'scripts', 'e2e_local_server.mjs'), '--port', String(PORT)], {
+  const proc = spawn(process.execPath, [path.join(PROJECT_ROOT, 'scripts', 'e2e_local_server.mjs'), '--port', String(PORT)], {
     cwd: PROJECT_ROOT,
     stdio: ['ignore', 'pipe', 'inherit'],
   });
@@ -336,6 +341,139 @@ function startServer() {
   return { proc, ready };
 }
 
+// ---------------- A lone person who leaves (both backends) ----------------
+const GO_PORT = 8798;
+
+/** The Go twin on its own port and an in-memory database, for the suites that both backends must pass. */
+function startGoServer() {
+  const bin = tmpPath(process.platform === 'win32' ? 'overtime-backend-e2e.exe' : 'overtime-backend-e2e');
+  execFileSync(findGo(), ['build', '-o', bin, './cmd/overtime-server'], { cwd: path.join(PROJECT_ROOT, 'go-server'), stdio: 'inherit' });
+  const proc = spawn(bin, ['-port', String(GO_PORT), '-db', ':memory:', '-mode', 'ALL_IN_ONE', '-secret', 'backend-e2e'], { cwd: PROJECT_ROOT, env: process.env, stdio: ['ignore', 'pipe', 'inherit'] });
+  const ready = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Go server startup timeout')), 60_000);
+    readline.createInterface({ input: proc.stdout }).on('line', (line) => {
+      if (line.includes('READY')) {
+        clearTimeout(timer);
+        resolve(`http://127.0.0.1:${GO_PORT}`);
+      }
+    });
+    proc.once('exit', (code) => reject(new Error(`Go server exited early with code ${code}`)));
+  });
+  return { proc, ready };
+}
+
+/**
+ * One person against three AI closes the tab at once: the match must not stand still. It plays on (the AI faster, the
+ * person's seat by itself), comes back to its seat when the person does, ends, and writes the result and the pay.
+ */
+async function loneLeaver(base, label) {
+  const call = async (where, body, token) => {
+    const res = await fetch(base + where, { method: body ? 'POST' : 'GET', headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    const data = await res.json().catch(() => ({}));
+    assert.ok(res.ok, `${label} ${where}: ${res.status} ${JSON.stringify(data)}`);
+    return data;
+  };
+  const name = `leaver_${label.toLowerCase()}_${crypto.randomBytes(3).toString('hex')}`;
+  const { token } = await call('/api/register', { username: name, password: `pw_${name}_A1`, lang: 'zh' });
+  const before = (await call('/api/me', undefined, token)).user;
+  const solo = await call('/api/solo', { gameMode: 'classic', aiDifficulty: 1 }, token);
+  const address = `${base.replace('http', 'ws')}/ws/room/${solo.roomId}?v=2&token=${encodeURIComponent(token)}${solo.ticket ? `&ticket=${encodeURIComponent(solo.ticket)}` : ''}`;
+  const first = await new RawWsClient(address).connect();
+  await first.waitFor((m) => m.t === 'state' && m.state.phase !== 'lobby', { timeoutMs: 10_000, label: `${label}: the match begins` });
+  first.close();
+  // (back after a while: the same seat, the match not over)
+  await sleep(4_000);
+  const back = await new RawWsClient(address).connect();
+  const again = await back.waitFor((m) => m.t === 'state', { timeoutMs: 10_000, label: `${label}: back at the table` });
+  const mine = again.msg.state.seats.find((s) => !s.bot);
+  assert.ok(mine && mine.connected, `${label}: the seat is not the person's again`);
+  assert.notEqual(again.msg.state.phase, 'ended', `${label}: the match ended within seconds`);
+  back.close();
+  // gone for good: it must end and be written
+  const began = Date.now();
+  let record = null;
+  while (!record && Date.now() - began < 240_000) {
+    await sleep(2_000);
+    record = (await call('/api/matches', undefined, token)).matches?.find((m) => m.roomId === solo.roomId || m.roomId?.startsWith(`${solo.roomId}#`));
+  }
+  assert.ok(record, `${label}: nobody connected and the match never ended (4 minutes)`);
+  const after = (await call('/api/me', undefined, token)).user;
+  assert.ok(after.coins > before.coins, `${label}: no pay written (${before.coins} -> ${after.coins})`);
+  return `${label}: ended ${Math.round((Date.now() - began) / 1000)} s after the person left for good, ${record.won ? 'won' : 'lost'}, coins ${before.coins} -> ${after.coins}`;
+}
+
+/**
+ * One person against three AI plays until they are out, then leaves the table (closes the tab) while the AI play on: the match
+ * must end by itself and pay them as one who lost, with the points and the place on the list that go with it, exactly as if they
+ * had stayed to watch. Played badly on purpose (every play a first card, every chance a call), a new match if they win anyway.
+ */
+async function outLeaver(base, label) {
+  const C = await import(new URL('../shared/constants.ts', import.meta.url).href);
+  const call = async (where, body, token) => {
+    const res = await fetch(base + where, { method: body ? 'POST' : 'GET', headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    const data = await res.json().catch(() => ({}));
+    assert.ok(res.ok, `${label} ${where}: ${res.status} ${JSON.stringify(data)}`);
+    return data;
+  };
+  const name = `outleft_${label.toLowerCase()}_${crypto.randomBytes(2).toString('hex')}`;
+  const { token } = await call('/api/register', { username: name, password: `pw_${name}_A1`, lang: 'zh' });
+  for (let attempt = 1; attempt <= 4; attempt += 1) {
+    const before = (await call('/api/me', undefined, token)).user;
+    const solo = await call('/api/solo', { gameMode: 'classic', aiDifficulty: 1 }, token);
+    const ws = await new RawWsClient(`${base.replace('http', 'ws')}/ws/room/${solo.roomId}?v=2&token=${encodeURIComponent(token)}${solo.ticket ? `&ticket=${encodeURIComponent(solo.ticket)}` : ''}`).connect();
+    let out = null;
+    let ended = false;
+    const began = Date.now();
+    let from = 0;
+    while (!out && !ended && Date.now() - began < 180_000) {
+      const got = await ws.waitFor((m) => m.t === 'state', { fromIndex: from, timeoutMs: 60_000, label: `${label}: the match goes on` });
+      from = got.index + 1;
+      const { state, mySeat } = got.msg;
+      const me = state.seats[mySeat];
+      if (state.phase === 'ended') ended = true;
+      else if (!me.alive) out = { at: Date.now(), round: state.round };
+      else if (state.phase === 'playing' && state.turnSeat === mySeat) ws.sendJson(state.lastPlay ? { t: 'call_liar' } : { t: 'play_cards', cardIndices: [0] });
+      else if (state.phase === 'choose_target' && state.chooserSeat === mySeat) ws.sendJson({ t: 'pick_target', targetSeat: state.seats.find((seat) => seat.alive && seat.seat !== mySeat).seat });
+      else if (state.phase === 'phone_check' && state.punishedSeat === mySeat) ws.sendJson({ t: 'check_phone', app: WORK_APPS.find((app) => !me.checkedApps.includes(app)) });
+    }
+    ws.close();
+    if (!out) continue;
+    // (gone, out: the AI finish it by themselves)
+    let record = null;
+    while (!record && Date.now() - out.at < 240_000) {
+      await sleep(1_000);
+      record = (await call('/api/matches', undefined, token)).matches?.find((m) => m.roomId === solo.roomId || m.roomId?.startsWith(`${solo.roomId}#`));
+    }
+    assert.ok(record, `${label}: out and gone, and the match never ended (4 minutes)`);
+    assert.equal(record.won, false, `${label}: written as won by one who was out`);
+    const after = (await call('/api/me', undefined, token)).user;
+    assert.equal(after.coins - before.coins, C.REWARD_COINS.aiPlay, `${label}: pay ${before.coins} -> ${after.coins}`);
+    assert.equal(after.gamesPlayed - before.gamesPlayed, 1, `${label}: games played ${before.gamesPlayed} -> ${after.gamesPlayed}`);
+    assert.equal(after.rankPoints - before.rankPoints, C.RANK_DELTA.soloLoss, `${label}: points ${before.rankPoints} -> ${after.rankPoints}`);
+    const list = await call('/api/leaderboard?scope=global', undefined, token);
+    assert.equal(list.myEntry?.userId, after.id, `${label}: not on the list`);
+    assert.equal(list.myEntry.rankPoints, after.rankPoints, `${label}: the list has ${list.myEntry.rankPoints} points, the account ${after.rankPoints}`);
+    return `${label}: out in round ${out.round}, left; the match ended ${Math.round((Date.now() - out.at) / 1000)} s later and paid ${after.coins - before.coins} coins, ${after.rankPoints - before.rankPoints} points, place ${list.myRank} (try ${attempt})`;
+  }
+  throw new Error(`${label}: the person was never out in four matches`);
+}
+
+/** A queue page that is gone without closing its socket (no pings, no pongs) must be dropped, not matched. */
+async function silentQueue(base, label) {
+  const name = `silent_${label.toLowerCase()}_${crypto.randomBytes(3).toString('hex')}`;
+  const res = await fetch(`${base}/api/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: name, password: `pw_${name}_A1`, lang: 'zh' }) });
+  const { token } = await res.json();
+  // (a mode nobody else queues for here)
+  const ws = await new RawWsClient(`${base.replace('http', 'ws')}/ws/match?v=2&token=${encodeURIComponent(token)}&gameMode=dice`).connect();
+  await ws.waitFor((m) => m.t === 'queued', { timeoutMs: 10_000, label: `${label}: queued` });
+  const began = Date.now();
+  while (!ws.closed && Date.now() - began < 45_000) await sleep(500);
+  const seconds = Math.round((Date.now() - began) / 1000);
+  assert.ok(ws.closed, `${label}: a silent page was still queued after 45 s`);
+  assert.ok(seconds >= 15, `${label}: dropped after ${seconds} s, before the 20 s of silence`);
+  return `${label}: a silent queue page dropped after ${seconds} s`;
+}
+
 // ---------------- Main E2E Suite ----------------
 async function runTests() {
   console.log('========================================================================');
@@ -343,9 +481,20 @@ async function runTests() {
   console.log('========================================================================');
 
   const { proc, ready } = startServer();
+  const go = startGoServer();
   try {
     await ready;
     recordPass('Local Worker/D1/DO Runtime Server Startup', `listening on ${BASE_URL}`);
+    // (runs beside the other suites: a match without anybody takes a minute or two)
+    const leavers = Promise.all([
+      loneLeaver(BASE_URL, 'Worker'),
+      go.ready.then((base) => loneLeaver(base, 'Go')),
+      outLeaver(BASE_URL, 'Worker'),
+      go.ready.then((base) => outLeaver(base, 'Go')),
+      silentQueue(BASE_URL, 'Worker'),
+      go.ready.then((base) => silentQueue(base, 'Go')),
+    ]);
+    leavers.catch(() => {});
 
     // -------------------------------------------------------------------------
     // 1. Auth & Profile
@@ -954,6 +1103,10 @@ async function runTests() {
     recordPass('Post-Match Shop Purchase & Equip', 'Winner spent 350 earned coins on outfit_m1_2 and equipped it');
 
     // Verify Leaderboard (global & region) and Match History (/api/matches)
+    // (other suites of this run go on beside this one: the lone leaver's and the silent queue's accounts, and alice's sixteen and
+    // bob's three AI rooms, which play on without them and pay them as they end. Any of those can stand anywhere in the lists, above
+    // this match's winner too. What is checked is what this match decided: the winner's place among its four, and that every list
+    // gives each account the place it has in it.)
     const lbGlobal = await apiCall('/api/leaderboard?scope=global', { token: winnerPlayer.token });
     assert.equal(lbGlobal.status, 200);
     assert.ok(lbGlobal.data.entries.length >= 4);
@@ -963,14 +1116,21 @@ async function runTests() {
         'Leaderboard must be sorted by rankPoints DESC',
       );
     }
-    assert.equal(lbGlobal.data.entries[0].userId, winnerUserId);
-    assert.equal(lbGlobal.data.myRank, 1);
+    const placeIn = (list, id) => list.findIndex((entry) => entry.userId === id);
+    const winnerAt = placeIn(lbGlobal.data.entries, winnerUserId);
+    assert.ok(winnerAt >= 0, 'the winner is on the global list');
+    for (const p of players) {
+      if (p.user.id !== winnerUserId) assert.ok(placeIn(lbGlobal.data.entries, p.user.id) > winnerAt, `the winner stands above ${p.user.username}`);
+    }
     assert.equal(lbGlobal.data.myEntry.userId, winnerUserId);
+    assert.equal(lbGlobal.data.myEntry.rankPoints, preProfiles.get(winnerUserId).rankPoints + 32);
+    assert.equal(lbGlobal.data.myRank, winnerAt + 1);
 
     const lbRegion = await apiCall('/api/leaderboard?scope=region&region=AS-SE', { token: tokenA });
     assert.equal(lbRegion.status, 200);
-    assert.ok(lbRegion.data.entries.length >= 4);
-    assert.ok(lbRegion.data.myRank >= 1 && lbRegion.data.myRank <= 6);
+    assert.ok(lbRegion.data.entries.length >= 6, 'the six AS-SE accounts of this run are on the region list');
+    assert.ok(lbRegion.data.entries.every((entry) => entry.region === 'AS-SE'));
+    assert.equal(lbRegion.data.myRank, placeIn(lbRegion.data.entries, userA.id) + 1);
 
     const loserPlayer = players.find((p) => p.user.id !== winnerUserId);
     const winnerMatches = await apiCall('/api/matches', { token: winnerPlayer.token });
@@ -1006,14 +1166,19 @@ async function runTests() {
     );
     recordPass('Static Asset Serving (.glb)', `Served m1_base.glb (${glbBytes.length} bytes) as model/gltf-binary`);
 
+    console.log('\n--- [7] A lone person who leaves (alive, or out): the match goes on, ends and is paid; a silent queue page is dropped (Worker and Go) ---');
+    for (const line of await leavers) recordPass(line.includes('queue') ? 'Silent queue page' : line.includes(' out in round ') ? 'Out, then left' : 'Lone leaver', line);
+
     console.log('\n========================================================================');
     console.log(`ALL ${results.length} E2E TEST SUITES PASSED (100%)`);
     console.log('========================================================================');
   } finally {
-    try {
-      proc.kill('SIGTERM');
-    } catch {
-      /* ignore */
+    for (const one of [proc, go.proc]) {
+      try {
+        one.kill('SIGTERM');
+      } catch {
+        /* ignore */
+      }
     }
   }
 }

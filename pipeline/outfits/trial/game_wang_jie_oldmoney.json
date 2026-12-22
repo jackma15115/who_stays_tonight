@@ -1,0 +1,95 @@
+{
+  "id": "game_wang_jie_oldmoney",
+  "macro": {
+    "gender": 0,
+    "age": 0.68,
+    "muscle": 0.3,
+    "weight": 0.6,
+    "proportions": 0.45,
+    "height": 0.42,
+    "cupsize": 0.5,
+    "firmness": 0.4,
+    "race": {
+      "asian": 0.72,
+      "caucasian": 0.28,
+      "african": 0
+    }
+  },
+  "targets": {
+    "head-round": 0.45,
+    "neck-double-incr": 0.2,
+    "sym:cheek-volume-incr": 0.3,
+    "sym:eye-bag-incr": 0.2,
+    "sym:eye-scale-incr": 0.55,
+    "mouth-laugh-lines-out": 0.35,
+    "mouth-angles-up": 0.5,
+    "nose-scale-horiz-incr": 0.15,
+    "nose-point-up": 0.15
+  },
+  "skin": "middleage_asian_female",
+  "eyes": "high-poly",
+  "eyelashes": "eyelashes01",
+  "teeth": "teeth_base",
+  "tongue": "tongue01",
+  "eyebrows": "eyebrow010",
+  "hair": "ponytail01",
+  "hair_knot": 0.045,
+  "tints": {
+    "hair": "#5e5552",
+    "eyewear": "#7a4a1e"
+  },
+  "garments": [
+    {
+      "slot": "top",
+      "asset": "toigo_shift_dress"
+    },
+    {
+      "slot": "legwear",
+      "asset": "jackeboone_nylons_mit_naht_black"
+    },
+    {
+      "slot": "shoes",
+      "asset": "toigo_stiletto_booties"
+    },
+    {
+      "slot": "eyewear",
+      "asset": "spamrakuen_sagerfrogs_glasses_02"
+    }
+  ],
+  "look": {
+    "skin": "#eac2a8",
+    "lips": "#b0524c",
+    "lip_strength": 0.6,
+    "blush": "#de7466",
+    "blush_strength": 0.3,
+    "liner": 0.7,
+    "lash_strength": 0.6,
+    "brow": "#3a2e2a",
+    "brow_strength": 0.85,
+    "iris": "#46291a",
+    "shadow_strength": 0.28,
+    "age_lines": 0.6,
+    "crease": 0.6,
+    "lip_gloss": 0.2
+  },
+  "rest_face": {
+    "mouthPucker": 0.12,
+    "browOuterUpRight": 0.15,
+    "eyeSquintLeft": 0.12,
+    "eyeSquintRight": 0.12
+  },
+  "dyes": {
+    "top": {
+      "color": "#0f5c5a",
+      "flat": true
+    },
+    "legwear": {
+      "color": "#3a2c2a",
+      "flat": true
+    },
+    "shoes": {
+      "color": "#2a1a12",
+      "flat": true
+    }
+  }
+}

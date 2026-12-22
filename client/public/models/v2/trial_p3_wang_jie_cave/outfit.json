@@ -1,0 +1,66 @@
+{
+ "recipe": [
+  "cave_matriarch"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_under_shorts": {
+   "class": "cloth"
+  },
+  "outfit_hide": {
+   "class": "leather",
+   "roughness": 0.8
+  }
+ },
+ "notes": [
+  "dress: hem already at 0.571 m (knee joint 0.424), not cut"
+ ],
+ "pieces": [
+  {
+   "name": "under_shorts",
+   "attach": "copy of the body's own surface",
+   "triangles": 1040,
+   "materials": [
+    "outfit_under_shorts"
+   ],
+   "worst_stretch": 1.23,
+   "failing_poses": {}
+  },
+  {
+   "name": "hair_bone",
+   "attach": "bone: head",
+   "triangles": 332,
+   "materials": [
+    "outfit_bone"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "hide_belt",
+   "attach": "surface under it",
+   "triangles": 1024,
+   "materials": [
+    "outfit_hide"
+   ],
+   "worst_stretch": 1.05,
+   "failing_poses": {}
+  },
+  {
+   "name": "tooth_necklace",
+   "attach": "surface under it, arms left out",
+   "triangles": 708,
+   "materials": [
+    "outfit_strap",
+    "outfit_tooth"
+   ],
+   "worst_stretch": 1.03,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "props_glb_bytes": 871624,
+ "triangles": 3104,
+ "materials": 5
+}

@@ -149,6 +149,21 @@ export class SoundEngine {
   }
 
   /**
+   * For what the new look plays itself (`foley.ts`, `voices.ts`): the running context and the two ways out of it, behind the
+   * same switch and volume. Null until the browser lets sound through.
+   */
+  public port(): { ctx: AudioContext; effects: AudioNode; master: AudioNode } | null {
+    const { ctx, sfxGain, masterGain } = this;
+    return ctx && ctx.state === 'running' && sfxGain && masterGain ? { ctx, effects: sfxGain, master: masterGain } : null;
+  }
+
+  /** Told every time sound comes through again (the first touch or key, and after a break). */
+  public whenRunning(run: () => void): void {
+    this.running.push(run);
+  }
+  private readonly running: (() => void)[] = [];
+
+  /**
    * Releases all audio resources cleanly.
    */
   public dispose(): void {
@@ -313,6 +328,121 @@ export class SoundEngine {
       thudGain.connect(dest);
       thud.start(slapTime);
       thud.stop(slapTime + 0.08);
+    }
+  }
+
+  // ---- the things of the item mode on the glass (dry: no tail, no tune)
+
+  /** A band of noise that swells and dies away. */
+  private rasp(at: number, from: number, to: number, q: number, gain: number, swell: number, seconds: number): void {
+    const out = this.prepareSfx();
+    if (!out) return;
+    const { ctx, dest } = out;
+    const noise = this.createNoiseSource(ctx, this.getWhiteNoiseBuffer(ctx));
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.setValueAtTime(jitter(from, 0.06), at);
+    band.frequency.exponentialRampToValueAtTime(to, at + seconds);
+    band.Q.setValueAtTime(q, at);
+    const level = ctx.createGain();
+    level.gain.setValueAtTime(MIN_EXP_GAIN, at);
+    level.gain.linearRampToValueAtTime(gain, at + swell);
+    level.gain.exponentialRampToValueAtTime(MIN_EXP_GAIN, at + seconds);
+    noise.connect(band);
+    band.connect(level);
+    level.connect(dest);
+    noise.loop = true;
+    noise.start(at, Math.random() * 0.5);
+    noise.stop(at + seconds + 0.02);
+  }
+
+  /** A struck body: one falling tone. */
+  private knock(at: number, from: number, to: number, gain: number, seconds: number, type: OscillatorType = 'sine'): void {
+    const out = this.prepareSfx();
+    if (!out) return;
+    const { ctx, dest } = out;
+    const tone = ctx.createOscillator();
+    tone.type = type;
+    tone.frequency.setValueAtTime(jitter(from, 0.05), at);
+    tone.frequency.exponentialRampToValueAtTime(to, at + seconds);
+    const level = ctx.createGain();
+    level.gain.setValueAtTime(MIN_EXP_GAIN, at);
+    level.gain.linearRampToValueAtTime(gain, at + 0.002);
+    level.gain.exponentialRampToValueAtTime(MIN_EXP_GAIN, at + seconds);
+    tone.connect(level);
+    level.connect(dest);
+    tone.start(at);
+    tone.stop(at + seconds + 0.01);
+  }
+
+  /** Iron on glass: a few tones that do not fit each other, the high ones gone first. */
+  private iron(at: number, gain: number, ring: number): void {
+    for (const [tone, share, last] of [[287, 1, 1], [761, 0.62, 0.62], [1423, 0.4, 0.4], [2290, 0.26, 0.24], [3370, 0.16, 0.14]]) {
+      this.knock(at, tone, tone * 0.994, gain * share, ring * last, 'sine');
+    }
+    this.rasp(at, 4200, 2600, 0.9, gain * 0.9, 0.001, 0.018);
+  }
+
+  /** What is heard of a thing that is used at the table (`near`: in the player's own hands). */
+  public playTableItem(what: 'fetch' | 'bite' | 'crack' | 'snap' | 'put' | 'clank' | 'slide' | 'rock' | 'stamp', near: boolean): void {
+    const out = this.prepareSfx();
+    if (!out) return;
+    const { now } = out;
+    // (set by measure against the cards on the table: the bite and the joints as loud as those, the seal and the iron louder)
+    const k = { fetch: 2.4, bite: 4.2, crack: 3.1, snap: 1.2, put: 2.6, clank: 1.8, slide: 2.4, rock: 1.5, stamp: 2.1 }[what] * (near ? 1 : 0.72);
+    switch (what) {
+      case 'fetch':
+        this.rasp(now, 620, 380, 0.7, 0.07 * k, 0.05, 0.17);
+        break;
+      case 'bite':
+        // the skin gives, then the flesh, in a few small breaks
+        this.knock(now, 210, 88, 0.2 * k, 0.05, 'triangle');
+        [0, 0.022, 0.041, 0.069, 0.088].forEach((at, i) => this.rasp(now + at, jitter(2300 - i * 260, 0.12), 900, 1.6, (0.3 - i * 0.035) * k, 0.001, 0.022));
+        this.rasp(now + 0.1, 760, 420, 1.1, 0.07 * k, 0.03, 0.14);
+        break;
+      case 'crack':
+        // joints, one after the other
+        [0, 0.017 + Math.random() * 0.01, 0.046 + Math.random() * 0.014].forEach((at, i) => {
+          this.rasp(now + at, 1500 - i * 220, 880, 5, (0.42 - i * 0.07) * k, 0.0008, 0.013);
+          this.knock(now + at, 460 - i * 60, 170, 0.15 * k, 0.018, 'triangle');
+        });
+        this.rasp(now + 0.02, 240, 330, 7, 0.08 * k, 0.05, 0.13);
+        break;
+      case 'snap':
+        this.rasp(now, 1100, 260, 1, 0.12 * k, 0.03, 0.1);
+        this.rasp(now + 0.085, 1250, 700, 4, 0.36 * k, 0.0008, 0.016);
+        this.knock(now + 0.085, 150, 62, 0.24 * k, 0.08);
+        break;
+      case 'put':
+        this.knock(now, 240, 120, 0.13 * k, 0.045);
+        this.rasp(now, 1500, 900, 1.2, 0.07 * k, 0.001, 0.02);
+        break;
+      case 'clank':
+        this.knock(now, 104, 44, 0.36 * k, 0.16);
+        this.iron(now, 0.15 * k, 0.42);
+        this.iron(now + 0.052, 0.06 * k, 0.2);
+        break;
+      case 'slide':
+        this.rasp(now, 880, 340, 0.8, 0.15 * k, 0.06, 0.95);
+        this.rasp(now, 190, 92, 1.2, 0.3 * k, 0.05, 1.05);
+        break;
+      case 'rock': {
+        // round its bottom, lower and faster until it lies
+        let at = now;
+        for (let i = 0; i < 8; i += 1) {
+          this.iron(at, (0.05 * k) / (1 + i * 0.35), 0.09);
+          this.knock(at, 96, 70, (0.1 * k) / (1 + i * 0.4), 0.05);
+          at += 0.17 * 0.84 ** i;
+        }
+        break;
+      }
+      case 'stamp':
+        this.knock(now, 128, 40, 0.5 * k, 0.19);
+        this.knock(now, 520, 210, 0.16 * k, 0.035, 'triangle');
+        this.rasp(now, 1700, 800, 0.8, 0.24 * k, 0.001, 0.035);
+        // (the ink lets go of the paper)
+        this.rasp(now + 0.27, 2900, 3600, 2.4, 0.045 * k, 0.02, 0.05);
+        break;
     }
   }
 
@@ -1196,6 +1326,7 @@ export class SoundEngine {
     if (this.ambientActive && this.ambientEnabled && !this.muted && !this.ambientNodes) {
       this.startAmbienceNodes(ctx);
     }
+    this.running.forEach((run) => run());
   }
 
   private prepareSfx(): { ctx: AudioContext; dest: AudioNode; now: number } | null {
@@ -1420,6 +1551,134 @@ export class SoundEngine {
     source.buffer = buffer;
     source.loop = loop;
     return source;
+  }
+
+  // ---- the later things of the item mode: dry and close, none of them longer than the act
+
+  /** `stretch`: the neck goes over the table. `switch`, `static`: a jammer. `shred`: a card through the rollers. `chair`: somebody has left it. `ear`: the boss, too far from the ear to be understood. `gone`: a red dot goes out. */
+  public playTableGadget(what: 'stretch' | 'switch' | 'static' | 'shred' | 'chair' | 'ear' | 'gone', near: boolean): void {
+    const out = this.prepareSfx();
+    if (!out) return;
+    const { ctx, dest, now } = out;
+    const k = near ? 1 : 0.72;
+    /** a tone that wavers, through a filter: motors, skin, a voice in a phone */
+    const drone = (type: OscillatorType, tones: [at: number, hertz: number][], band: number, q: number, gains: [at: number, gain: number][]): void => {
+      const source = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      source.type = type;
+      filter.type = 'bandpass';
+      filter.frequency.value = band;
+      filter.Q.value = q;
+      tones.forEach(([at, hertz], i) => (i ? source.frequency.linearRampToValueAtTime(hertz, now + at) : source.frequency.setValueAtTime(hertz, now + at)));
+      gain.gain.setValueAtTime(0, now);
+      gains.forEach(([at, level]) => gain.gain.linearRampToValueAtTime(level * k, now + at));
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(dest);
+      const end = Math.max(...gains.map(([at]) => at)) + 0.02;
+      source.start(now);
+      source.stop(now + end);
+      source.onended = () => gain.disconnect();
+    };
+    switch (what) {
+      case 'stretch':
+        // skin over something hard: a tight creak that climbs, with the joints ticking under it
+        drone('sawtooth', [[0, 58], [0.3, 96], [0.62, 132]], 640, 5, [[0.05, 0.11], [0.4, 0.15], [0.66, 0]]);
+        [0.03, 0.1, 0.19, 0.27, 0.38, 0.47, 0.55].forEach((at, i) => this.rasp(now + at, jitter(1250 + i * 60, 0.1), 700, 6, 0.42 * k, 0.0008, 0.012));
+        this.rasp(now, 420, 900, 1.4, 0.16 * k, 0.1, 0.6);
+        break;
+      case 'switch':
+        this.knock(now, 1650, 900, 0.2 * k, 0.012, 'triangle');
+        this.rasp(now, 3900, 2600, 2, 0.5 * k, 0.0006, 0.009);
+        this.rasp(now + 0.034, 2700, 1900, 2, 0.3 * k, 0.0006, 0.01);
+        break;
+      case 'static':
+        // what a loudspeaker makes of it when a phone loses its line: the pulses first, then snow that is cut off
+        [0, 0.06, 0.12, 0.24, 0.3].forEach((at) => drone('square', [[at, 217], [at + 0.04, 217]], 1400, 0.8, [[at, 0], [at + 0.004, 0.09], [at + 0.036, 0.09], [at + 0.042, 0]]));
+        this.rasp(now + 0.05, 3400, 2600, 0.5, 0.34 * k, 0.03, 0.44);
+        this.rasp(now + 0.47, 1200, 500, 1.2, 0.2 * k, 0.001, 0.025);
+        break;
+      case 'shred':
+        // a small motor, loaded as the card comes, and paper cut into strips
+        drone('sawtooth', [[0, 40], [0.07, 178], [0.16, 128], [0.74, 124], [0.86, 186], [1.02, 60]], 520, 1.1, [[0.03, 0.2], [0.8, 0.22], [0.94, 0.14], [1.04, 0]]);
+        drone('square', [[0, 122], [0.1, 530], [0.8, 372], [1.0, 180]], 1500, 2.2, [[0.05, 0.05], [0.8, 0.06], [1.0, 0]]);
+        for (let at = 0.1; at < 0.8; at += 0.026) this.rasp(now + at, jitter(3300, 0.2), 2200, 1.1, (0.3 + Math.random() * 0.2) * k, 0.0015, 0.024);
+        this.rasp(now + 0.86, 1900, 1200, 0.9, 0.1 * k, 0.03, 0.16);
+        break;
+      case 'chair':
+        // the gas spring lets go, the bearing runs out
+        this.rasp(now, 900, 520, 0.9, 0.2 * k, 0.02, 0.2);
+        [0.25, 0.52, 0.86, 1.3, 1.9].forEach((at, i) => drone('triangle', [[at, 520 - i * 30], [at + 0.07, 430 - i * 24]], 900, 6, [[at, 0], [at + 0.02, 0.2 - i * 0.03], [at + 0.08, 0]]));
+        break;
+      case 'ear':
+        // somebody who does not wait for answers: short falling phrases through a telephone
+        [[0, 0.16], [0.2, 0.09], [0.32, 0.22], [0.62, 0.1], [0.74, 0.12]].forEach(([at, long], i) =>
+          drone('sawtooth', [[at, 168 - (i % 2) * 24], [at + long, 118]], 1300, 3.2, [[at, 0], [at + 0.015, 0.17], [at + long * 0.7, 0.13], [at + long, 0]]));
+        break;
+      case 'gone':
+        this.knock(now, 980, 620, 0.16 * k, 0.03, 'sine');
+        this.rasp(now, 2600, 1500, 3, 0.16 * k, 0.0008, 0.014);
+        break;
+    }
+  }
+
+  /**
+   * The paperwork and the chair. `paper`: a sheet comes up. `slap`: it is on the glass. `strike`: a felt tip, once across. `print`: the
+   * stamp's spring and its foot. `pierce`: a slip goes down on the spike. `bell`: one dry stroke. `spin`: somebody goes round with
+   * their chair. `arrow`: one of the arrows has come round.
+   */
+  public playTablePaper(what: 'paper' | 'slap' | 'strike' | 'print' | 'pierce' | 'bell' | 'spin' | 'arrow', near: boolean): void {
+    const out = this.prepareSfx();
+    if (!out) return;
+    const { now } = out;
+    const k = near ? 1 : 0.72;
+    switch (what) {
+      case 'paper':
+        [0, 0.05, 0.13].forEach((at, i) => this.rasp(now + at, jitter(3600 - i * 700, 0.1), 2100, 0.8, (0.13 - i * 0.03) * k, 0.012, 0.05));
+        break;
+      case 'slap':
+        this.knock(now, 176, 74, 0.42 * k, 0.07);
+        this.rasp(now, 2700, 900, 0.7, 0.62 * k, 0.0008, 0.045);
+        this.rasp(now + 0.03, 3800, 2400, 0.8, 0.12 * k, 0.01, 0.07);
+        break;
+      case 'strike':
+        // (felt that is pressed too hard on dry paper)
+        this.rasp(now, 1500, 2300, 3.2, 0.34 * k, 0.03, 0.19);
+        this.rasp(now, 4600, 3300, 1.2, 0.2 * k, 0.02, 0.18);
+        this.knock(now, 320, 190, 0.1 * k, 0.03, 'triangle');
+        break;
+      case 'print':
+        this.knock(now, 142, 52, 0.55 * k, 0.12);
+        this.rasp(now, 1900, 700, 1.1, 0.44 * k, 0.0008, 0.024);
+        // (the spring takes it up again)
+        this.rasp(now + 0.13, 2900, 1700, 3, 0.16 * k, 0.001, 0.02);
+        this.knock(now + 0.13, 610, 380, 0.09 * k, 0.03, 'triangle');
+        break;
+      case 'pierce':
+        this.rasp(now, 3300, 1200, 1.6, 0.5 * k, 0.0008, 0.03);
+        this.rasp(now + 0.02, 1700, 900, 1, 0.16 * k, 0.01, 0.14);
+        this.knock(now + 0.1, 210, 110, 0.22 * k, 0.05);
+        this.knock(now + 0.004, 1480, 1440, 0.05 * k, 0.12);
+        break;
+      case 'bell':
+        // the flat of a hand on the button: it rings, and the room is too small for it
+        this.knock(now, 260, 120, 0.2 * k, 0.03, 'triangle');
+        this.rasp(now, 5200, 3600, 1, 0.24 * k, 0.0006, 0.012);
+        for (const [tone, share, last] of [[2093, 1, 1.05], [2112, 0.4, 0.8], [3278, 0.42, 0.55], [5046, 0.3, 0.32], [7120, 0.16, 0.16]]) this.knock(now, tone, tone * 0.9985, 0.15 * share * k, last, 'sine');
+        break;
+      case 'spin':
+        // off with the hand, five castors that do not move, a bearing that has never been oiled
+        this.rasp(now, 700, 360, 0.8, 0.26 * k, 0.03, 0.2);
+        this.rasp(now + 0.05, 300, 190, 1.2, 0.3 * k, 0.12, 1.15);
+        [0.12, 0.27, 0.45, 0.66, 0.92, 1.24].forEach((at, i) => this.knock(now + at, 640 - i * 26, 560 - i * 26, (0.1 - i * 0.011) * k, 0.055 + i * 0.012, 'triangle'));
+        this.knock(now + 1.42, 118, 60, 0.18 * k, 0.09);
+        break;
+      case 'arrow':
+        this.rasp(now, 2300, 1500, 1.8, 0.13 * k, 0.004, 0.05);
+        this.knock(now + 0.05, 1240, 860, 0.05 * k, 0.02, 'triangle');
+        break;
+    }
   }
 }
 

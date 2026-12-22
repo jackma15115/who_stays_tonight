@@ -16,13 +16,15 @@
  *     [--no-db]
  */
 
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import { findPython, runEsbuild, tmpPath } from './platform_support.mjs';
 
 if (!globalThis.crypto) {
   globalThis.crypto = crypto.webcrypto;
@@ -497,7 +499,7 @@ class D1DatabaseShim {
   constructor(sqliteFilePath, initSqlPath) {
     this._nextId = 1;
     this._pending = new Map();
-    this._proc = spawn('python3', ['-u', '-c', PYTHON_SQLITE_WORKER, sqliteFilePath, initSqlPath], {
+    this._proc = spawn(findPython(), ['-u', '-c', PYTHON_SQLITE_WORKER, sqliteFilePath, initSqlPath], {
       stdio: ['pipe', 'pipe', 'inherit'],
     });
 
@@ -839,42 +841,30 @@ function tryServeStaticSpa(req, res, url) {
 }
 
 // ---------------- Bundle Worker with esbuild (Multi-Process Safe) ----------------
-function findEsbuild() {
-  const candidates = [
-    path.join(PROJECT_ROOT, 'node_modules', '.bin', 'esbuild'),
-    '/app/node_modules/.bin/esbuild',
-    '/opt/react-compiler/node_modules/.bin/esbuild',
-  ];
-  for (const c of candidates) {
-    if (fs.existsSync(c) && fs.statSync(c).isFile()) return c;
-  }
-  return execFileSync('which', ['esbuild'], { encoding: 'utf8' }).trim();
-}
-
 function bundleWorker() {
-  const cfShimPath = `/tmp/cf_workers_shim_${process.pid}.mjs`;
-  const pidBundlePath = `/tmp/worker_bundle_${process.pid}.mjs`;
-  const canonicalBundlePath = '/tmp/worker_bundle.mjs';
-  const tmpCopyPath = `/tmp/worker_bundle_${process.pid}.tmp.mjs`;
+  const cfShimPath = tmpPath(`cf_workers_shim_${process.pid}.mjs`);
+  const pidBundlePath = tmpPath(`worker_bundle_${process.pid}.mjs`);
+  const canonicalBundlePath = tmpPath('worker_bundle.mjs');
+  const tmpCopyPath = tmpPath(`worker_bundle_${process.pid}.tmp.mjs`);
 
   fs.writeFileSync(
     cfShimPath,
     `export class DurableObject {\n  constructor(ctx, env) {\n    this.ctx = ctx;\n    this.env = env;\n  }\n}\n`,
     'utf8',
   );
-  const esbuildBin = findEsbuild();
-  execFileSync(
-    esbuildBin,
+  runEsbuild(
     [
       'worker/index.ts',
       '--bundle',
       '--format=esm',
       '--platform=neutral',
       '--main-fields=module,main',
-      `--alias:cloudflare:workers=${cfShimPath}`,
+      // esbuild takes the path with forward slashes on every OS
+      `--alias:cloudflare:workers=${cfShimPath.split(path.sep).join('/')}`,
       `--outfile=${pidBundlePath}`,
     ],
     { cwd: PROJECT_ROOT, stdio: 'pipe' },
+    PROJECT_ROOT,
   );
 
   try {
@@ -964,6 +954,10 @@ async function main() {
     REGION: region || undefined,
     ENVIRONMENT: 'dev',
     ALLOWED_ORIGINS: '*',
+    // Speed factor of the AI seats (1 = human-like pace, 0.2 = five times faster). Tests set it.
+    AI_PACE: process.env.AI_PACE || undefined,
+    // What the item mode hands out, one after the other ('-' is chance), so that each item can be seen in a match. Tests set it.
+    ITEM_DRAWS: process.env.ITEM_DRAWS || undefined,
     MATCHMAKER: null,
     GLOBAL_MATCH: null,
     ROOM: null,

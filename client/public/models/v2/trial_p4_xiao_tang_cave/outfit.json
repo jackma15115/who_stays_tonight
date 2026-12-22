@@ -1,0 +1,95 @@
+{
+ "recipe": [
+  "intern4"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_intern": {
+   "class": "cloth"
+  },
+  "outfit_fur_intern_nap": {
+   "class": "satin",
+   "roughness": 0.72,
+   "env": 0.2
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "intern_tunic",
+   "attach": "surface under it",
+   "triangles": 2412,
+   "materials": [
+    "outfit_intern"
+   ],
+   "worst_stretch": 1.16,
+   "failing_poses": {}
+  },
+  {
+   "name": "small_bone",
+   "attach": "bone: head",
+   "triangles": 348,
+   "materials": [
+    "outfit_intern"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "intern_under",
+   "attach": "copy of the body's own surface",
+   "triangles": 376,
+   "materials": [
+    "outfit_intern"
+   ],
+   "worst_stretch": 1.08,
+   "failing_poses": {}
+  },
+  {
+   "name": "intern_skirt",
+   "attach": "its own weights: trunk, then both thighs across the lap",
+   "triangles": 1232,
+   "materials": [
+    "outfit_intern"
+   ],
+   "worst_stretch": 1.18,
+   "failing_poses": {}
+  },
+  {
+   "name": "intern_hem",
+   "attach": "the hem's own weights",
+   "triangles": 1104,
+   "materials": [
+    "outfit_fur_intern_nap"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "company_fur",
+   "attach": "surface under it, evened out; the arms' share limited",
+   "triangles": 640,
+   "materials": [
+    "outfit_intern"
+   ],
+   "worst_stretch": 1.34,
+   "failing_poses": {}
+  },
+  {
+   "name": "company_fur_fur",
+   "attach": "surface under it, evened out; the arms' share limited",
+   "triangles": 9200,
+   "materials": [
+    "outfit_fur_intern_nap",
+    "outfit_intern"
+   ],
+   "worst_stretch": 1.57,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "props_glb_bytes": 4411992,
+ "triangles": 15312,
+ "materials": 2
+}

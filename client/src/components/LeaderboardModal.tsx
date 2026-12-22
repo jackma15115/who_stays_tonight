@@ -157,10 +157,10 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 3 }}>
               {scope === 'global'
                 ? lang === 'zh'
-                  ? '全球前 50 名准点下班之神'
+                  ? '全球最会下班的 50 个人'
                   : 'Global Top 50 Clock-Out Legends'
                 : lang === 'zh'
-                  ? `地区前 50 名 · ${selectedRegion}`
+                  ? `分区前 50 名 · ${selectedRegion}`
                   : `Regional Top 50 · ${selectedRegion}`}
             </div>
           </div>
@@ -200,7 +200,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             <select
               value={selectedRegion}
               onChange={(e) => setSelectedRegion(e.target.value)}
-              aria-label={lang === 'zh' ? '选择地区' : 'Select region'}
+              aria-label={lang === 'zh' ? '选择分区' : 'Select region'}
               style={{
                 background: 'rgba(0,0,0,0.45)',
                 color: 'var(--text)',
@@ -227,7 +227,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
 
           {loading ? (
             <div style={{ padding: '42px 0', textAlign: 'center', color: 'var(--muted)', fontSize: 14 }}>
-              {lang === 'zh' ? '正在拉取最新段位榜...' : 'Loading rankings...'}
+              {lang === 'zh' ? '正在拉取最新排行榜...' : 'Loading rankings...'}
             </div>
           ) : entries.length === 0 ? (
             <div style={{ padding: '42px 0', textAlign: 'center', color: 'var(--muted)', fontSize: 14 }}>
@@ -434,7 +434,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 <span>
                   {progress.next
                     ? lang === 'zh'
-                      ? `距离 ${progress.next.icon} ${progress.next.name.zh} 还差 ${progress.needed} RP`
+                      ? `距离 ${progress.next.icon} ${progress.next.name.zh} 还差 ${progress.needed} 积分`
                       : `${progress.needed} RP to ${progress.next.icon} ${progress.next.name.en}`
                     : lang === 'zh'
                       ? '已达最高职场段位！'

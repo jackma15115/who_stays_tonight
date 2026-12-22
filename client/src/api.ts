@@ -1,5 +1,5 @@
 import { CHARACTERS, OUTFITS } from '@shared/catalog.ts';
-import { PROTOCOL_VERSION, type AiDifficulty, type GameMode, type Lang } from '@shared/constants.ts';
+import { MATCH_HEARTBEAT_MS, PROTOCOL_VERSION, type AiDifficulty, type GameMode, type Lang } from '@shared/constants.ts';
 import type {
   AuthResponse,
   FriendItem,
@@ -168,7 +168,7 @@ export function wsUrl(path: string): string {
 }
 
 function normalizeGameMode(mode?: string): GameMode {
-  if (mode === 'devil' || mode === 'chaos' || mode === 'dice') return mode;
+  if (mode === 'devil' || mode === 'chaos' || mode === 'dice' || mode === 'items') return mode;
   return 'classic';
 }
 
@@ -479,6 +479,10 @@ export const api = {
     gameMode: GameMode = 'classic',
   ): WebSocket {
     const ws = new WebSocket(this.getMatchWsUrl(token, gameMode));
+    // (still here: a page that is gone stops saying so, and the queue drops it instead of matching it)
+    const beat = window.setInterval(() => {
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'ping' }));
+    }, MATCH_HEARTBEAT_MS);
     ws.onmessage = (e) => {
       try {
         onMsg(JSON.parse(e.data) as MatchServerMsgWithRouting);
@@ -486,7 +490,10 @@ export const api = {
         /* ignore */
       }
     };
-    ws.onclose = () => onClose?.();
+    ws.onclose = () => {
+      window.clearInterval(beat);
+      onClose?.();
+    };
     return ws;
   },
 

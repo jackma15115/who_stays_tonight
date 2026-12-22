@@ -1,0 +1,81 @@
+{
+ "recipe": [
+  "usual_tony"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "outfit_usual_tony": {
+   "class": "cloth"
+  },
+  "outfit_usual_tony_leather": {
+   "class": "leather",
+   "roughness": 0.36
+  },
+  "outfit_usual_tony_satin": {
+   "class": "satin",
+   "roughness": 0.74,
+   "env": 0.15
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "satin_lapels",
+   "attach": "copy of the jacket's own facing, with its weights",
+   "triangles": 992,
+   "materials": [
+    "outfit_usual_tony_satin"
+   ],
+   "worst_stretch": 1.37,
+   "failing_poses": {}
+  },
+  {
+   "name": "lapel_edge",
+   "attach": "the facing's own edge, with its weights",
+   "triangles": 1460,
+   "materials": [
+    "outfit_usual_tony"
+   ],
+   "worst_stretch": 1.22,
+   "failing_poses": {}
+  },
+  {
+   "name": "shirt_cuffs",
+   "attach": "bones: the forearm's own",
+   "triangles": 352,
+   "materials": [
+    "outfit_usual_tony"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "pen",
+   "attach": "surface under it (anchored)",
+   "triangles": 122,
+   "materials": [
+    "outfit_usual_tony_leather"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "sticker",
+   "attach": "surface under it (anchored)",
+   "triangles": 108,
+   "materials": [
+    "outfit_usual_tony"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "top_toigo_suit_with_dinner_jacket.glb"
+ ],
+ "props_glb_bytes": 429904,
+ "triangles": 3034,
+ "materials": 3
+}

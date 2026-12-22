@@ -1,0 +1,49 @@
+{
+  "base": "wang_jie",
+  "outfit": "wang_jie.cos",
+  "garments": [
+    {
+      "slot": "shoes",
+      "asset": "toigo_mj_cloth_shoes"
+    },
+    {
+      "slot": "eyewear",
+      "asset": "spamrakuen_sagerfrogs_glasses_02"
+    }
+  ],
+  "dyes": {
+    "shoes": {
+      "color": "#d8d4e0",
+      "flat": true
+    }
+  },
+  "tints": {
+    "eyewear": "#a03038"
+  },
+  "surfaces": {
+    "shoes": "leather"
+  },
+  "legs": "together",
+  "hair_style": "cos_wang_jie",
+  "hair_finish": "glossy",
+  "makeup": {
+    "layer": "doll",
+    "blush_strength": 0.1,
+    "blush_nose": 0,
+    "lips": "#a8606c",
+    "lip_gloss": 0.2,
+    "shadow": "#9a8cc0",
+    "shadow_strength": 0.18,
+    "wing": 0.2,
+    "lower_liner": 0.1,
+    "highlight": 0.5
+  },
+  "look": {
+    "iris": "#8d78c6",
+    "iris_inner": "#c3b4ec",
+    "brow": "#8b8494"
+  },
+  "props": [
+    "dragon4"
+  ]
+}

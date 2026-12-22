@@ -1,0 +1,360 @@
+{
+ "ram_stick": {
+  "file": "ram_stick.glb",
+  "preview": "ram_stick.png",
+  "attach": "rigid: laid on the table or held (hand_r)",
+  "triangles": 132,
+  "size_mm": [
+   133,
+   3,
+   31
+  ],
+  "materials": [
+   "outfit_pcb",
+   "outfit_gold",
+   "outfit_chip"
+  ],
+  "bytes": 12280
+ },
+ "chest_light": {
+  "file": "chest_light.glb",
+  "preview": "chest_light.png",
+  "attach": "rigid on spine_03, on the chest; the bar is the material outfit_light",
+  "triangles": 96,
+  "size_mm": [
+   200,
+   10,
+   66
+  ],
+  "materials": [
+   "outfit_chip",
+   "outfit_pcb",
+   "outfit_gold",
+   "outfit_heat_spreader",
+   "outfit_steel",
+   "outfit_light"
+  ],
+  "bytes": 11848
+ },
+ "bone_hairpin": {
+  "file": "bone_hairpin.glb",
+  "preview": "bone_hairpin.png",
+  "attach": "rigid on head, through the bun",
+  "triangles": 332,
+  "size_mm": [
+   156,
+   14,
+   24
+  ],
+  "materials": [
+   "outfit_bone"
+  ],
+  "bytes": 11808
+ },
+ "bone_bow_tie": {
+  "file": "bone_bow_tie.glb",
+  "preview": "bone_bow_tie.png",
+  "attach": "rigid on neck_01, at the collar",
+  "triangles": 360,
+  "size_mm": [
+   139,
+   21,
+   35
+  ],
+  "materials": [
+   "outfit_bone",
+   "outfit_cord"
+  ],
+  "bytes": 13956
+ },
+ "bone_big": {
+  "file": "bone_big.glb",
+  "preview": "bone_big.png",
+  "attach": "rigid: laid on the table or held (hand_r)",
+  "triangles": 332,
+  "size_mm": [
+   354,
+   47,
+   78
+  ],
+  "materials": [
+   "outfit_bone"
+  ],
+  "bytes": 11800
+ },
+ "tooth": {
+  "file": "tooth.glb",
+  "preview": "tooth.png",
+  "attach": "one fang of the tooth necklace (the necklace itself is fitted)",
+  "triangles": 44,
+  "size_mm": [
+   11,
+   12,
+   32
+  ],
+  "materials": [
+   "outfit_tooth"
+  ],
+  "bytes": 2736
+ },
+ "ring_signet": {
+  "file": "ring_signet.glb",
+  "preview": "ring_signet.png",
+  "attach": "rigid on ring_01_l (finger along X)",
+  "triangles": 192,
+  "size_mm": [
+   10,
+   23,
+   24
+  ],
+  "materials": [
+   "outfit_gold",
+   "outfit_gem"
+  ],
+  "bytes": 8188
+ },
+ "watch": {
+  "file": "watch.glb",
+  "preview": "watch.png",
+  "attach": "rigid on lowerarm_l at the wrist (arm along X)",
+  "triangles": 392,
+  "size_mm": [
+   38,
+   66,
+   61
+  ],
+  "materials": [
+   "outfit_gold",
+   "outfit_watch_dial",
+   "outfit_ink"
+  ],
+  "bytes": 24872
+ },
+ "brooch": {
+  "file": "brooch.glb",
+  "preview": "brooch.png",
+  "attach": "rigid on spine_03, on the chest",
+  "triangles": 564,
+  "size_mm": [
+   73,
+   21,
+   94
+  ],
+  "materials": [
+   "outfit_gold",
+   "outfit_gem",
+   "outfit_pearl"
+  ],
+  "bytes": 23004
+ },
+ "work_badge": {
+  "file": "work_badge.glb",
+  "preview": "work_badge.png",
+  "attach": "hangs from the lanyard (fitted); alone: rigid on spine_03",
+  "triangles": 96,
+  "size_mm": [
+   60,
+   3,
+   104
+  ],
+  "materials": [
+   "outfit_steel",
+   "outfit_badge_card",
+   "outfit_badge_band",
+   "outfit_badge_photo",
+   "outfit_ink"
+  ],
+  "bytes": 10984
+ },
+ "dragon_horns": {
+  "file": "dragon_horns.glb",
+  "preview": "dragon_horns.png",
+  "attach": "rigid on head, above the temples",
+  "triangles": 384,
+  "size_mm": [
+   291,
+   92,
+   127
+  ],
+  "materials": [
+   "outfit_horn"
+  ],
+  "bytes": 27740
+ },
+ "dragon_wings": {
+  "file": "dragon_wings.glb",
+  "preview": "dragon_wings.png",
+  "attach": "rigid on spine_03, behind the shoulders (only if they clear the chair)",
+  "triangles": 220,
+  "size_mm": [
+   681,
+   14,
+   327
+  ],
+  "materials": [
+   "outfit_wing"
+  ],
+  "bytes": 11216
+ },
+ "rosette": {
+  "file": "rosette.glb",
+  "preview": "rosette.png",
+  "attach": "anchored on the dress (follows the bone under it)",
+  "triangles": 192,
+  "size_mm": [
+   64,
+   16,
+   64
+  ],
+  "materials": [
+   "outfit_rosette",
+   "outfit_solid_cfc3ea"
+  ],
+  "bytes": 12684
+ },
+ "cat_ears": {
+  "file": "cat_ears.glb",
+  "preview": "cat_ears.png",
+  "attach": "rigid on head",
+  "triangles": 64,
+  "size_mm": [
+   179,
+   14,
+   86
+  ],
+  "materials": [
+   "outfit_solid_4a6fe0",
+   "outfit_solid_f3a6c8"
+  ],
+  "bytes": 6052
+ },
+ "sparkle_clip": {
+  "file": "sparkle_clip.glb",
+  "preview": "sparkle_clip.png",
+  "attach": "rigid on head, on the hair",
+  "triangles": 56,
+  "size_mm": [
+   72,
+   3,
+   60
+  ],
+  "materials": [
+   "outfit_sparkle"
+  ],
+  "bytes": 4728
+ },
+ "cat_tail": {
+  "file": "cat_tail.glb",
+  "preview": "cat_tail.png",
+  "attach": "rigid on pelvis (only if it seats cleanly)",
+  "triangles": 120,
+  "size_mm": [
+   129,
+   150,
+   545
+  ],
+  "materials": [
+   "outfit_solid_4a6fe0",
+   "outfit_solid_9a78e8"
+  ],
+  "bytes": 6128
+ },
+ "ear_fins": {
+  "file": "ear_fins.glb",
+  "preview": "ear_fins.png",
+  "attach": "rigid on head, above the ears",
+  "triangles": 96,
+  "size_mm": [
+   400,
+   10,
+   70
+  ],
+  "materials": [
+   "outfit_solid_22366b",
+   "outfit_solid_f5f5f2"
+  ],
+  "bytes": 7696
+ },
+ "whale_tail": {
+  "file": "whale_tail.glb",
+  "preview": "whale_tail.png",
+  "attach": "rigid on pelvis (only if it clears the chair)",
+  "triangles": 128,
+  "size_mm": [
+   300,
+   559,
+   246
+  ],
+  "materials": [
+   "outfit_solid_22366b",
+   "outfit_solid_dfe8f2"
+  ],
+  "bytes": 7048
+ },
+ "flower_ornament": {
+  "file": "flower_ornament.glb",
+  "preview": "flower_ornament.png",
+  "attach": "rigid on head, at the side",
+  "triangles": 712,
+  "size_mm": [
+   88,
+   36,
+   193
+  ],
+  "materials": [
+   "outfit_solid_e8762c",
+   "outfit_solid_f39a3d",
+   "outfit_solid_f7b765",
+   "outfit_solid_8a3d12",
+   "outfit_solid_17171a"
+  ],
+  "bytes": 49512
+ },
+ "thick_book": {
+  "file": "thick_book.glb",
+  "preview": "thick_book.png",
+  "attach": "rigid: laid on the table or held (hand_l)",
+  "triangles": 84,
+  "size_mm": [
+   153,
+   33,
+   210
+  ],
+  "materials": [
+   "outfit_book_cover",
+   "outfit_book_pages",
+   "outfit_gold"
+  ],
+  "bytes": 8724
+ },
+ "ribbon_bow": {
+  "file": "ribbon_bow.glb",
+  "preview": "ribbon_bow.png",
+  "attach": "anchored at the collar",
+  "triangles": 76,
+  "size_mm": [
+   85,
+   11,
+   83
+  ],
+  "materials": [
+   "outfit_solid_17171a"
+  ],
+  "bytes": 6316
+ },
+ "tassel": {
+  "file": "tassel.glb",
+  "preview": "tassel.png",
+  "attach": "hangs from the waist cord (fitted)",
+  "triangles": 60,
+  "size_mm": [
+   21,
+   21,
+   102
+  ],
+  "materials": [
+   "outfit_solid_e8762c"
+  ],
+  "bytes": 3588
+ }
+}

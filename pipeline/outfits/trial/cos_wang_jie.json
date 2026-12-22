@@ -1,0 +1,99 @@
+{
+  "id": "cos_wang_jie",
+  "macro": {
+    "gender": 0,
+    "age": 0.68,
+    "muscle": 0.3,
+    "weight": 0.6,
+    "proportions": 0.45,
+    "height": 0.42,
+    "cupsize": 0.5,
+    "firmness": 0.4,
+    "race": {
+      "asian": 0.72,
+      "caucasian": 0.28,
+      "african": 0
+    }
+  },
+  "targets": {
+    "head-round": 0.45,
+    "neck-double-incr": 0.2,
+    "sym:cheek-volume-incr": 0.3,
+    "sym:eye-bag-incr": 0.2,
+    "sym:eye-scale-incr": 0.55,
+    "mouth-laugh-lines-out": 0.35,
+    "mouth-angles-up": 0.5,
+    "nose-scale-horiz-incr": 0.15,
+    "nose-point-up": 0.15
+  },
+  "skin": "middleage_asian_female",
+  "eyes": "high-poly",
+  "eyelashes": "eyelashes01",
+  "teeth": "teeth_base",
+  "tongue": "tongue01",
+  "eyebrows": "eyebrow010",
+  "hair": "ponytail01",
+  "hair_knot": true,
+  "tints": {
+    "hair": "#e8e4dc"
+  },
+  "garments": [
+    {
+      "slot": "dress",
+      "asset": "toigo_halter_dress_with_fluted_skirt"
+    },
+    {
+      "slot": "outer",
+      "asset": "toigo_bolero_jacket"
+    },
+    {
+      "slot": "horns",
+      "asset": "culturalibre_minotaur_horns"
+    },
+    {
+      "slot": "shoes",
+      "asset": "toigo_ballet_flats"
+    },
+    {
+      "slot": "eyewear",
+      "asset": "spamrakuen_sagerfrogs_glasses_02"
+    }
+  ],
+  "look": {
+    "skin": "#eac2a8",
+    "lips": "#b0524c",
+    "lip_strength": 0.6,
+    "blush": "#de7466",
+    "blush_strength": 0.3,
+    "liner": 0.7,
+    "lash_strength": 0.6,
+    "brow": "#3a2e2a",
+    "brow_strength": 0.85,
+    "iris": "#46291a",
+    "shadow_strength": 0.28,
+    "age_lines": 0.6,
+    "crease": 0.6,
+    "lip_gloss": 0.2
+  },
+  "rest_face": {
+    "mouthPucker": 0.12,
+    "browOuterUpRight": 0.15,
+    "eyeSquintLeft": 0.12,
+    "eyeSquintRight": 0.12
+  },
+  "dyes": {
+    "dress": "#efe6cf",
+    "outer": "#c9a44a",
+    "horns": "#e9dcc0"
+  },
+  "fit": {
+    "horns": {
+      "scale": 0.6,
+      "move": [
+        0,
+        0,
+        -0.05
+      ]
+    }
+  }
+}

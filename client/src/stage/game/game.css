@@ -1,0 +1,929 @@
+/*
+ * What the match draws over the picture, on the kit's tokens (../hud/tokens.css). The React part of it (the
+ * corner panel, talk, the waiting room, the paper at the end) is in ui/match-hud.css.
+ * `html.v2-stage` is set while the stage is mounted; `html.v2-live` while a match is on.
+ */
+.v2-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  pointer-events: none;
+}
+
+/* ---- top left: round, the card or bid that counts, what lies on the table ---- */
+.v2-status {
+  position: absolute;
+  top: calc(var(--xb-s3) + var(--xb-safe-t));
+  left: calc(var(--xb-s3) + var(--xb-safe-l));
+  display: flex;
+  align-items: center;
+  height: calc(26 * var(--xb-u));
+  padding: 0 calc(10 * var(--xb-u));
+  border-radius: var(--xb-r-chip);
+  font-size: var(--xb-fs-small);
+  white-space: nowrap;
+}
+.v2-status[hidden] {
+  display: none;
+}
+/* (the player's own loss: the view is down at the hands, the faces are up here; the corner's buttons go too) */
+.v2-status,
+.v2-corner {
+  transition: opacity var(--xb-t-idle) var(--xb-ease);
+}
+.v2-hud[data-slump] .v2-status,
+body:has(.v2-hud[data-slump]) .v2-corner {
+  opacity: 0;
+  pointer-events: none;
+}
+.v2-status > * + * {
+  margin-left: var(--xb-s2);
+  padding-left: var(--xb-s2);
+  border-left: 1px solid var(--xb-line);
+}
+.v2-status__round,
+.v2-status__pile {
+  color: var(--xb-text-dim);
+}
+.v2-status__quick {
+  font-weight: var(--xb-fw-strong);
+}
+.v2-status__what {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xb-inset);
+  font-weight: var(--xb-fw-strong);
+}
+.v2-status__what svg {
+  width: calc(15 * var(--xb-u));
+  height: calc(15 * var(--xb-u));
+  border-radius: calc(2 * var(--xb-u));
+  background: var(--xb-text);
+  color: var(--xb-ink);
+  fill: currentColor;
+}
+.v2-status__what em {
+  color: var(--xb-text-dim);
+  font-style: normal;
+  font-weight: var(--xb-fw);
+}
+
+/* ---- the stage's one line over the action bar, with the player's own time ---- */
+.v2-hud .v2-note {
+  position: relative !important;
+  inset: auto !important;
+  margin: 0 auto !important;
+  padding: 0 calc(10 * var(--xb-u));
+  overflow: hidden;
+}
+/* something is played with under it: it lets that be seen, and is there again for whoever points at it */
+.v2-hud .xb-chip[data-thin]:not(:hover, :focus-visible),
+.v2-hud .v2-item[data-thin]:not(:hover, :focus-visible),
+.v2-corner .v2-tool[data-thin]:not(:hover, :focus-visible),
+.v2-talk__row .v2-tool[data-thin]:not(:hover, :focus-visible, [aria-expanded='true']) {
+  opacity: 0.12;
+  transition: opacity 0.18s linear;
+}
+.v2-hud .v2-note[data-thin] {
+  opacity: 0.2;
+  transition: opacity 0.18s linear;
+}
+.v2-hud .v2-note[hidden] {
+  display: none;
+}
+/* (something lies on the table under it: beside the bar, see Match.noteFrame) */
+.v2-hud .xb-ui[data-input='keys'] .v2-note[data-side] {
+  position: absolute !important;
+  bottom: calc(var(--xb-s4) + var(--xb-safe-b) + 2 * var(--xb-u)) !important;
+  left: var(--v2-side) !important;
+}
+[data-out] .xb-bar {
+  display: none;
+}
+.v2-hud .v2-note[data-high] {
+  translate: 0 -62vh;
+}
+.v2-note__time {
+  min-width: calc(17 * var(--xb-u));
+  margin-left: calc(2 * var(--xb-u));
+  padding-left: var(--xb-s2);
+  border-left: 1px solid var(--xb-line);
+  color: var(--xb-text);
+  font-weight: var(--xb-fw-strong);
+  text-align: right;
+}
+.v2-note__time:first-child {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.v2-note__left {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: calc(2 * var(--xb-u));
+  background: var(--xb-accent);
+  transform-origin: 0 50%;
+}
+.v2-note[data-late] .v2-note__time {
+  color: var(--xb-alert);
+}
+.v2-note[data-late] .v2-note__left {
+  background: var(--xb-alert);
+}
+.v2-note [hidden] {
+  display: none;
+}
+@media (orientation: landscape) {
+  /* a touch screen held sideways: the row between the thumbs' tiles has the line (or the look hint) at its right end,
+     beside the player's own cards */
+  .v2-hud .xb-ui[data-input='touch'] {
+    --v2-tiles: calc(var(--xb-s4) + var(--xb-safe-r) + 3 * (64 * var(--xb-u) + var(--xb-s2)));
+  }
+  /* (a row of one or two tiles, as for whoever is out: a longer English label widens its tile instead of running into the next) */
+  .v2-hud .xb-ui[data-input='touch'] .xb-bar:not(:has(.xb-chip:nth-child(3))) .xb-chip {
+    flex: 0 0 auto;
+    min-width: calc(64 * var(--xb-u));
+    max-width: calc(112 * var(--xb-u));
+    padding: 0 calc(6 * var(--xb-u));
+  }
+  .v2-hud .xb-ui[data-input='touch'] .xb-hint {
+    position: absolute !important;
+    top: auto !important;
+    right: var(--v2-tiles) !important;
+    bottom: calc(var(--xb-s4) + var(--xb-safe-b)) !important;
+    left: auto !important;
+    max-width: calc(178 * var(--xb-u));
+    height: auto;
+    min-height: var(--xb-hint-h);
+    margin: 0 !important;
+    padding-top: calc(5 * var(--xb-u));
+    padding-bottom: calc(6 * var(--xb-u));
+    line-height: 1.3;
+    white-space: normal;
+  }
+  /* (something lies there: over the right thumb's tiles, see Match.noteFrame) */
+  .v2-hud .xb-ui[data-input='touch'] .v2-note[data-side] {
+    right: calc(var(--xb-s4) + var(--xb-safe-r)) !important;
+    bottom: calc(var(--xb-s4) + var(--xb-safe-b) + var(--xb-touch) + var(--xb-s2)) !important;
+  }
+  .v2-hud .xb-ui[data-input='touch']:has(.v2-note:not([hidden])) .xb-hint:not(.v2-note) {
+    display: none;
+  }
+  /* (people to choose from: in the order they sit) */
+  .v2-hud .xb-ui[data-input='touch']:has(.v2-mark:not([hidden])) .xb-chip {
+    order: 0;
+  }
+  /* in the dice game that row is for the bid (put together there, and on its plate behind): the line goes up over the tiles */
+  .v2-hud .xb-ui[data-input='touch'] .v2-bid {
+    display: flex;
+    position: absolute;
+    right: var(--v2-tiles);
+    bottom: calc(var(--xb-s4) + var(--xb-safe-b));
+    left: calc(var(--xb-s4) + var(--xb-safe-l) + 64 * var(--xb-u) + var(--xb-s2));
+    box-sizing: border-box;
+    justify-content: center;
+    gap: var(--xb-s1);
+    padding: 0;
+  }
+  .v2-hud .xb-ui[data-input='touch'] .v2-bid[hidden],
+  .v2-hud .xb-ui[data-input='touch'] .v2-bid__foot {
+    display: none;
+  }
+  .v2-hud .xb-ui[data-input='touch']:has(.v2-status[data-dice]) .xb-hint {
+    right: calc(var(--xb-s4) + var(--xb-safe-r)) !important;
+    bottom: calc(var(--xb-s4) + var(--xb-safe-b) + var(--xb-touch) + var(--xb-s2)) !important;
+    max-width: none;
+  }
+}
+@media (max-height: 480px) {
+  /* (small enough to leave the banner over the room its first word) */
+  .v2-status {
+    top: calc(5px + var(--xb-safe-t));
+    height: calc(20 * var(--xb-u));
+    padding: 0 var(--xb-inset);
+    font-size: calc(10.5 * var(--xb-u));
+    letter-spacing: 0.02em;
+  }
+  .v2-status > * + * {
+    margin-left: var(--xb-inset);
+    padding-left: var(--xb-inset);
+  }
+  .v2-status[data-dice] .v2-status__pile {
+    display: none;
+  }
+  /* (what a neighbour says takes two rows at most: three are so high that they touch the line of the round, or come down over the face) */
+  .v2-who .v2-who__line {
+    max-width: min(calc(212 * var(--xb-u)), var(--v2-room, 100vw));
+    text-wrap: balance;
+    padding-top: calc(3.5 * var(--xb-u));
+    padding-bottom: calc(3.5 * var(--xb-u));
+  }
+  /* (words over a head say who speaks: the plate makes room for them and is back when they are gone; not while somebody is chosen) */
+  .v2-who:not(.v2-who--me):has(.v2-who__line:not(.v2-who__line--icon)) .v2-who__plate:not([data-mark]) {
+    display: none;
+  }
+  .v2-who:not(.v2-who--me):not(:has([data-mark])) .v2-who__said:has(.v2-who__line:not(.v2-who__line--icon)) {
+    padding-bottom: 0;
+  }
+  /* (the one across has the room over the head: wide and low rather than down over the face) */
+  .v2-who.v2-who--across .v2-who__line:not(.v2-who__line--icon) {
+    max-width: min(calc(230 * var(--xb-u)), var(--v2-room, 100vw));
+  }
+  .v2-who.v2-who--across .v2-who__line:not(.v2-who__line--icon) {
+    -webkit-line-clamp: 2;
+  }
+  /* (beside the head, where it is narrow, a third row rather than half a sentence) */
+  .v2-who.v2-who--across[data-aside] .v2-who__line:not(.v2-who__line--icon) {
+    -webkit-line-clamp: 3;
+  }
+  /* (no room for that between the upper edge and the eyes: the last line alone, in one row or under the chin, see Plates.update) */
+  .v2-who.v2-who--across[data-tight='row'] .v2-who__line:not(.v2-who__line--icon) {
+    -webkit-line-clamp: 1;
+  }
+  .v2-who[data-tight] .v2-who__line:not(:last-child),
+  .v2-who[data-tight] .v2-who__said:not(:empty) + .v2-who__plate {
+    display: none;
+  }
+}
+
+/* (dice, with a mouse: over the bar's middle stands the plate with the bid. The line, like the look hint, has its place beside
+   the talk button) */
+.v2-hud .xb-ui[data-input='keys']:has(.v2-status[data-dice]) .xb-hint:not(.v2-note),
+.v2-hud .xb-ui[data-input='keys']:has(.v2-status[data-dice]) .v2-note {
+  position: absolute !important;
+  bottom: calc(var(--xb-s4) + var(--xb-safe-b) + 2 * var(--xb-u));
+  left: calc(var(--xb-s3) + var(--xb-safe-l) + 66 * var(--xb-u));
+}
+.v2-hud .xb-ui[data-input='keys']:has(.v2-status[data-dice]) .v2-note {
+  top: auto !important;
+  right: auto !important;
+  bottom: calc(var(--xb-s4) + var(--xb-safe-b) + 2 * var(--xb-u)) !important;
+  left: calc(var(--xb-s3) + var(--xb-safe-l) + 66 * var(--xb-u)) !important;
+  margin: 0 !important;
+}
+.v2-hud .xb-ui[data-input='keys']:has(.v2-status[data-dice]):has(.v2-note:not([hidden])) .xb-hint:not(.v2-note) {
+  display: none;
+}
+
+/* the player drinks: the can comes up from the lower edge, the bar makes room for it */
+.v2-hud .xb-dock {
+  transition: transform var(--xb-t-idle) var(--xb-ease), opacity var(--xb-t-idle) linear;
+}
+.v2-hud .xb-dock[data-low] {
+  opacity: 0;
+  transform: translateY(60%);
+}
+
+/* ---- people: a plate over the head, and what they say above it ---- */
+.v2-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* (placed by its lower edge's middle: see Plates.update) */
+.v2-who:not(.v2-who--me) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  will-change: transform;
+}
+.v2-who__plate {
+  display: flex;
+  align-items: center;
+  gap: var(--xb-s2);
+  height: calc(24 * var(--xb-u));
+  padding: 0 calc(8 * var(--xb-u));
+  border-radius: var(--xb-r-chip);
+  font-size: var(--xb-fs-small);
+  white-space: nowrap;
+}
+.v2-who[hidden],
+.v2-who__plate[hidden] {
+  display: none;
+}
+.v2-who__plate[data-mark] {
+  border-color: var(--xb-accent-line);
+}
+.v2-who__name {
+  font-weight: var(--xb-fw-strong);
+}
+.v2-who__fact {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(3 * var(--xb-u));
+  color: var(--xb-text-dim);
+}
+.v2-who__fact b {
+  color: var(--xb-text);
+  font-weight: var(--xb-fw);
+}
+.v2-who__fact .xb-icon {
+  width: calc(14 * var(--xb-u));
+  height: calc(14 * var(--xb-u));
+}
+.v2-who__out {
+  color: var(--xb-text-dim);
+}
+.v2-who__left {
+  min-width: calc(17 * var(--xb-u));
+  padding-left: var(--xb-s2);
+  border-left: 1px solid var(--xb-line);
+  color: var(--xb-alert);
+  font-weight: var(--xb-fw-strong);
+  text-align: right;
+}
+.v2-who__said {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--xb-s1);
+}
+.v2-who__said:not(:empty):not(:has(+ [hidden])) {
+  padding-bottom: var(--xb-s1);
+}
+.v2-who__line {
+  box-sizing: border-box;
+  max-width: calc(200 * var(--xb-u));
+  padding: calc(6 * var(--xb-u)) calc(9 * var(--xb-u));
+  border-radius: var(--xb-r-chip);
+  font-size: var(--xb-fs-small);
+  line-height: 1.35;
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+  animation: xb-in var(--xb-t-move) var(--xb-ease) both;
+}
+/* (as much as fits by a head; the whole of it is in the talk panel) */
+.v2-who__line:not(.v2-who__line--icon) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.v2-who--across .v2-who__line:not(.v2-who__line--icon) {
+  max-width: calc(290 * var(--xb-u));
+  -webkit-line-clamp: 3;
+}
+.v2-who__line--icon {
+  padding: calc(5 * var(--xb-u));
+}
+.v2-who__line--icon .xb-icon {
+  width: calc(24 * var(--xb-u));
+  height: calc(24 * var(--xb-u));
+}
+
+/* (the player's own, asked for with the others: beside the talk button, over it on a touch screen) */
+.v2-who--me {
+  position: absolute;
+  bottom: calc(var(--xb-s4) + var(--xb-safe-b) + 4 * var(--xb-u));
+  left: calc(var(--xb-s3) + var(--xb-safe-l) + 66 * var(--xb-u));
+}
+.xb-ui[data-input='touch'] .v2-who--me {
+  bottom: calc(var(--xb-s4) + var(--xb-safe-b) + var(--xb-touch) + 2 * var(--xb-s2) + 44px);
+  left: calc(var(--xb-s3) + var(--xb-safe-l));
+}
+
+/* (item mode: over the buttons lie the items) */
+.xb-ui[data-input='touch']:has(.v2-items:not([hidden])) .v2-who--me {
+  bottom: calc(var(--xb-s4) + var(--xb-safe-b) + var(--xb-touch) + var(--xb-s2) + 8px);
+  left: calc(var(--xb-s3) + var(--xb-safe-l) + 88px + 2 * var(--xb-s2));
+}
+
+/* (a finger goes to the phone itself: the row of its apps by number is for the keyboard, and would lie over its screen) */
+.xb-ui[data-input='touch'] .v2-apps {
+  display: none;
+}
+
+/* ---- the person the player is about to choose: corners round head and shoulders ---- */
+.v2-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.v2-mark[hidden] {
+  display: none;
+}
+.v2-mark__frame {
+  --c: var(--xb-accent);
+  --l: calc(20 * var(--xb-u));
+  --t: calc(3 * var(--xb-u));
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--c), var(--c)) 0 0 / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) 0 0 / var(--t) var(--l),
+    linear-gradient(var(--c), var(--c)) 100% 0 / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) 100% 0 / var(--t) var(--l),
+    linear-gradient(var(--c), var(--c)) 0 100% / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) 0 100% / var(--t) var(--l),
+    linear-gradient(var(--c), var(--c)) 100% 100% / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) 100% 100% / var(--t) var(--l);
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 calc(3 * var(--xb-u)) rgba(0, 0, 0, 0.6));
+}
+
+/* ---- the bid the player puts together, over the action bar ---- */
+/* (no wider than the table between the neighbours' cups) */
+.v2-bid {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: calc(3 * var(--xb-u)) var(--xb-s3);
+  padding: calc(5 * var(--xb-u)) var(--xb-inset) calc(4 * var(--xb-u));
+  border-radius: var(--xb-r-chip);
+  pointer-events: auto;
+}
+.v2-bid[hidden] {
+  display: none;
+}
+.v2-bid__number {
+  display: flex;
+  align-items: center;
+  gap: var(--xb-s1);
+}
+.v2-bid__count {
+  min-width: calc(24 * var(--xb-u));
+  font-size: var(--xb-fs-head);
+  font-weight: var(--xb-fw-strong);
+  letter-spacing: 0;
+  text-align: right;
+}
+.v2-bid__unit {
+  margin-right: var(--xb-s1);
+  color: var(--xb-text-dim);
+}
+.v2-bid button {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(28 * var(--xb-u));
+  height: calc(28 * var(--xb-u));
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--xb-line-faint);
+  border-radius: var(--xb-r-chip);
+  background: rgba(214, 226, 244, 0.05);
+  color: var(--xb-text);
+  font: inherit;
+  font-size: var(--xb-fs-title);
+  letter-spacing: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.v2-bid button:disabled {
+  opacity: 0.3;
+}
+.v2-bid__faces {
+  display: flex;
+  gap: var(--xb-s1);
+}
+.v2-bid__face svg {
+  width: 82%;
+  height: 82%;
+  fill: currentColor;
+}
+.v2-bid .v2-bid__face[aria-pressed='true'] {
+  border-color: var(--xb-accent);
+  background: var(--xb-text);
+  color: var(--xb-ink);
+}
+.v2-bid .v2-bid__face[aria-pressed='true']:first-child {
+  color: #a3262c;
+}
+@media (hover: hover) {
+  .v2-bid button:not(:disabled):not([aria-pressed='true']):hover {
+    border-color: var(--xb-line);
+    background: rgba(214, 226, 244, 0.12);
+  }
+}
+.v2-bid__foot {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--xb-s2);
+}
+.v2-bid__keys {
+  display: inline-flex;
+  gap: calc(2 * var(--xb-u));
+}
+.v2-bid__keys .xb-key {
+  min-width: calc(16 * var(--xb-u));
+  height: calc(18 * var(--xb-u));
+  padding: 0;
+}
+.v2-bid__wild {
+  color: var(--xb-text-dim);
+  font-size: var(--xb-fs-small);
+}
+.xb-ui[data-input='touch'] .v2-bid__keys {
+  display: none;
+}
+.xb-ui[data-input='touch'] .v2-bid button {
+  width: max(40px, calc(36 * var(--xb-u)));
+  height: max(40px, calc(36 * var(--xb-u)));
+}
+.xb-ui[data-input='touch'] .v2-bid {
+  height: max(48px, calc(46 * var(--xb-u)));
+}
+
+/* ---- the item mode: the player's own, over the talk button (on the other side the neighbour's cards come down there) ---- */
+.v2-items {
+  position: absolute;
+  bottom: calc(var(--xb-s4) + var(--xb-safe-b) + var(--xb-chip-h) + var(--xb-s2));
+  left: calc(var(--xb-s3) + var(--xb-safe-l));
+  display: flex;
+  flex-direction: column;
+  gap: var(--xb-inset);
+  width: calc(214 * var(--xb-u));
+}
+.v2-items[hidden] {
+  display: none;
+}
+.v2-item {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: var(--xb-s2);
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: calc(7 * var(--xb-u)) var(--xb-s2);
+  border-radius: var(--xb-r-chip);
+  color: var(--xb-text);
+  font: inherit;
+  letter-spacing: 0.03em;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
+  animation: xb-in var(--xb-t-move) var(--xb-ease) both;
+}
+/* (not its moment: there to be read, no more) */
+.v2-item:not([data-usable]) {
+  border-color: var(--xb-line-faint);
+}
+.v2-item:not([data-usable]) > * {
+  opacity: 0.5;
+}
+.v2-item[data-usable] {
+  border-color: var(--xb-line-strong);
+}
+.v2-item[data-armed] {
+  border-color: var(--xb-accent);
+  background: linear-gradient(var(--xb-accent-wash), var(--xb-accent-wash)), var(--xb-glass-solid);
+}
+@media (hover: hover) {
+  .v2-item[data-usable]:not([data-armed]):hover {
+    background: var(--xb-glass-raised);
+  }
+}
+.v2-item__icon {
+  color: var(--xb-text-dim);
+}
+.v2-item[data-armed] .v2-item__icon {
+  color: var(--xb-accent);
+}
+.v2-item__words {
+  display: grid;
+  gap: calc(4 * var(--xb-u));
+  min-width: 0;
+}
+.v2-item b {
+  font-size: var(--xb-fs-body);
+  font-weight: var(--xb-fw-strong);
+}
+.v2-item b i,
+.v2-peek i {
+  margin-left: var(--xb-inset);
+  color: var(--xb-text-dim);
+  font-size: var(--xb-fs-micro);
+  font-style: normal;
+  font-weight: var(--xb-fw);
+}
+.v2-item em {
+  color: var(--xb-text-dim);
+  font-size: var(--xb-fs-micro);
+  font-style: normal;
+  line-height: 1.35;
+}
+.v2-item small {
+  display: none;
+}
+.v2-peek {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--xb-inset) var(--xb-s3);
+  padding: var(--xb-s2);
+  border-radius: var(--xb-r-chip);
+  font-size: var(--xb-fs-small);
+}
+.v2-peek b {
+  width: 100%;
+  color: var(--xb-text-dim);
+  font-size: var(--xb-fs-micro);
+  font-weight: var(--xb-fw);
+}
+.v2-peek i {
+  margin-left: calc(4 * var(--xb-u));
+}
+
+/* one of three has to go: nothing lies on the table yet, the list stands over the line that asks */
+.v2-items[data-drop] {
+  bottom: calc(var(--xb-s4) + var(--xb-safe-b) + var(--xb-hint-h) + var(--xb-s4));
+  left: 50%;
+  width: min(calc(340 * var(--xb-u)), 100vw - 2 * var(--xb-s4));
+  translate: -50% 0;
+}
+.v2-hud .xb-ui[data-input='touch']:has(.v2-items[data-drop]) .v2-note {
+  right: 0 !important;
+  left: 0 !important;
+  width: fit-content;
+  max-width: none;
+  margin: 0 auto !important;
+}
+.v2-hud .xb-ui:has(.v2-items[data-drop]) .xb-hint:not(.v2-note) {
+  display: none;
+}
+.xb-ui[data-input='touch'] .v2-items:not([data-drop]) {
+  bottom: calc(var(--xb-s4) + var(--xb-safe-b) + var(--xb-touch) + 2 * var(--xb-s2) + 44px);
+}
+/* (the talk panel opens there) */
+body:has(.v2-talk__panel) .v2-items:not([data-drop]) {
+  visibility: hidden;
+}
+
+@media (max-height: 480px) {
+  /* a phone: small tiles, their line comes when they are touched. Before the deal there is room for it. */
+  .v2-items:not([data-drop]) {
+    width: calc(64 * var(--xb-u));
+  }
+  .v2-items:not([data-drop]) .v2-item {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: calc(3 * var(--xb-u));
+    min-height: 44px;
+    padding: calc(5 * var(--xb-u)) calc(2 * var(--xb-u));
+    text-align: center;
+  }
+  .v2-items:not([data-drop]) .v2-item em {
+    display: none;
+  }
+  .v2-items:not([data-drop]) .v2-item b {
+    font-size: var(--xb-fs-micro);
+    letter-spacing: 0;
+    line-height: 1.2;
+  }
+  .v2-items .v2-item__icon .xb-icon {
+    width: var(--xb-icon-small);
+    height: var(--xb-icon-small);
+  }
+  /* (beside the two buttons, down where the cards will be: over them is a face) */
+  .xb-ui[data-input] .v2-items[data-open]:not([data-drop]) {
+    bottom: calc(var(--xb-s4) + var(--xb-safe-b));
+    left: calc(var(--xb-s3) + var(--xb-safe-l) + 88px + 2 * var(--xb-s2));
+    width: calc(208 * var(--xb-u));
+  }
+  .v2-items[data-open]:not([data-drop]) .v2-item {
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    gap: var(--xb-s2);
+    padding: calc(5 * var(--xb-u)) var(--xb-s2);
+    text-align: left;
+  }
+  .v2-items[data-open]:not([data-drop]) .v2-item em {
+    display: block;
+  }
+  .v2-items .v2-peek {
+    flex-direction: column;
+    gap: calc(3 * var(--xb-u));
+    padding: calc(5 * var(--xb-u));
+    font-size: var(--xb-fs-micro);
+    letter-spacing: 0;
+  }
+  /* (close over the line: higher up it would touch a chin) */
+  .v2-items[data-drop] {
+    bottom: calc(var(--xb-s4) + var(--xb-safe-b) + var(--xb-hint-h) + var(--xb-s1));
+  }
+  .v2-items[data-drop] .v2-item {
+    padding-top: calc(3 * var(--xb-u));
+    padding-bottom: calc(3 * var(--xb-u));
+  }
+}
+.xb-ui[data-input='touch'] .v2-item .xb-key {
+  display: none;
+}
+.xb-ui[data-input='touch'] .v2-items[data-drop] .v2-item {
+  grid-template-columns: auto 1fr;
+}
+
+/* ---- a word of help in the first match (help.ts): placed by the script where it covers no face and no card. Like the line over
+   the bar, but not one of the hints: those have their own places */
+.v2-hud .v2-help {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xb-s2);
+  border-radius: var(--xb-r-chip);
+  font-size: var(--xb-fs-small);
+  animation: xb-in var(--xb-t-move) var(--xb-ease) both;
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(calc(300 * var(--xb-u)), 46vw);
+  height: auto;
+  min-height: var(--xb-hint-h);
+  padding: calc(5 * var(--xb-u)) calc(10 * var(--xb-u)) calc(6 * var(--xb-u)) calc(10 * var(--xb-u));
+  border-left: calc(2 * var(--xb-u)) solid var(--xb-accent-line);
+  color: var(--xb-text);
+  line-height: 1.4;
+  white-space: normal;
+  pointer-events: none;
+}
+.v2-hud .v2-help[data-size='wide'] {
+  max-width: min(calc(560 * var(--xb-u)), 74vw);
+}
+.v2-hud .v2-help[data-size='narrow'] {
+  max-width: min(calc(190 * var(--xb-u)), 30vw);
+}
+.v2-hud .v2-help[hidden],
+.v2-hud .v2-help .xb-key[hidden] {
+  display: none;
+}
+.v2-help .xb-key {
+  flex: none;
+  margin-right: var(--xb-s1);
+}
+
+/* ---- the player's own cards flat along the bottom (fan.ts, switched by flatHand): paper under the one lamp, the chosen standing
+   up out of the row with the screen's blue at their edge. Placed by the match in the room the bar leaves (--v2-fan-x, -w, -h) */
+.v2-fan {
+  position: absolute;
+  bottom: calc(var(--xb-s3) + var(--xb-safe-b));
+  left: var(--v2-fan-x, 0px);
+  width: var(--v2-fan-w, 0px);
+  height: var(--v2-fan-h, 0px);
+  pointer-events: none;
+}
+.v2-fan[hidden] {
+  display: none;
+}
+/* (a shade under them: they lie over the dark edge of the table, not on a panel) */
+.v2-fan::before {
+  position: absolute;
+  inset: 22% -12% calc(-1 * var(--xb-s3) - var(--xb-safe-b));
+  background: radial-gradient(closest-side, rgba(2, 4, 8, 0.62), rgba(2, 4, 8, 0));
+  content: '';
+}
+.v2-fan__row {
+  position: absolute;
+  inset: 0;
+}
+.v2-fan[data-down] .v2-fan__row {
+  display: none;
+}
+.v2-fan__card {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: var(--v2-card-w);
+  height: var(--v2-fan-h);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--v2-card-w) * 0.05);
+  overflow: hidden;
+  background: #faf6ec;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 2px 4px rgba(0, 0, 0, 0.5), 0 10px 20px rgba(0, 0, 0, 0.55);
+  /* (translate and rotate, not transform, and a shade over the paper, not a filter: the layer's buttons drop those two on a touch) */
+  translate: var(--x) calc(var(--y) + var(--lift, 0px));
+  rotate: var(--r);
+  transform-origin: 50% 140%;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: translate var(--xb-t-move) var(--xb-ease), rotate var(--xb-t-move) var(--xb-ease), box-shadow var(--xb-t-fast) linear;
+  -webkit-tap-highlight-color: transparent;
+  animation: v2-fan-up 240ms var(--xb-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 28ms);
+  --dim: 0.18;
+}
+.v2-fan__card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.v2-fan__card::after {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 7, 12, var(--dim));
+  transition: background-color var(--xb-t-fast) linear;
+  pointer-events: none;
+  content: '';
+}
+/* (up from the pile, where they lay) */
+@keyframes v2-fan-up {
+  from {
+    opacity: 0;
+    translate: calc(var(--v2-fan-w) / 2 - var(--v2-card-w) / 2) 34%;
+    rotate: 0deg;
+    scale: 0.66;
+  }
+}
+@media (hover: hover) {
+  .v2-fan__card:not(:disabled):hover {
+    --lift: calc(var(--v2-fan-h) * -0.05);
+    --dim: 0.06;
+  }
+}
+/* (the arrow keys are on it) */
+.v2-fan__card[data-at] {
+  --lift: calc(var(--v2-fan-h) * -0.05);
+  --dim: 0.06;
+  outline: calc(2 * var(--xb-u)) solid rgba(230, 236, 246, 0.85);
+  outline-offset: calc(2 * var(--xb-u));
+}
+.v2-fan__card[data-chosen],
+.v2-fan__card[data-chosen]:hover {
+  --lift: calc(var(--v2-fan-h) * -0.2);
+  --dim: 0;
+  box-shadow: 0 0 0 calc(2 * var(--xb-u)) var(--xb-accent), 0 0 16px 1px rgba(94, 156, 255, 0.4), 0 14px 24px rgba(0, 0, 0, 0.6);
+}
+.v2-fan[data-busy] .v2-fan__card {
+  --dim: 0.42;
+  cursor: default;
+}
+/* face down on the table: a small pile of backs, a tap picks them up */
+.v2-fan__pile {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - var(--v2-card-w) * 0.31 - 4px);
+  width: calc(var(--v2-card-w) * 0.62 + 8px);
+  height: calc(var(--v2-fan-h) * 0.62 + 6px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  animation: xb-in var(--xb-t-move) var(--xb-ease) both;
+}
+.v2-fan:not([data-down]) .v2-fan__pile {
+  display: none;
+}
+.v2-fan__back {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--v2-card-w) * 0.62);
+  height: calc(var(--v2-fan-h) * 0.62);
+  border-radius: calc(var(--v2-card-w) * 0.035);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 8px 16px rgba(0, 0, 0, 0.55);
+  filter: brightness(0.78);
+  translate: calc(var(--k) * 4px) calc(var(--k) * -3px);
+  rotate: calc((var(--k) - 1) * 4deg);
+  pointer-events: none;
+}
+.v2-fan__count {
+  position: absolute;
+  top: calc(-6 * var(--xb-u));
+  right: calc(-8 * var(--xb-u));
+  box-sizing: border-box;
+  min-width: calc(22 * var(--xb-u));
+  height: calc(22 * var(--xb-u));
+  padding: 0 calc(5 * var(--xb-u));
+  border: 1px solid var(--xb-line);
+  border-radius: calc(11 * var(--xb-u));
+  background: var(--xb-glass-raised);
+  color: var(--xb-text);
+  font-size: var(--xb-fs-small);
+  line-height: calc(20 * var(--xb-u));
+  text-align: center;
+}
+@media (hover: hover) {
+  .v2-fan__pile:not(:disabled):hover .v2-fan__back {
+    filter: brightness(0.92);
+  }
+}
+.v2-fan__pile:disabled {
+  cursor: default;
+}
+/* (the player's own plate, asked for with the others, and what was said, stand over them) */
+/* (the look hint of the first seconds is not wanted under the flat hand: the hand would have to make room for it and back) */
+body:has(.v2-fan:not([hidden])) .v2-hud .xb-hint:not(.v2-note) {
+  display: none;
+}
+body:has(.v2-fan:not([hidden])) .v2-who--me,
+body:has(.v2-fan:not([hidden])) .v2-ui .v2-talk__list {
+  bottom: calc(var(--xb-s3) + var(--xb-safe-b) + var(--v2-fan-h, 0px) * 1.24 + var(--xb-s2));
+}

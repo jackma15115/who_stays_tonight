@@ -3,7 +3,6 @@ package engine
 import (
 	"errors"
 	"math"
-	"math/rand"
 	"sort"
 	"time"
 
@@ -24,7 +23,7 @@ const (
 	RevealDelayMs         = 4_200
 	PhoneSafeDelayMs      = 3_000
 	PhoneBombDelayMs      = 4_300
-	DiceRevealDelayMs     = 3_800
+	DiceRevealDelayMs     = 7_000
 	AiThinkMinMs          = 2_500
 	AiThinkMaxMs          = 3_700
 	AiChooseDelayMs       = 2_800
@@ -32,6 +31,12 @@ const (
 	LatencyGraceMs        = 1_200
 	ReconnectGraceMs      = 3_500
 	InitialConnectGraceMs = 6_000
+
+	// Once the last living person is out, the rest is fast-forwarded: everything the AI seats do on the clock is
+	// multiplied by the first (on top of AI_PACE), and what a spectator has to read (the deal, a reveal, a count, a
+	// phone) by the second; the pages play their side of it faster to match (QUICK_SPEED). Same numbers as in shared/constants.ts.
+	WithoutPeoplePace    = 1.0 / 16
+	WithoutPeopleReading = 1.0 / 5
 )
 
 var (
@@ -47,11 +52,24 @@ type SeatState struct {
 	CaughtLies       int
 	HonestPlays      int
 	DisconnectedAtMs int64
+	// What the whole table has seen this seat do: turns on which it could have called a bluff, and
+	// how often it did. Public information; the bots' memory of who calls and who lets things pass.
+	CallOpps  int
+	CallsMade int
+	// Cards this seat has laid in the current round. Known only to the seat itself.
+	RoundPlayed []string
+	// ---- item mode only
+	Items    []string        // what it holds, the newest last; known only to the seat itself
+	ItemUsed string          // what it has used in this round; everybody saw it
+	Away     bool            // sits this round out: no cards, no turn, no target; everybody knows
+	OnBreak  bool            // its secret choice before the deal
+	Peek     *types.ItemPeek // the hand it has seen in this round; known only to the seat itself
 }
 
 type LastPlayCards struct {
-	Seat  int
-	Cards []string
+	Seat   int
+	Cards  []string
+	Target string // the true card at the time of the play
 }
 
 type TableState struct {
@@ -68,6 +86,8 @@ type TableState struct {
 	TurnSeat          int
 	DeadlineMs        int64
 	PhaseEnteredMs    int64
+	StartedAt         int64            // when the first round of this match began
+	Night             *types.NightMark // the furthest wall clock its people's pages have reported (ReportNight)
 	BotThinkDelayMs   int64
 	Pile              []string
 	LastPlay          *LastPlayCards
@@ -83,6 +103,9 @@ type TableState struct {
 	RankDeltaWin      int
 	RankDeltaLoss     int
 	Seats             []SeatState
+	Items             *ItemTable // item mode only
+	// Director makes the AI seats act like people (think times, acts, emotes). See bot_behavior.go.
+	Director *BotDirector
 }
 
 func intPtr(v int) *int {
@@ -117,7 +140,7 @@ func shuffleStrings(arr []string) []string {
 	out := make([]string, len(arr))
 	copy(out, arr)
 	for i := len(out) - 1; i > 0; i-- {
-		j := rand.Intn(i + 1)
+		j := rndIntn(i + 1)
 		out[i], out[j] = out[j], out[i]
 	}
 	return out
@@ -127,26 +150,69 @@ func shuffleInts(arr []int) []int {
 	out := make([]int, len(arr))
 	copy(out, arr)
 	for i := len(out) - 1; i > 0; i-- {
-		j := rand.Intn(i + 1)
+		j := rndIntn(i + 1)
 		out[i], out[j] = out[j], out[i]
 	}
 	return out
 }
 
 func RandomBombApp() string {
-	return catalog.WorkApps[rand.Intn(len(catalog.WorkApps))]
+	return catalog.WorkApps[rndIntn(len(catalog.WorkApps))]
 }
 
 func rollDice(n int) []int {
 	out := make([]int, n)
 	for i := 0; i < n; i++ {
-		out[i] = 1 + rand.Intn(6)
+		out[i] = 1 + rndIntn(6)
 	}
 	return out
 }
 
 func randomAiThinkDelay() int64 {
-	return AiThinkMinMs + rand.Int63n(AiThinkMaxMs-AiThinkMinMs)
+	return AiThinkMinMs + int64(rndIntn(AiThinkMaxMs-AiThinkMinMs))
+}
+
+// onlyBotsLeft reports whether people sat down to this match and every one of them is out: only AI seats play on.
+func onlyBotsLeft(st *TableState) bool {
+	people := false
+	for i := range st.Seats {
+		if st.Seats[i].Bot {
+			continue
+		}
+		if st.Seats[i].Alive {
+			return false
+		}
+		people = true
+	}
+	return people
+}
+
+// withoutPeople reports whether there is nobody to play with or wait for: every person who sat down is out, or every
+// one of them has left (was connected and is not any more; somebody not yet arrived is waited for). Their seats play on
+// by themselves to the end, and whoever comes back sits down again at the usual pace.
+func withoutPeople(st *TableState) bool {
+	if onlyBotsLeft(st) {
+		return true
+	}
+	people := false
+	for i := range st.Seats {
+		if st.Seats[i].Bot {
+			continue
+		}
+		if st.Seats[i].Connected || st.Seats[i].DisconnectedAtMs <= 0 {
+			return false
+		}
+		people = true
+	}
+	return people
+}
+
+// readingMs is how long something is shown that a person has to take in.
+func readingMs(st *TableState, ms int64) int64 {
+	if withoutPeople(st) {
+		return int64(jsRound(float64(ms) * WithoutPeopleReading))
+	}
+	return ms
 }
 
 func markPhaseSchedule(st *TableState, nowMs, deadlineOffset, botDelay int64) {
@@ -217,6 +283,7 @@ func CreateTableState(init types.RoomInit) *TableState {
 		Pile:              make([]string, 0),
 		PunishQueue:       make([]int, 0),
 		Seats:             seats,
+		Director:          NewBotDirector(),
 	}
 
 	if !init.IsPrivate && len(seats) == catalog.TableSize {
@@ -235,14 +302,15 @@ func AliveSeatIndices(st *TableState) []int {
 	return out
 }
 
+// nextAliveSeat is the next seat that is part of this round.
 func nextAliveSeat(st *TableState, fromSeat int) int {
 	n := len(st.Seats)
 	if n == 0 {
 		return 0
 	}
 	for step := 1; step <= n; step++ {
-		idx := (fromSeat + step) % n
-		if st.Seats[idx].Alive {
+		idx := seatOn(st, fromSeat, step)
+		if st.Seats[idx].Alive && !st.Seats[idx].Away {
 			return idx
 		}
 	}
@@ -255,7 +323,7 @@ func nextActiveSeat(st *TableState, fromSeat int) int {
 		return 0
 	}
 	for step := 1; step <= n; step++ {
-		idx := (fromSeat + step) % n
+		idx := seatOn(st, fromSeat, step)
 		s := &st.Seats[idx]
 		if st.GameMode == "dice" {
 			if s.Alive {
@@ -307,6 +375,9 @@ func startNewRoundWithStarter(st *TableState, nowMs int64, firstSeat int) {
 	}
 
 	st.Round++
+	if st.Round == 1 {
+		st.StartedAt = nowMs
+	}
 	st.Pile = make([]string, 0)
 	st.LastPlay = nil
 	st.Reveal = nil
@@ -316,6 +387,21 @@ func startNewRoundWithStarter(st *TableState, nowMs int64, firstSeat int) {
 	st.PhoneResult = nil
 	st.CurrentBid = nil
 	st.DiceReveal = nil
+	if st.GameMode == "items" {
+		startItemRound(st, nowMs, firstSeat)
+		return
+	}
+	dealRound(st, nowMs, firstSeat)
+}
+
+// dealRound gives cards or dice to everybody in the round, and play begins.
+func dealRound(st *TableState, nowMs int64, firstSeat int) {
+	survivors := make([]int, 0, len(st.Seats))
+	for _, i := range AliveSeatIndices(st) {
+		if !st.Seats[i].Away {
+			survivors = append(survivors, i)
+		}
+	}
 	st.Phase = "playing"
 
 	if st.GameMode == "dice" {
@@ -336,13 +422,14 @@ func startNewRoundWithStarter(st *TableState, nowMs int64, firstSeat int) {
 			targets = ChaosTargetCards
 			dealN = ChaosHandSize
 		}
-		st.TargetCard = targets[rand.Intn(len(targets))]
+		st.TargetCard = targets[rndIntn(len(targets))]
 		shuffled := buildDeck(st.GameMode)
 		cursor := 0
 		for i := range st.Seats {
 			s := &st.Seats[i]
 			s.Dice = make([]int, 0)
-			if s.Alive {
+			s.RoundPlayed = make([]string, 0)
+			if s.Alive && !s.Away {
 				end := cursor + dealN
 				if end > len(shuffled) {
 					end = len(shuffled)
@@ -359,10 +446,15 @@ func startNewRoundWithStarter(st *TableState, nowMs int64, firstSeat int) {
 
 	if firstSeat >= 0 && firstSeat < len(st.Seats) && st.Seats[firstSeat].Alive {
 		st.TurnSeat = firstSeat
+		if st.Seats[firstSeat].Away {
+			// (whoever should begin sits this one out)
+			st.TurnSeat = nextAliveSeat(st, firstSeat)
+		}
 	} else {
-		st.TurnSeat = survivors[rand.Intn(len(survivors))]
+		st.TurnSeat = survivors[rndIntn(len(survivors))]
 	}
-	markPhaseSchedule(st, nowMs, RoundIntroMs+TurnTimeoutMs, RoundIntroMs+randomAiThinkDelay())
+	introMs := readingMs(st, RoundIntroMs)
+	markPhaseSchedule(st, nowMs, introMs+TurnTimeoutMs, introMs+randomAiThinkDelay())
 }
 
 func isCardTruthful(card, target string) bool {
@@ -370,6 +462,11 @@ func isCardTruthful(card, target string) bool {
 }
 
 func ApplyPlayCards(st *TableState, seatIdx int, cardIndices []int, nowMs int64) error {
+	return ApplyPlay(st, seatIdx, cardIndices, false, nowMs)
+}
+
+// ApplyPlay lays cards. Item mode: `stamp` puts the stamp on them, so that they cannot be called.
+func ApplyPlay(st *TableState, seatIdx int, cardIndices []int, stamp bool, nowMs int64) error {
 	if st.GameMode == "dice" {
 		return errors.New("use dice actions in dice mode")
 	}
@@ -406,6 +503,11 @@ func ApplyPlayCards(st *TableState, seatIdx int, cardIndices []int, nowMs int64)
 			return errors.New("Devil Boss card must be played alone")
 		}
 	}
+	if stamp {
+		if err := itemRefusal(st, seatIdx, "stamp"); err != nil {
+			return err
+		}
+	}
 
 	sort.Sort(sort.Reverse(sort.IntSlice(unique)))
 	played := make([]string, 0, len(unique))
@@ -415,10 +517,22 @@ func ApplyPlayCards(st *TableState, seatIdx int, cardIndices []int, nowMs int64)
 		seat.Hand = append(seat.Hand[:idx], seat.Hand[idx+1:]...)
 	}
 	seat.HandCount = len(seat.Hand)
+	seat.RoundPlayed = append(seat.RoundPlayed, played...)
+	// The seat could have called the previous play and let it pass: the table saw that.
+	if st.LastPlay != nil && st.LastPlay.Seat != seatIdx {
+		seat.CallOpps++
+	}
 	st.Pile = append(st.Pile, played...)
 	st.LastPlay = &LastPlayCards{
-		Seat:  seatIdx,
-		Cards: played,
+		Seat:   seatIdx,
+		Cards:  played,
+		Target: st.TargetCard,
+	}
+	if st.Items != nil {
+		st.Items.Stamped = stamp
+	}
+	if stamp {
+		spendItem(st, seatIdx, "stamp", types.ItemEvent{})
 	}
 
 	otherWithCards := 0
@@ -462,9 +576,17 @@ func ApplyCallLiar(st *TableState, accuserSeat int, nowMs int64, forced bool) er
 	if st.LastPlay.Seat == accuserSeat {
 		return errors.New("cannot challenge your own play")
 	}
+	if st.Items != nil && st.Items.Stamped {
+		return errors.New("this play is stamped")
+	}
 
 	targetSeat := st.LastPlay.Seat
 	played := cloneStrings(st.LastPlay.Cards)
+
+	if !forced && accuserSeat >= 0 && accuserSeat < len(st.Seats) {
+		st.Seats[accuserSeat].CallOpps++
+		st.Seats[accuserSeat].CallsMade++
+	}
 
 	var specialTrigger string
 	punishedSeats := make([]int, 0, len(st.Seats))
@@ -496,7 +618,7 @@ func ApplyCallLiar(st *TableState, accuserSeat int, nowMs int64, forced bool) er
 		chooserSeat = intPtr(targetSeat)
 	} else {
 		for _, c := range played {
-			if !isCardTruthful(c, st.TargetCard) {
+			if !isCardTruthful(c, st.LastPlay.Target) {
 				wasLie = true
 				break
 			}
@@ -524,13 +646,21 @@ func ApplyCallLiar(st *TableState, accuserSeat int, nowMs int64, forced bool) er
 	}
 	st.ChooserSeat = chooserSeat
 	st.PunishQueue = cloneInts(punishedSeats)
+	if st.Items != nil {
+		st.Reveal.Target = st.LastPlay.Target
+		st.Items.Loser = punishedSeats[0]
+		st.PunishQueue = make([]int, opensOwed(st, punishedSeats[0]))
+		for i := range st.PunishQueue {
+			st.PunishQueue[i] = punishedSeats[0]
+		}
+	}
 	if len(punishedSeats) > 0 {
 		st.PunishedSeat = intPtr(punishedSeats[0])
 	} else {
 		st.PunishedSeat = nil
 	}
 	st.Phase = "reveal"
-	markPhaseSchedule(st, nowMs, RevealDelayMs, 0)
+	markPhaseSchedule(st, nowMs, readingMs(st, RevealDelayMs), 0)
 	return nil
 }
 
@@ -550,6 +680,9 @@ func advanceAfterReveal(st *TableState, nowMs int64) {
 	next := st.PunishQueue[0]
 	st.PunishQueue = st.PunishQueue[1:]
 	st.PunishedSeat = intPtr(next)
+	if st.Items != nil {
+		st.Items.Passed = make([]int, 0)
+	}
 	st.Phase = "phone_check"
 	markPhaseSchedule(st, nowMs, PhoneCheckTimeoutMs, AiPhoneDelayMs)
 }
@@ -602,13 +735,17 @@ func ApplyPhoneCheck(st *TableState, seatIdx int, app string, nowMs int64) error
 
 	seat.CheckedApps = append(seat.CheckedApps, canonApp)
 	hitBomb := canonApp == seat.BombApp
-	delay := int64(PhoneSafeDelayMs)
+	// (asked before the loss: the last person's own is shown at full length)
+	delay := readingMs(st, PhoneSafeDelayMs)
 	if hitBomb {
+		delay = readingMs(st, PhoneBombDelayMs)
 		seat.Alive = false
 		seat.OvertimeApp = strPtr(canonApp)
 		seat.Hand = make([]string, 0)
 		seat.HandCount = 0
-		delay = PhoneBombDelayMs
+		if seat.Items != nil {
+			seat.Items = make([]string, 0)
+		}
 	}
 
 	st.PhoneResult = &types.PhoneResultInfo{
@@ -623,6 +760,10 @@ func ApplyPhoneCheck(st *TableState, seatIdx int, app string, nowMs int64) error
 
 func advanceAfterPhoneResult(st *TableState, nowMs int64) {
 	if st.Phase != "phone_result" {
+		return
+	}
+	if st.GameMode == "items" {
+		nextOpen(st, nowMs)
 		return
 	}
 	for len(st.PunishQueue) > 0 {
@@ -761,6 +902,7 @@ func ApplyDiceCall(st *TableState, callerSeat int, callType string, nowMs int64)
 		}
 	}
 
+	shownMs := readingMs(st, DiceRevealDelayMs)
 	for _, pIdx := range punishedSeats {
 		if pIdx < 0 || pIdx >= len(st.Seats) || !st.Seats[pIdx].Alive {
 			continue
@@ -783,7 +925,7 @@ func ApplyDiceCall(st *TableState, callerSeat int, callType string, nowMs int64)
 		PunishedSeats: punishedSeats,
 	}
 	st.Phase = "dice_reveal"
-	markPhaseSchedule(st, nowMs, DiceRevealDelayMs, 0)
+	markPhaseSchedule(st, nowMs, shownMs, 0)
 	return nil
 }
 
@@ -835,7 +977,16 @@ func binomPmf(n, k int, p float64) float64 {
 	for i := 1; i <= kk; i++ {
 		coeff = (coeff * float64(n-kk+i)) / float64(i)
 	}
-	return coeff * math.Pow(p, float64(k)) * math.Pow(1-p, float64(n-k))
+	return coeff * powInt(p, k) * powInt(1-p, n-k)
+}
+
+// powInt is base^n for a whole n >= 0, by plain multiplication so the TypeScript twin gets the same bits.
+func powInt(base float64, n int) float64 {
+	out := 1.0
+	for i := 0; i < n; i++ {
+		out *= base
+	}
+	return out
 }
 
 func binomProbGe(n, k int, p float64) float64 {
@@ -896,11 +1047,17 @@ func maxInt(a, b int) int {
 // ---------------- 4-Difficulty Calibrated AI ----------------
 
 type aiMove struct {
-	action      string // "call_liar" | "play_cards" | "dice_bid" | "dice_call"
+	action      string // "call_liar" | "play_cards" | "dice_bid" | "dice_call" | "use_item"
 	cardIndices []int
+	stamp       bool    // play_cards in the item mode: with the stamp on it
+	use         ItemUse // use_item
 	quantity    int
 	face        int
 	callType    string
+	// Why the bot chose this, and how clear the decision was (0..1). They drive its think time and
+	// acts and are never sent to clients.
+	intent     BotIntent
+	confidence float64
 }
 
 func decideDiceAiTurn(st *TableState, seat *SeatState, diff int) aiMove {
@@ -926,26 +1083,26 @@ func decideDiceAiTurn(st *TableState, seat *SeatState, diff int) aiMove {
 	// Difficulty 0: Clueless Intern
 	if diff == 0 {
 		if cur == nil {
-			randFace := 1 + rand.Intn(6)
-			randQ := minInt(totalDice, 1+rand.Intn(maxInt(1, minInt(4, totalDice))))
+			randFace := 1 + rndIntn(6)
+			randQ := minInt(totalDice, 1+rndIntn(maxInt(1, minInt(4, totalDice))))
 			return aiMove{action: "dice_bid", quantity: randQ, face: randFace}
 		}
 		if cur.Quantity >= totalDice {
 			return aiMove{action: "dice_call", callType: "liar"}
 		}
-		if rand.Float64() < 0.14 {
+		if rnd() < 0.14 {
 			return aiMove{action: "dice_call", callType: "spot_on"}
 		}
-		useWild := rand.Float64() < 0.3
+		useWild := rnd() < 0.3
 		naiveMy := countMatchingDice(seat.Dice, cur.Face, useWild)
 		naiveExp := float64(naiveMy) + float64(unknownDice)*0.22
-		if rand.Float64() < 0.28 || (float64(cur.Quantity) > naiveExp+2.2 && rand.Float64() < 0.55) {
+		if rnd() < 0.28 || (float64(cur.Quantity) > naiveExp+2.2 && rnd() < 0.55) {
 			return aiMove{action: "dice_call", callType: "liar"}
 		}
-		if cur.Face < 6 && rand.Float64() < 0.5 {
+		if cur.Face < 6 && rnd() < 0.5 {
 			return aiMove{action: "dice_bid", quantity: cur.Quantity, face: cur.Face + 1}
 		}
-		nextF := 1 + rand.Intn(6)
+		nextF := 1 + rndIntn(6)
 		return aiMove{action: "dice_bid", quantity: minInt(totalDice, cur.Quantity+1), face: nextF}
 	}
 
@@ -953,12 +1110,12 @@ func decideDiceAiTurn(st *TableState, seat *SeatState, diff int) aiMove {
 	if diff == 1 {
 		if cur == nil {
 			pickedFace := bestWildFace
-			if rand.Float64() >= 0.78 {
-				pickedFace = 2 + rand.Intn(5)
+			if rnd() >= 0.78 {
+				pickedFace = 2 + rndIntn(5)
 			}
 			myCount := counts[pickedFace] + counts[1]
 			bump := 0
-			if rand.Float64() < 0.35 {
+			if rnd() < 0.35 {
 				bump = 1
 			}
 			startQ := maxInt(1, minInt(totalDice, myCount+bump))
@@ -974,7 +1131,7 @@ func decideDiceAiTurn(st *TableState, seat *SeatState, diff int) aiMove {
 		}
 		expected := float64(myMatches) + float64(unknownDice)*p
 		overbid := float64(cur.Quantity) - expected
-		if math.Abs(overbid) < 0.25 && rand.Float64() < 0.05 {
+		if math.Abs(overbid) < 0.25 && rnd() < 0.05 {
 			return aiMove{action: "dice_call", callType: "spot_on"}
 		}
 		callProb := 0.035
@@ -985,7 +1142,7 @@ func decideDiceAiTurn(st *TableState, seat *SeatState, diff int) aiMove {
 		} else if overbid > 0 {
 			callProb = 0.14
 		}
-		if rand.Float64() < callProb {
+		if rnd() < callProb {
 			return aiMove{action: "dice_call", callType: "liar"}
 		}
 		nextFace := 2
@@ -993,7 +1150,7 @@ func decideDiceAiTurn(st *TableState, seat *SeatState, diff int) aiMove {
 		if cur.Face < 6 {
 			nextFace = cur.Face + 1
 			nextQ = cur.Quantity
-		} else if rand.Float64() < 0.25 {
+		} else if rnd() < 0.25 {
 			nextFace = 1
 		}
 		return aiMove{action: "dice_bid", quantity: nextQ, face: nextFace}
@@ -1017,14 +1174,14 @@ func decideDiceAiTurn(st *TableState, seat *SeatState, diff int) aiMove {
 		expected := float64(myMatches) + float64(unknownDice)*p
 		overbid := float64(cur.Quantity) - expected
 
-		if aliveN >= 3 && seat.EnergyDrinks == 0 && math.Abs(overbid) < 0.18 && overbid >= 0 && rand.Float64() < 0.1 {
+		if aliveN >= 3 && seat.EnergyDrinks == 0 && math.Abs(overbid) < 0.18 && overbid >= 0 && rnd() < 0.1 {
 			return aiMove{action: "dice_call", callType: "spot_on"}
 		}
 
 		raiseQ := minInt(totalDice, cur.Quantity+1)
 		raiseF := bestWildFace
 		bestMargin := (float64(counts[bestWildFace]+counts[1]) + float64(unknownDice)/3.0) - float64(raiseQ)
-		if rand.Float64() < 0.62 {
+		if rnd() < 0.62 {
 			for f := cur.Face + 1; f <= 6; f++ {
 				margin := (float64(counts[f]+counts[1]) + float64(unknownDice)/3.0) - float64(cur.Quantity)
 				if margin > bestMargin {
@@ -1046,7 +1203,7 @@ func decideDiceAiTurn(st *TableState, seat *SeatState, diff int) aiMove {
 		} else if overbid > 0.1 {
 			callProb = 0.14
 		}
-		if rand.Float64() < callProb {
+		if rnd() < callProb {
 			return aiMove{action: "dice_call", callType: "liar"}
 		}
 		return aiMove{action: "dice_bid", quantity: raiseQ, face: raiseF}
@@ -1144,15 +1301,146 @@ func decideDiceAiTurn(st *TableState, seat *SeatState, diff int) aiMove {
 	return aiMove{action: "dice_bid", quantity: bestQ, face: bestF}
 }
 
+// ---------------- What the table has seen (public information only) ----------------
+
+// Kept as variables, not constants, so that arithmetic on them happens in float64 at run time
+// exactly as in the TypeScript twin.
+var (
+	callRatePrior       = 0.3
+	callRatePriorWeight = 3.0
+	lieRatePrior        = 0.4
+	lieRatePriorWeight  = 2.0
+)
+
+// observedCallRate is the smoothed share of chances on which a seat called a bluff.
+func observedCallRate(seat *SeatState) float64 {
+	return (float64(seat.CallsMade) + callRatePrior*callRatePriorWeight) / (float64(seat.CallOpps) + callRatePriorWeight)
+}
+
+// observedLieRate is the smoothed share of a seat's revealed plays that were lies.
+func observedLieRate(seat *SeatState) float64 {
+	return (float64(seat.CaughtLies) + lieRatePrior*lieRatePriorWeight) /
+		(float64(seat.CaughtLies) + float64(seat.HonestPlays) + lieRatePriorWeight)
+}
+
+// seatDeathRisk is the chance that the next unread message a seat opens is the overtime one.
+func seatDeathRisk(seat *SeatState) float64 {
+	return 1 / float64(maxInt(1, len(catalog.WorkApps)-len(seat.CheckedApps)))
+}
+
+func clampNum(val, lo, hi float64) float64 {
+	return math.Max(lo, math.Min(hi, val))
+}
+
+func comb(n, k int) float64 {
+	if k < 0 || k > n {
+		return 0
+	}
+	kk := minInt(k, n-k)
+	c := 1.0
+	for i := 1; i <= kk; i++ {
+		c = (c * float64(n-kk+i)) / float64(i)
+	}
+	return c
+}
+
+// hypergeomAtLeast is the chance that at least k of `drawn` cards are true, drawn from
+// unknownTotal cards holding remTruth true ones.
+func hypergeomAtLeast(unknownTotal, remTruth, drawn, k int) float64 {
+	if k <= 0 {
+		return 1
+	}
+	h := minInt(drawn, unknownTotal)
+	if k > remTruth || k > h {
+		return 0
+	}
+	denom := comb(unknownTotal, h)
+	if denom <= 0 {
+		return 0
+	}
+	sum := 0.0
+	top := minInt(h, remTruth)
+	for j := k; j <= top; j++ {
+		sum += comb(remTruth, j) * comb(unknownTotal-remTruth, h-j)
+	}
+	return math.Min(1, sum/denom)
+}
+
+func tagDiceMove(st *TableState, seat *SeatState, move aiMove) aiMove {
+	aliveN := len(AliveSeatIndices(st))
+	if move.action == "dice_bid" {
+		own := countMatchingDice(seat.Dice, move.face, true)
+		others := maxInt(0, (aliveN-1)*DiceCount)
+		p := 1.0 / 3.0
+		if move.face == 1 {
+			p = 1.0 / 6.0
+		}
+		over := float64(move.quantity) - (float64(own) + float64(others)*p)
+		move.intent = IntentTruth
+		if own == 0 || over > 0.35 {
+			move.intent = IntentBluffForced
+		}
+		move.confidence = clampNum(0.75-over*0.2, 0.2, 0.9)
+		return move
+	}
+	if move.action == "dice_call" {
+		sure := st.CurrentBid != nil && st.CurrentBid.Quantity >= aliveN*DiceCount
+		if sure {
+			move.intent = IntentCallSure
+			move.confidence = 0.95
+		} else {
+			move.intent = IntentCallGamble
+			move.confidence = 0.5
+		}
+	}
+	return move
+}
+
+// decideAiTurn is the bot's move for its turn. It reads only what a player in that seat could
+// know: its own hand, the cards it laid itself this round, and what is public on the table (card
+// counts, opened messages, who called and who was caught). It never looks at another seat's
+// cards, at the face-down pile, or at which message means overtime.
 func decideAiTurn(st *TableState, seatIdx int) aiMove {
 	seat := &st.Seats[seatIdx]
 	diff := catalog.ParseAiDifficulty(seat.Difficulty, st.AiDifficulty)
 
 	if st.GameMode == "dice" {
-		return decideDiceAiTurn(st, seat, diff)
+		return tagDiceMove(st, seat, decideDiceAiTurn(st, seat, diff))
 	}
+	return decideCardAiTurn(st, seat, diff)
+}
 
+func decideCardAiTurn(st *TableState, seat *SeatState, diff int) aiMove {
+	seatIdx := seat.Seat
+	lv := botLevel(diff)
+	persona := botPersona(seat.CharID)
 	target := st.TargetCard
+	// the play this seat may call: not one with a stamp on it; and what it has to be true to (the card can have been changed)
+	facing := st.LastPlay
+	if st.Items != nil && st.Items.Stamped {
+		facing = nil
+	}
+	asked := target
+	if facing != nil {
+		asked = facing.Target
+	}
+	// (a hand seen with a fruit, if its owner has played exactly once since)
+	seen := false
+	seenTrue := 0
+	if facing != nil && seat.Peek != nil && seat.Peek.Seat == facing.Seat && len(seat.Peek.Cards) == len(st.Seats[facing.Seat].Hand)+len(facing.Cards) {
+		seen = true
+		for _, c := range seat.Peek.Cards {
+			if isCardTruthful(c, asked) {
+				seenTrue++
+			}
+		}
+	}
+	heldTrue := 0 // cards in hand that would have been true as the play before was laid
+	for _, c := range seat.Hand {
+		if isCardTruthful(c, asked) {
+			heldTrue++
+		}
+	}
 	maxN := MaxPlayCards
 	if st.GameMode == "chaos" {
 		maxN = 1
@@ -1181,125 +1469,174 @@ func decideAiTurn(st *TableState, seatIdx int) aiMove {
 
 	survivors := AliveSeatIndices(st)
 	aliveN := len(survivors)
-	otherAliveWithCards := 0
+	otherHolders := make([]*SeatState, 0, len(survivors))
 	for _, sIdx := range survivors {
 		if sIdx != seatIdx && len(st.Seats[sIdx].Hand) > 0 {
-			otherAliveWithCards++
+			otherHolders = append(otherHolders, &st.Seats[sIdx])
 		}
 	}
+	otherAliveWithCards := len(otherHolders)
+	handN := len(seat.Hand)
 
-	// Difficulty 0: Clueless Intern
+	// play builds a card move. An empty intent is worked out from the cards; a negative
+	// confidence means "the usual one for this intent".
+	play := func(cardIndices []int, intent BotIntent, confidence float64) aiMove {
+		why := intent
+		if why == "" {
+			special := false
+			lie := false
+			for _, i := range cardIndices {
+				if i < 0 || i >= len(seat.Hand) {
+					lie = true
+					continue
+				}
+				c := seat.Hand[i]
+				if c == "DEVIL" || c == "MASTER" || c == "CHAOS" {
+					special = true
+				}
+				if !isCardTruthful(c, target) {
+					lie = true
+				}
+			}
+			switch {
+			case special:
+				why = IntentSpecial
+			case lie && len(truthIdx) > 0:
+				why = IntentBluffClumsy
+			case lie:
+				why = IntentBluffForced
+			default:
+				why = IntentTruth
+			}
+		}
+		conf := confidence
+		if conf < 0 {
+			switch why {
+			case IntentTruth:
+				conf = 0.85
+			case IntentSpecial:
+				conf = 0.75
+			case IntentTrap:
+				conf = 0.7
+			case IntentBluffPlanned:
+				conf = 0.6
+			default:
+				conf = 0.35
+			}
+		}
+		return aiMove{action: "play_cards", cardIndices: append([]int(nil), cardIndices...), intent: why, confidence: conf}
+	}
+	call := func(pLie, threshold float64) aiMove {
+		intent := IntentCallGamble
+		if pLie >= 0.9 {
+			intent = IntentCallSure
+		}
+		return aiMove{action: "call_liar", intent: intent, confidence: clampNum(0.5+(pLie-threshold)*1.5, 0.2, 0.98)}
+	}
+	oneOrTwo := func(two bool) int {
+		if two {
+			return 2
+		}
+		return 1
+	}
+
+	// --- Level 0, 实习生: forgets the true card, panics, lies in clumsy handfuls ---
 	if diff == 0 {
-		if st.LastPlay != nil {
-			opponentEmptied := len(st.Seats[st.LastPlay.Seat].Hand) == 0
-			playedCount := len(st.LastPlay.Cards)
+		if facing != nil {
+			opponentEmptied := len(st.Seats[facing.Seat].Hand) == 0
+			playedCount := len(facing.Cards)
 			basePanic := 0.34
 			if st.GameMode == "chaos" {
 				basePanic = 0.48
 			} else if st.GameMode == "devil" {
-				basePanic = 0.40
+				basePanic = 0.4
 			}
 			naiveCallProb := basePanic
 			if opponentEmptied || playedCount >= 3 {
 				naiveCallProb = 0.42
 			}
-			if rand.Float64() < naiveCallProb {
-				return aiMove{action: "call_liar"}
+			if rnd() < naiveCallProb {
+				return aiMove{action: "call_liar", intent: IntentCallGamble, confidence: 0.3}
 			}
 		}
 		if st.GameMode == "chaos" {
-			if len(lieIdx) > 0 && rand.Float64() < 0.72 {
-				return aiMove{action: "play_cards", cardIndices: []int{lieIdx[0]}}
+			if len(lieIdx) > 0 && rnd() < 0.72 {
+				return play([]int{lieIdx[0]}, "", -1)
 			}
 			if len(truthIdx) > 0 {
-				return aiMove{action: "play_cards", cardIndices: []int{truthIdx[0]}}
+				return play([]int{truthIdx[0]}, "", -1)
 			}
-			return aiMove{action: "play_cards", cardIndices: []int{0}}
+			return play([]int{0}, "", -1)
 		}
-		if devilIdx >= 0 && (len(seat.Hand) == 1 || rand.Float64() < 0.12) {
-			return aiMove{action: "play_cards", cardIndices: []int{devilIdx}}
+		if devilIdx >= 0 && (handN == 1 || rnd() < 0.12) {
+			return play([]int{devilIdx}, "", -1)
 		}
-		nonDevil := make([]int, 0, len(seat.Hand))
+		nonDevil := make([]int, 0, handN)
 		for i := range seat.Hand {
 			if i != devilIdx {
 				nonDevil = append(nonDevil, i)
 			}
 		}
-		if len(nonDevil) > 0 && rand.Float64() < 0.6 {
-			shuffled := shuffleInts(nonDevil)
-			want := 1
-			if rand.Float64() < 0.55 {
-				want = 2
-			}
-			cnt := minInt(maxN, minInt(len(shuffled), want))
-			return aiMove{action: "play_cards", cardIndices: shuffled[:cnt]}
+		if len(nonDevil) > 0 && rnd() < 0.6 {
+			shuffledIdx := shuffleInts(nonDevil)
+			cnt := minInt(minInt(maxN, len(shuffledIdx)), oneOrTwo(rnd() < 0.55))
+			return play(shuffledIdx[:cnt], "", -1)
 		}
 		if len(truthIdx) > 0 {
-			want := 1
-			if len(truthIdx) >= 2 && rand.Float64() < 0.7 {
-				want = 2
-			}
-			dump := minInt(maxN, minInt(len(truthIdx), want))
-			return aiMove{action: "play_cards", cardIndices: truthIdx[:dump]}
+			dump := minInt(minInt(maxN, len(truthIdx)), oneOrTwo(len(truthIdx) >= 2 && rnd() < 0.7))
+			return play(truthIdx[:dump], "", -1)
 		}
 		if len(lieIdx) > 0 {
-			want := 1
-			if len(lieIdx) >= 2 && rand.Float64() < 0.6 {
-				want = 2
-			}
-			lieCnt := minInt(maxN, minInt(len(lieIdx), want))
-			return aiMove{action: "play_cards", cardIndices: lieIdx[:lieCnt]}
+			lieCnt := minInt(minInt(maxN, len(lieIdx)), oneOrTwo(len(lieIdx) >= 2 && rnd() < 0.6))
+			return play(lieIdx[:lieCnt], "", -1)
 		}
-		return aiMove{action: "play_cards", cardIndices: []int{0}}
+		return play([]int{0}, "", -1)
 	}
 
-	// Difficulty 1: Office Regular
+	// --- Level 1, 老员工: knows the rules, true cards first, an impulsive lie now and then ---
+	if seen && seenTrue < len(facing.Cards) {
+		return aiMove{action: "call_liar", intent: IntentCallSure, confidence: 0.98}
+	}
 	if diff == 1 {
-		if st.LastPlay != nil {
-			prevSeat := &st.Seats[st.LastPlay.Seat]
-			playedCount := len(st.LastPlay.Cards)
-			opponentEmptied := len(prevSeat.Hand) == 0
-			liarProb := 0.14 + float64(playedCount-1)*0.16 + float64(len(truthIdx))*0.055
-			if st.GameMode == "devil" && playedCount == 1 {
-				liarProb += 0.08
+		if facing != nil && !seen {
+			prevSeat := &st.Seats[facing.Seat]
+			playedCount := len(facing.Cards)
+			emptiedBonus := 0.0
+			if len(prevSeat.Hand) == 0 {
+				emptiedBonus = 0.34
 			}
-			if opponentEmptied {
-				liarProb += 0.34
-			}
-			liarProb = math.Max(0.09, math.Min(0.86, liarProb))
-			if rand.Float64() < liarProb {
-				return aiMove{action: "call_liar"}
+			liarProb := 0.14 + float64(playedCount-1)*0.16 + float64(len(truthIdx))*0.055 + emptiedBonus
+			liarProb += lv.Memory * (observedLieRate(prevSeat) - lieRatePrior) * 0.5
+			liarProb *= 1 + 0.25*persona.Call
+			pCall := clampNum(liarProb, 0.09, 0.86)
+			if rnd() < pCall {
+				return aiMove{action: "call_liar", intent: IntentCallGamble, confidence: 0.25 + pCall*0.6}
 			}
 		}
-		if devilIdx >= 0 && (len(seat.Hand) == 1 || (len(st.Pile) <= 2 && rand.Float64() < 0.82) || rand.Float64() < 0.25) {
-			return aiMove{action: "play_cards", cardIndices: []int{devilIdx}}
+		if devilIdx >= 0 && (handN == 1 || rnd() < 0.24) {
+			return play([]int{devilIdx}, "", -1)
 		}
-		if masterIdx >= 0 && rand.Float64() < 0.38 {
-			return aiMove{action: "play_cards", cardIndices: []int{masterIdx}}
+		if masterIdx >= 0 && rnd() < 0.38 {
+			return play([]int{masterIdx}, "", -1)
 		}
-		if chaosIdx >= 0 && rand.Float64() < 0.30 {
-			return aiMove{action: "play_cards", cardIndices: []int{chaosIdx}}
+		if chaosIdx >= 0 && rnd() < 0.3 {
+			return play([]int{chaosIdx}, "", -1)
 		}
 		if len(truthIdx) > 0 {
-			want := 1
-			if len(truthIdx) >= 2 && rand.Float64() < 0.35 {
-				want = 2
+			if len(lieIdx) > 0 && rnd() < lv.ImpulseBluff*(1+0.5*persona.Bluff) {
+				return play([]int{lieIdx[0]}, IntentBluffClumsy, -1)
 			}
-			cnt := minInt(maxN, minInt(len(truthIdx), want))
-			return aiMove{action: "play_cards", cardIndices: truthIdx[:cnt]}
+			cnt := minInt(minInt(maxN, len(truthIdx)), oneOrTwo(len(truthIdx) >= 2 && rnd() < 0.32))
+			return play(truthIdx[:cnt], "", -1)
 		}
 		if len(lieIdx) > 0 {
-			want := 1
-			if maxN > 1 && len(lieIdx) >= 2 && rand.Float64() < 0.24 {
-				want = 2
-			}
-			lieCnt := minInt(maxN, minInt(len(lieIdx), want))
-			return aiMove{action: "play_cards", cardIndices: lieIdx[:lieCnt]}
+			lieCnt := minInt(minInt(maxN, len(lieIdx)), oneOrTwo(maxN > 1 && len(lieIdx) >= 2 && rnd() < 0.2))
+			return play(lieIdx[:lieCnt], "", -1)
 		}
-		return aiMove{action: "play_cards", cardIndices: []int{0}}
+		return play([]int{0}, "", -1)
 	}
 
-	// Combinatorial state for Difficulty 2 & 3
+	// --- Shared reading of the table for levels 2 and 3 ---
 	deckTotal := 20
 	totalTruthInDeck := 8
 	if st.GameMode == "chaos" {
@@ -1308,36 +1645,100 @@ func decideAiTurn(st *TableState, seatIdx int) aiMove {
 	} else if st.GameMode == "devil" {
 		totalTruthInDeck = 7
 	}
-	unknownCards := maxInt(1, deckTotal-len(seat.Hand))
-	remTruth := maxInt(0, totalTruthInDeck-len(truthIdx))
 	hasSafeCard := len(truthIdx) > 0 || devilIdx >= 0 || masterIdx >= 0
-	myRemainingApps := maxInt(1, len(catalog.WorkApps)-len(seat.CheckedApps))
-	myDeathRisk := 1.0 / float64(myRemainingApps)
+	myDeathRisk := seatDeathRisk(seat)
 
-	// Difficulty 2: Senior Lead (calibrated ~1.7x Regular, leaving clear headroom for Director)
+	var nextSeat *SeatState
+	if nextIdx := nextActiveSeat(st, seatIdx); nextIdx != seatIdx {
+		nextSeat = &st.Seats[nextIdx]
+	}
+	blendedCallRate := func(s *SeatState) float64 {
+		return callRatePrior + lv.Memory*(observedCallRate(s)-callRatePrior)
+	}
+	// pCallEst: estimated chance that the next player calls a play of k cards that leaves me handAfter.
+	pCallEst := func(k, handAfter int) float64 {
+		if nextSeat == nil {
+			return 1 // nobody else holds cards: the play is checked for certain
+		}
+		mult := 1.75
+		if k == 1 {
+			mult = 0.8
+		} else if k == 2 {
+			mult = 1.3
+		}
+		p := blendedCallRate(nextSeat) * mult
+		if handAfter == 0 {
+			p *= 1.45
+		}
+		if seatDeathRisk(nextSeat) >= 0.3 {
+			p *= 0.8 // a player close to overtime is slow to call
+		}
+		return clampNum(p, 0.03, 0.95)
+	}
+	// plannedBluffChance: chance of lying now on purpose, to keep a true card for a later and more dangerous play.
+	plannedBluffChance := func() float64 {
+		if lv.PlanBluff <= 0 || len(truthIdx) == 0 || len(lieIdx) == 0 || nextSeat == nil {
+			return 0
+		}
+		pNow := pCallEst(1, handN-1)
+		othersMaxHand := 0
+		tableRate := 0.0
+		for _, s := range otherHolders {
+			if len(s.Hand) > othersMaxHand {
+				othersMaxHand = len(s.Hand)
+			}
+			tableRate += blendedCallRate(s)
+		}
+		tableRate /= float64(maxInt(1, len(otherHolders)))
+		var base float64
+		if othersMaxHand <= 1 && handN >= 2 && len(truthIdx) == 1 {
+			// Everyone else is about to run out: my last card will be checked for certain. Keep the true one for it.
+			base = 1.4 * (1 - pNow)
+		} else {
+			// A table that lets plays pass runs its rounds deep, and deep rounds are won with true cards.
+			passive := clampNum(1-tableRate/callRatePrior, 0, 1)
+			base = (passive * clampNum(1-pNow/0.25, 0, 1)) / float64(len(truthIdx))
+			if handN < 3 {
+				base *= 0.5
+			}
+		}
+		p := lv.PlanBluff * base * (1 + 0.3*persona.Bluff) * (1 - 0.6*myDeathRisk)
+		return clampNum(p, 0, 0.9)
+	}
+	// trapChance: chance of laying two true cards at once. It looks greedy, and a caller pays for it.
+	trapChance := func() float64 {
+		if lv.TrapRate <= 0 || maxN < 2 || len(truthIdx) < 3 || nextSeat == nil {
+			return 0
+		}
+		eager := clampNum((blendedCallRate(nextSeat)-callRatePrior)/0.2, 0, 1)
+		p := lv.TrapRate * (0.25 + 1.5*eager) * (1 + 0.3*persona.Bait + 0.2*persona.Showy)
+		return clampNum(p, 0, 0.8)
+	}
+
+	// --- Level 2, 老油条: counts the deck, baits with DEVIL / MASTER, saves a true card when the table is asleep ---
 	if diff == 2 {
-		if st.LastPlay != nil {
-			prevSeat := &st.Seats[st.LastPlay.Seat]
-			playedCount := len(st.LastPlay.Cards)
+		unknownCards := maxInt(1, deckTotal-handN)
+		remTruth := maxInt(0, totalTruthInDeck-heldTrue)
+		if facing != nil && !seen {
+			prevSeat := &st.Seats[facing.Seat]
+			playedCount := len(facing.Cards)
 			opponentEmptied := len(prevSeat.Hand) == 0
 
-			endgameRate := 0.14
-			if st.GameMode == "devil" {
-				endgameRate = 0.40
-			}
-			spotsEndgame := otherAliveWithCards == 0 && rand.Float64() < endgameRate
+			spotsEndgame := otherAliveWithCards == 0 && rnd() < 0.25
 			if spotsEndgame && !hasSafeCard && chaosIdx < 0 {
-				return aiMove{action: "call_liar"}
+				return aiMove{action: "call_liar", intent: IntentCallGamble, confidence: 0.5}
 			}
 			if !(spotsEndgame && hasSafeCard) {
 				pAllTruth := hypergeomAllTruth(unknownCards, remTruth, playedCount)
 				prevHandBefore := len(prevSeat.Hand) + playedCount
-				selectionBoost := 1.0 + 0.1*float64(prevHandBefore-playedCount)
+				var selectionBoost float64
 				if playedCount == 1 {
-					selectionBoost = 1.0 + 0.28*float64(minInt(4, prevHandBefore-1))
+					selectionBoost = 1 + 0.28*float64(minInt(4, prevHandBefore-1))
+				} else {
+					selectionBoost = 1 + 0.1*float64(prevHandBefore-playedCount)
 				}
 				estTruth := math.Min(0.95, pAllTruth*selectionBoost)
-				pLie := 1.0 - estTruth
+				pLie := 1 - estTruth
 				if opponentEmptied && playedCount >= 2 {
 					pLie = math.Min(0.95, pLie+0.16)
 				}
@@ -1345,9 +1746,9 @@ func decideAiTurn(st *TableState, seatIdx int) aiMove {
 
 				if st.GameMode == "devil" && playedCount == 1 && devilIdx < 0 {
 					if hasSafeCard {
-						pLie *= 0.32
+						pLie *= 0.4
 					} else {
-						pLie *= 0.52
+						pLie *= 0.58
 					}
 				}
 				if st.GameMode == "chaos" && (masterIdx < 0 || chaosIdx < 0) {
@@ -1358,65 +1759,73 @@ func decideAiTurn(st *TableState, seatIdx int) aiMove {
 					}
 				}
 
-				thresh := 0.53
+				base := 0.55
 				if hasSafeCard && aliveN >= 3 {
-					thresh = 0.60
+					base = 0.62
 				}
-				if pLie+(rand.Float64()-0.5)*0.30 >= thresh {
-					return aiMove{action: "call_liar"}
+				thresh := base - 0.04*persona.Call
+				if pLie+(rnd()-0.5)*0.28 >= thresh {
+					return call(pLie, thresh)
 				}
 			}
 		}
 
 		if devilIdx >= 0 {
-			if len(seat.Hand) == 2 && len(truthIdx) == 1 && rand.Float64() < 0.75 {
-				return aiMove{action: "play_cards", cardIndices: []int{truthIdx[0]}}
+			if handN == 2 && len(truthIdx) == 1 && rnd() < 0.6 {
+				return play([]int{truthIdx[0]}, "", -1)
 			}
-			if len(truthIdx) == 0 || len(seat.Hand) == 1 || (len(st.Pile) >= 3 && rand.Float64() < 0.7) {
-				return aiMove{action: "play_cards", cardIndices: []int{devilIdx}}
+			if len(truthIdx) == 0 || handN == 1 || rnd() < 0.6 {
+				return play([]int{devilIdx}, "", -1)
 			}
 		}
-		if masterIdx >= 0 && (len(truthIdx) == 0 || len(seat.Hand) == 1 || rand.Float64() < 0.58) {
-			return aiMove{action: "play_cards", cardIndices: []int{masterIdx}}
+		if masterIdx >= 0 && (len(truthIdx) == 0 || handN == 1 || rnd() < 0.58) {
+			return play([]int{masterIdx}, "", -1)
 		}
 		if len(truthIdx) > 0 {
-			want := 1
-			if len(truthIdx) >= 2 && rand.Float64() < 0.22 {
-				want = 2
+			if pBluff := plannedBluffChance(); pBluff > 0 && rnd() < pBluff {
+				return play([]int{lieIdx[0]}, IntentBluffPlanned, -1)
 			}
-			cnt := minInt(maxN, minInt(len(truthIdx), want))
-			return aiMove{action: "play_cards", cardIndices: truthIdx[:cnt]}
+			if pTrap := trapChance(); pTrap > 0 && rnd() < pTrap {
+				return play(truthIdx[:2], IntentTrap, -1)
+			}
+			cnt := minInt(minInt(maxN, len(truthIdx)), oneOrTwo(len(truthIdx) >= 2 && rnd() < 0.16))
+			return play(truthIdx[:cnt], "", -1)
 		}
 		if chaosIdx >= 0 {
-			return aiMove{action: "play_cards", cardIndices: []int{chaosIdx}}
+			return play([]int{chaosIdx}, "", -1)
 		}
 		if len(lieIdx) > 0 {
-			want := 1
-			if maxN > 1 && len(lieIdx) >= 2 && rand.Float64() < 0.12 {
-				want = 2
-			}
-			lieCnt := minInt(maxN, minInt(len(lieIdx), want))
-			return aiMove{action: "play_cards", cardIndices: lieIdx[:lieCnt]}
+			lieCnt := minInt(minInt(maxN, len(lieIdx)), oneOrTwo(maxN > 1 && len(lieIdx) >= 2 && rnd() < 0.08))
+			return play(lieIdx[:lieCnt], "", -1)
 		}
-		return aiMove{action: "play_cards", cardIndices: []int{0}}
+		return play([]int{0}, "", -1)
 	}
 
-	// Difficulty 3: Ruthless Director
-	if st.LastPlay != nil {
-		prevSeat := &st.Seats[st.LastPlay.Seat]
-		playedCount := len(st.LastPlay.Cards)
+	// --- Level 3, 老狐狸: remembers its own cards and everyone's habits, plans the round, lies when it is cheap ---
+	myPlayedTruth := 0
+	for _, c := range seat.RoundPlayed {
+		if isCardTruthful(c, asked) {
+			myPlayedTruth++
+		}
+	}
+	unknownCards := maxInt(1, deckTotal-handN-len(seat.RoundPlayed))
+	remTruth := maxInt(0, totalTruthInDeck-heldTrue-myPlayedTruth)
+
+	if facing != nil && !seen {
+		prevSeat := &st.Seats[facing.Seat]
+		playedCount := len(facing.Cards)
 		opponentEmptied := len(prevSeat.Hand) == 0
 
 		if otherAliveWithCards == 0 {
 			if hasSafeCard {
-				// Fall through to play guaranteed-win truth / DEVIL / MASTER
+				// Never challenge: the next play is checked for certain, and a true card (or DEVIL / MASTER) wins it.
 			} else if chaosIdx >= 0 {
 				pT := hypergeomAllTruth(unknownCards, remTruth, playedCount)
 				if pT < 0.32 && myDeathRisk > 0.34 {
-					return aiMove{action: "call_liar"}
+					return call(1-pT, 0.5)
 				}
 			} else {
-				return aiMove{action: "call_liar"}
+				return aiMove{action: "call_liar", intent: IntentCallGamble, confidence: 0.5}
 			}
 		} else {
 			pAllTruth := hypergeomAllTruth(unknownCards, remTruth, playedCount)
@@ -1434,36 +1843,35 @@ func decideAiTurn(st *TableState, seatIdx int) aiMove {
 			}
 
 			if pAllTruth == 0 && unseenDevil == 0 && unseenMaster == 0 && unseenChaos == 0 {
-				return aiMove{action: "call_liar"}
+				return aiMove{action: "call_liar", intent: IntentCallSure, confidence: 0.98}
 			}
 
 			prevHandBefore := len(prevSeat.Hand) + playedCount
 			pHadEnoughTruth := 0.0
 			if remTruth >= playedCount {
 				if playedCount == 1 {
-					nonTruthPool := maxInt(0, unknownCards-remTruth)
-					pHadEnoughTruth = 1.0 - hypergeomAllTruth(unknownCards, nonTruthPool, minInt(prevHandBefore, unknownCards))
+					pHadEnoughTruth = hypergeomAtLeast(unknownCards, remTruth, prevHandBefore, 1)
 				} else {
-					pHadEnoughTruth = math.Min(0.95, pAllTruth*(1.0+0.25*float64(prevHandBefore-playedCount)))
+					pHadEnoughTruth = math.Min(0.95, pAllTruth*(1+0.25*float64(prevHandBefore-playedCount)))
 				}
 			}
 
-			honestMult := 0.92
+			honestFactor := 0.92
 			if playedCount >= 3 {
-				honestMult = 0.62
+				honestFactor = 0.62
 			} else if playedCount == 2 {
-				honestMult = 0.78
+				honestFactor = 0.78
 			}
-			pHonestPlay := pHadEnoughTruth * honestMult
+			pHonestPlay := pHadEnoughTruth * honestFactor
 			if opponentEmptied && prevHandBefore >= 2 {
 				pHonestPlay *= 0.76
 			}
 
 			repShift := float64(prevSeat.CaughtLies)*0.08 - float64(prevSeat.HonestPlays)*0.035
-			pCatchableLie := math.Max(0, math.Min(1, 1.0-pHonestPlay+repShift))
+			pCatchableLie := clampNum(1-pHonestPlay+repShift, 0, 1)
 
 			if unseenDevil > 0 {
-				pDevilTrap := math.Min(0.35, (1.0/float64(unknownCards))*1.9)
+				pDevilTrap := math.Min(0.35, (1/float64(unknownCards))*1.9)
 				pCatchableLie -= pDevilTrap * (1.15 + myDeathRisk*0.6)
 			}
 			if unseenMaster > 0 || unseenChaos > 0 {
@@ -1476,37 +1884,43 @@ func decideAiTurn(st *TableState, seatIdx int) aiMove {
 			if hasSafeCard && aliveN >= 3 {
 				threshold = 0.68 + myDeathRisk*0.16
 			} else if !hasSafeCard && chaosIdx < 0 {
-				threshold = 0.47 + myDeathRisk*0.08
+				// Nothing true to lay: calling now beats lying later.
+				threshold = 0.38 + myDeathRisk*0.08
 			} else if aliveN == 2 {
 				threshold = 0.52 + myDeathRisk*0.08
 			}
+			// Pressure: a likely liar whose phone is nearly out of safe messages is worth a bolder call.
+			if seatDeathRisk(prevSeat) >= 0.3 {
+				threshold -= 0.04
+			}
+			threshold -= 0.04 * persona.Call
 
 			if pCatchableLie >= threshold {
-				return aiMove{action: "call_liar"}
+				return call(pCatchableLie, threshold)
 			}
 		}
 	}
 
 	if devilIdx >= 0 {
-		if otherAliveWithCards == 0 || len(seat.Hand) == 1 || len(truthIdx) == 0 {
-			return aiMove{action: "play_cards", cardIndices: []int{devilIdx}}
+		if otherAliveWithCards == 0 || handN == 1 || len(truthIdx) == 0 {
+			return play([]int{devilIdx}, "", -1)
 		}
-		if len(seat.Hand) == 2 && len(truthIdx) == 1 {
-			return aiMove{action: "play_cards", cardIndices: []int{truthIdx[0]}}
+		if handN == 2 && len(truthIdx) == 1 {
+			return play([]int{truthIdx[0]}, "", -1)
 		}
-		if len(st.Pile) >= 2 || rand.Float64() < 0.72 {
-			return aiMove{action: "play_cards", cardIndices: []int{devilIdx}}
+		if len(st.Pile) >= 2 || rnd() < 0.72 {
+			return play([]int{devilIdx}, "", -1)
 		}
 	}
 
 	if masterIdx >= 0 {
-		if otherAliveWithCards == 0 || len(seat.Hand) == 1 || len(truthIdx) == 0 {
-			return aiMove{action: "play_cards", cardIndices: []int{masterIdx}}
+		if otherAliveWithCards == 0 || handN == 1 || len(truthIdx) == 0 {
+			return play([]int{masterIdx}, "", -1)
 		}
-		if len(seat.Hand) == 2 && len(truthIdx) == 1 {
-			return aiMove{action: "play_cards", cardIndices: []int{truthIdx[0]}}
+		if handN == 2 && len(truthIdx) == 1 {
+			return play([]int{truthIdx[0]}, "", -1)
 		}
-		return aiMove{action: "play_cards", cardIndices: []int{masterIdx}}
+		return play([]int{masterIdx}, "", -1)
 	}
 
 	if chaosIdx >= 0 {
@@ -1517,7 +1931,7 @@ func decideAiTurn(st *TableState, seatIdx int) aiMove {
 			}
 		}
 		if len(truthIdx) == 0 || (len(seat.CheckedApps) <= 1 && maxOppChecked >= 4) {
-			return aiMove{action: "play_cards", cardIndices: []int{chaosIdx}}
+			return play([]int{chaosIdx}, "", -1)
 		}
 	}
 
@@ -1528,15 +1942,29 @@ func decideAiTurn(st *TableState, seatIdx int) aiMove {
 			if len(truthIdx) == 4 && maxN == 3 {
 				exitCount = 2
 			}
-			return aiMove{action: "play_cards", cardIndices: truthIdx[:exitCount]}
+			// Several true cards in one go look greedy: honest, and bait at the same time.
+			if exitCount >= 2 {
+				return play(truthIdx[:exitCount], IntentTrap, -1)
+			}
+			return play(truthIdx[:exitCount], IntentTruth, -1)
 		}
-		return aiMove{action: "play_cards", cardIndices: []int{truthIdx[0]}}
+		if otherAliveWithCards == 0 {
+			return play([]int{truthIdx[0]}, IntentTrap, 0.95)
+		}
+		if pBluff := plannedBluffChance(); pBluff > 0 && rnd() < pBluff {
+			return play([]int{lieIdx[0]}, IntentBluffPlanned, -1)
+		}
+		if pTrap := trapChance(); pTrap > 0 && rnd() < pTrap {
+			return play(truthIdx[:2], IntentTrap, -1)
+		}
+		return play([]int{truthIdx[0]}, "", -1)
 	}
 
 	if len(lieIdx) > 0 {
-		return aiMove{action: "play_cards", cardIndices: []int{lieIdx[0]}}
+		// No true card left: one card at a time. Two at once gets checked far too often to be worth it.
+		return play([]int{lieIdx[0]}, "", -1)
 	}
-	return aiMove{action: "play_cards", cardIndices: []int{0}}
+	return play([]int{0}, "", -1)
 }
 
 func decideAiTarget(st *TableState, chooserSeat int) int {
@@ -1555,10 +1983,10 @@ func decideAiTarget(st *TableState, chooserSeat int) int {
 	}
 
 	if diff == 0 {
-		return cands[rand.Intn(len(cands))]
+		return cands[rndIntn(len(cands))]
 	}
-	if diff == 1 && rand.Float64() < 0.55 {
-		return cands[rand.Intn(len(cands))]
+	if diff == 1 && rnd() < 0.55 {
+		return cands[rndIntn(len(cands))]
 	}
 	if diff == 2 {
 		shuffled := shuffleInts(cands)
@@ -1571,12 +1999,13 @@ func decideAiTarget(st *TableState, chooserSeat int) int {
 	sort.SliceStable(cands, func(i, j int) bool {
 		a := &st.Seats[cands[i]]
 		b := &st.Seats[cands[j]]
+		// Most opened messages first; ties go to the strongest player at the table.
 		if len(b.CheckedApps) != len(a.CheckedApps) {
-			return len(b.CheckedApps) > len(a.CheckedApps)
+			return len(a.CheckedApps) > len(b.CheckedApps)
 		}
 		threatA := (a.HonestPlays-a.CaughtLies)*2 + len(a.Hand)
 		threatB := (b.HonestPlays-b.CaughtLies)*2 + len(b.Hand)
-		return threatB > threatA
+		return threatA > threatB
 	})
 	return cands[0]
 }
@@ -1586,17 +2015,24 @@ func decideAiPhoneApp(seat *SeatState) string {
 	if len(left) == 0 {
 		return catalog.WorkApps[0]
 	}
-	return left[rand.Intn(len(left))]
+	return left[rndIntn(len(left))]
 }
 
 func executeAutoTurn(st *TableState, seatIdx int, nowMs int64) {
-	mv := decideAiTurn(st, seatIdx)
+	// A bot plays the move it settled on while it was thinking; a person who ran out of time gets a fresh one.
+	mv := directorTurnMove(st, seatIdx)
 	var err error
+	if mv.action == "use_item" {
+		if ApplyUseItem(st, seatIdx, mv.use, nowMs) == nil {
+			return
+		}
+		mv = decideAiTurn(st, seatIdx)
+	}
 	switch mv.action {
 	case "call_liar":
 		err = ApplyCallLiar(st, seatIdx, nowMs, false)
 	case "play_cards":
-		err = ApplyPlayCards(st, seatIdx, mv.cardIndices, nowMs)
+		err = ApplyPlay(st, seatIdx, mv.cardIndices, mv.stamp, nowMs)
 	case "dice_bid":
 		err = ApplyDiceBid(st, seatIdx, mv.quantity, mv.face, nowMs)
 	case "dice_call":
@@ -1680,6 +2116,11 @@ func AdvancePhaseIfDue(st *TableState, nowMs int64) bool {
 			advanceAfterDiceReveal(st, nowMs)
 			return true
 		}
+	case "item_discard", "item_break", "item_shown":
+		if nowMs >= itemPhaseDueMs(st) {
+			advanceItemPhase(st, nowMs)
+			return true
+		}
 	case "playing":
 		if st.TurnSeat < 0 || st.TurnSeat >= len(st.Seats) || !st.Seats[st.TurnSeat].Alive {
 			StartNewRound(st, nowMs)
@@ -1697,7 +2138,7 @@ func AdvancePhaseIfDue(st *TableState, nowMs int64) bool {
 		}
 		c := &st.Seats[*st.ChooserSeat]
 		if !c.Bot && c.Connected && st.DeadlineMs > 0 && nowMs >= EffectiveActionDeadlineMs(st, c) {
-			target := decideAiTarget(st, c.Seat)
+			target := directorTarget(st, c.Seat)
 			if err := ApplyPickTarget(st, c.Seat, target, nowMs); err != nil {
 				StartNewRound(st, nowMs)
 			}
@@ -1710,7 +2151,7 @@ func AdvancePhaseIfDue(st *TableState, nowMs int64) bool {
 		}
 		p := &st.Seats[*st.PunishedSeat]
 		if !p.Bot && p.Connected && st.DeadlineMs > 0 && nowMs >= EffectiveActionDeadlineMs(st, p) {
-			app := decideAiPhoneApp(p)
+			app := directorPhoneApp(st, p.Seat)
 			if err := ApplyPhoneCheck(st, p.Seat, app, nowMs); err != nil {
 				StartNewRound(st, nowMs)
 			}
@@ -1763,7 +2204,7 @@ func StepBotIfDue(st *TableState, nowMs int64) bool {
 			isDue = due > 0 && nowMs >= due
 		}
 		if isDue {
-			target := decideAiTarget(st, c.Seat)
+			target := directorTarget(st, c.Seat)
 			if err := ApplyPickTarget(st, c.Seat, target, nowMs); err != nil {
 				StartNewRound(st, nowMs)
 			}
@@ -1787,7 +2228,10 @@ func StepBotIfDue(st *TableState, nowMs int64) bool {
 			isDue = due > 0 && nowMs >= due
 		}
 		if isDue {
-			app := decideAiPhoneApp(p)
+			if save := directorSave(st, p.Seat); p.Bot && save != nil && ApplyUseItem(st, p.Seat, *save, nowMs) == nil {
+				return true
+			}
+			app := directorPhoneApp(st, p.Seat)
 			if err := ApplyPhoneCheck(st, p.Seat, app, nowMs); err != nil {
 				StartNewRound(st, nowMs)
 			}
@@ -1836,6 +2280,8 @@ func NextWakeupMs(st *TableState, nowMs int64) int64 {
 	}
 
 	switch st.Phase {
+	case "item_discard", "item_break", "item_shown":
+		return itemPhaseDueMs(st)
 	case "playing":
 		if st.TurnSeat >= 0 && st.TurnSeat < len(st.Seats) {
 			next, immediate := applyActorWakeup(&st.Seats[st.TurnSeat])
@@ -1863,6 +2309,22 @@ func NextWakeupMs(st *TableState, nowMs int64) int64 {
 	}
 
 	return target
+}
+
+// NightDawnS is 06:00 on the wall clock (seconds since 23:52), which it never reaches: a page that reports more is not believed.
+const NightDawnS = 6*3600 + 8*60
+
+// ReportNight takes a page's wall clock (seconds since 23:52) at server time nowMs: the match's clock is the furthest of them, so it is
+// never behind what one of its people saw before. Compared as run on at the clock's own pace. As reportNight in gameEngine.ts.
+func ReportNight(st *TableState, wall *float64, nowMs int64) bool {
+	if wall == nil || math.IsNaN(*wall) || math.IsInf(*wall, 0) || *wall < 0 || *wall >= NightDawnS {
+		return false
+	}
+	if was := st.Night; was != nil && *wall-float64(nowMs)/1000 <= was.Wall-float64(was.At)/1000 {
+		return false
+	}
+	st.Night = &types.NightMark{Wall: jsRound(*wall*1000) / 1000, At: nowMs}
+	return true
 }
 
 func ToPublicState(st *TableState) types.PublicGameState {
@@ -1900,6 +2362,9 @@ func ToPublicState(st *TableState) types.PublicGameState {
 			Seat:  st.LastPlay.Seat,
 			Count: len(st.LastPlay.Cards),
 		}
+		if st.Items != nil {
+			lastPlay.Target = st.LastPlay.Target
+		}
 	}
 
 	var reveal *types.RevealInfo
@@ -1911,6 +2376,7 @@ func ToPublicState(st *TableState) types.PublicGameState {
 			WasLie:         st.Reveal.WasLie,
 			SpecialTrigger: st.Reveal.SpecialTrigger,
 			PunishedSeats:  cloneInts(st.Reveal.PunishedSeats),
+			Target:         st.Reveal.Target,
 		}
 	}
 
@@ -1967,6 +2433,8 @@ func ToPublicState(st *TableState) types.PublicGameState {
 		TargetCard:    st.TargetCard,
 		TurnSeat:      st.TurnSeat,
 		DeadlineMs:    st.DeadlineMs,
+		StartedAt:     st.StartedAt,
+		Night:         st.Night,
 		PileCount:     len(st.Pile),
 		LastPlay:      lastPlay,
 		Reveal:        reveal,
@@ -1981,6 +2449,7 @@ func ToPublicState(st *TableState) types.PublicGameState {
 		RankDeltaWin:  st.RankDeltaWin,
 		RankDeltaLoss: st.RankDeltaLoss,
 		Seats:         pubSeats,
+		Items:         publicItems(st),
 	}
 }
 

@@ -1,0 +1,345 @@
+{
+ "recipe": [
+  "windfall4"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "outfit_windfall": {
+   "class": "cloth"
+  },
+  "outfit_windfall_gem": {
+   "class": "leather",
+   "roughness": 0.22,
+   "env": 0.9
+  },
+  "outfit_windfall_leather": {
+   "class": "leather",
+   "roughness": 0.36
+  },
+  "outfit_windfall_satin": {
+   "class": "satin",
+   "roughness": 0.5,
+   "env": 0.55
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "pyjama_trunk",
+   "attach": "copies of the garment, with its weights",
+   "triangles": 1526,
+   "materials": [
+    "outfit_windfall_satin"
+   ],
+   "worst_stretch": 2.4,
+   "failing_poses": {
+    "rest@2": {
+     "worst_stretch": 1.0,
+     "long_edges": 0,
+     "in_cushion": 7,
+     "under_floor": 0
+    },
+    "play@2": {
+     "worst_stretch": 2.4,
+     "long_edges": 4,
+     "in_cushion": 7,
+     "under_floor": 0
+    },
+    "slam@2": {
+     "worst_stretch": 2.31,
+     "long_edges": 3,
+     "in_cushion": 8,
+     "under_floor": 0
+    },
+    "slam_reach@2": {
+     "worst_stretch": 2.26,
+     "long_edges": 2,
+     "in_cushion": 3,
+     "under_floor": 0
+    },
+    "phone@2": {
+     "worst_stretch": 2.4,
+     "long_edges": 5,
+     "in_cushion": 6,
+     "under_floor": 0
+    },
+    "phone_up@2": {
+     "worst_stretch": 1.3,
+     "long_edges": 0,
+     "in_cushion": 6,
+     "under_floor": 0
+    },
+    "rest@0": {
+     "worst_stretch": 1.57,
+     "long_edges": 0,
+     "in_cushion": 7,
+     "under_floor": 0
+    },
+    "play@0": {
+     "worst_stretch": 2.02,
+     "long_edges": 2,
+     "in_cushion": 7,
+     "under_floor": 0
+    },
+    "slam@0": {
+     "worst_stretch": 2.29,
+     "long_edges": 4,
+     "in_cushion": 8,
+     "under_floor": 0
+    },
+    "slam_reach@0": {
+     "worst_stretch": 2.22,
+     "long_edges": 2,
+     "in_cushion": 3,
+     "under_floor": 0
+    },
+    "phone@0": {
+     "worst_stretch": 2.35,
+     "long_edges": 3,
+     "in_cushion": 7,
+     "under_floor": 0
+    },
+    "phone_up@0": {
+     "worst_stretch": 1.34,
+     "long_edges": 0,
+     "in_cushion": 6,
+     "under_floor": 0
+    },
+    "phone_2@0": {
+     "worst_stretch": 1.34,
+     "long_edges": 0,
+     "in_cushion": 6,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "pyjama_sleeves",
+   "attach": "copies of the garment, with its weights",
+   "triangles": 894,
+   "materials": [
+    "outfit_windfall_satin"
+   ],
+   "worst_stretch": 2.4,
+   "failing_poses": {
+    "play@2": {
+     "worst_stretch": 2.4,
+     "long_edges": 6,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam@2": {
+     "worst_stretch": 2.31,
+     "long_edges": 4,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@2": {
+     "worst_stretch": 2.26,
+     "long_edges": 7,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone@2": {
+     "worst_stretch": 2.4,
+     "long_edges": 11,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "play@0": {
+     "worst_stretch": 2.02,
+     "long_edges": 3,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam@0": {
+     "worst_stretch": 2.29,
+     "long_edges": 6,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@0": {
+     "worst_stretch": 2.22,
+     "long_edges": 7,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone@0": {
+     "worst_stretch": 2.35,
+     "long_edges": 8,
+     "in_cushion": 0,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "pyjama_trousers",
+   "attach": "copies of the garment, with its weights",
+   "triangles": 1730,
+   "materials": [
+    "outfit_windfall_satin"
+   ],
+   "worst_stretch": 1.23,
+   "failing_poses": {
+    "rest@2": {
+     "worst_stretch": 1.0,
+     "long_edges": 0,
+     "in_cushion": 13,
+     "under_floor": 0
+    },
+    "play@2": {
+     "worst_stretch": 1.04,
+     "long_edges": 0,
+     "in_cushion": 14,
+     "under_floor": 0
+    },
+    "slam@2": {
+     "worst_stretch": 1.15,
+     "long_edges": 0,
+     "in_cushion": 13,
+     "under_floor": 0
+    },
+    "slam_reach@2": {
+     "worst_stretch": 1.23,
+     "long_edges": 0,
+     "in_cushion": 14,
+     "under_floor": 0
+    },
+    "phone@2": {
+     "worst_stretch": 1.23,
+     "long_edges": 0,
+     "in_cushion": 13,
+     "under_floor": 0
+    },
+    "phone_up@2": {
+     "worst_stretch": 1.07,
+     "long_edges": 0,
+     "in_cushion": 13,
+     "under_floor": 0
+    },
+    "rest@0": {
+     "worst_stretch": 1.09,
+     "long_edges": 0,
+     "in_cushion": 13,
+     "under_floor": 0
+    },
+    "play@0": {
+     "worst_stretch": 1.05,
+     "long_edges": 0,
+     "in_cushion": 13,
+     "under_floor": 0
+    },
+    "slam@0": {
+     "worst_stretch": 1.02,
+     "long_edges": 0,
+     "in_cushion": 14,
+     "under_floor": 0
+    },
+    "slam_reach@0": {
+     "worst_stretch": 1.1,
+     "long_edges": 0,
+     "in_cushion": 14,
+     "under_floor": 0
+    },
+    "phone@0": {
+     "worst_stretch": 1.16,
+     "long_edges": 0,
+     "in_cushion": 13,
+     "under_floor": 0
+    },
+    "phone_up@0": {
+     "worst_stretch": 1.21,
+     "long_edges": 0,
+     "in_cushion": 13,
+     "under_floor": 0
+    },
+    "phone_2@0": {
+     "worst_stretch": 1.22,
+     "long_edges": 0,
+     "in_cushion": 13,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "pyjama_collar",
+   "attach": "copies of the garment, with its weights",
+   "triangles": 260,
+   "materials": [
+    "outfit_windfall_satin"
+   ],
+   "worst_stretch": 1.54,
+   "failing_poses": {}
+  },
+  {
+   "name": "collar_edge",
+   "attach": "the collar's own edge",
+   "triangles": 620,
+   "materials": [
+    "outfit_windfall_satin"
+   ],
+   "worst_stretch": 1.35,
+   "failing_poses": {}
+  },
+  {
+   "name": "chain",
+   "attach": "surface under it (links and medallion anchored)",
+   "triangles": 5510,
+   "materials": [
+    "outfit_windfall_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "cap_badge",
+   "attach": "bone: head",
+   "triangles": 108,
+   "materials": [
+    "outfit_windfall_satin"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "cap_crown",
+   "attach": "copies of the library's cap, with its weights",
+   "triangles": 2482,
+   "materials": [
+    "outfit_windfall_satin"
+   ],
+   "worst_stretch": 1.02,
+   "failing_poses": {}
+  },
+  {
+   "name": "cap_peak",
+   "attach": "copies of the library's cap, with its weights",
+   "triangles": 432,
+   "materials": [
+    "outfit_windfall_satin"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "watch_and_ring",
+   "attach": "bones: lowerarm_l, ring_01_r, index_01_r",
+   "triangles": 640,
+   "materials": [
+    "outfit_windfall_leather",
+    "outfit_windfall_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 34,
+ "edited": [
+  "top_jpujolar_male_pajamas_01.glb",
+  "headwear_toigo_maga_hat.glb"
+ ],
+ "props_glb_bytes": 2447716,
+ "triangles": 14202,
+ "materials": 3
+}

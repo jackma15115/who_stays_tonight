@@ -1,0 +1,36 @@
+{
+ "recipe": [
+  "usual_xiao_tang"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_usual_plain": {
+   "class": "cloth"
+  }
+ },
+ "notes": [
+  "Top_joepal_crude_t-shirt_female: draped on the seated figure, 4% of width"
+ ],
+ "pieces": [
+  {
+   "name": "hair_tie",
+   "attach": "bones: the forearm's own",
+   "triangles": 480,
+   "materials": [
+    "outfit_usual_plain"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "top_joepal_crude_t-shirt_female.glb",
+  "bottom_toigo_wool_pants.glb",
+  "shoes_shoes06.glb"
+ ],
+ "props_glb_bytes": 47360,
+ "triangles": 480,
+ "materials": 1
+}

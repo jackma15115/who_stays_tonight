@@ -1,0 +1,72 @@
+{
+  "base": "wang_jie",
+  "outfit": "wang_jie.usual",
+  "garments": [
+    {
+      "slot": "top",
+      "asset": "toigo_fisherman_sweater"
+    },
+    {
+      "slot": "bottom",
+      "asset": "toigo_wool_pants"
+    },
+    {
+      "slot": "shoes",
+      "asset": "toigo_ballet_flats"
+    },
+    {
+      "slot": "eyewear",
+      "asset": "spamrakuen_sagerfrogs_glasses_02"
+    }
+  ],
+  "dyes": {
+    "top": {
+      "flat": true,
+      "parts": {
+        "rest": "#7b8089"
+      }
+    },
+    "bottom": {
+      "flat": true,
+      "parts": {
+        "rest": "#333a49"
+      }
+    }
+  },
+  "tailor": {
+    "top": {
+      "cloth": "fisherman",
+      "ribs": [
+        0.5,
+        0.6
+      ],
+      "folds": 0,
+      "seams": 0.7,
+      "relief": 0.9,
+      "fade": 0.35,
+      "quality": 70
+    },
+    "bottom": {
+      "cloth": "wool",
+      "folds": 1.3,
+      "seams": 1,
+      "relief": 0.5,
+      "fade": 0.25,
+      "hems": [
+        {
+          "from": 0,
+          "to": 0.3,
+          "deep": 0.02
+        }
+      ]
+    }
+  },
+  "bare_arms": {
+    "l": 0.62,
+    "r": 0.5
+  },
+  "legs": "together",
+  "props": [
+    "usual_wang_jie"
+  ]
+}

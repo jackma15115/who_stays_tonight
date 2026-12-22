@@ -7,13 +7,19 @@
  */
 
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import { GO_SERVER_BINARY, runEsbuild, tmpPath } from './platform_support.mjs';
+
+// The AI seats think like people (ten seconds and more before they lay cards). Tests do not wait
+// for that: the servers started here run the bots five times faster, unless AI_PACE says otherwise.
+process.env.AI_PACE ??= '0.2';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -153,16 +159,11 @@ class MiniWs {
 }
 
 async function verifyBehaviorTreeMonteCarlo() {
-  const esbuildBin = [
-    path.join(ROOT, 'node_modules', '.bin', 'esbuild'),
-    '/app/node_modules/.bin/esbuild',
-    '/opt/react-compiler/node_modules/.bin/esbuild',
-  ].find((c) => fs.existsSync(c));
-  const tmpBundle = `/tmp/pose_bt_test_${process.pid}.mjs`;
-  execFileSync(
-    esbuildBin,
+  const tmpBundle = tmpPath(`pose_bt_test_${process.pid}.mjs`);
+  runEsbuild(
     ['shared/poseBehaviorTree.ts', '--bundle', '--format=esm', '--platform=node', `--outfile=${tmpBundle}`],
     { cwd: ROOT },
+    ROOT,
   );
   const btMod = await import(pathToFileURL(tmpBundle).href);
   fs.rmSync(tmpBundle, { force: true });
@@ -339,7 +340,7 @@ async function main() {
   await verifyBehaviorTreeMonteCarlo();
 
   const workerPort = await getFreePort();
-  await verifyLiveServerPoseSync('Cloudflare Worker RoomDO', 'node', [
+  await verifyLiveServerPoseSync('Cloudflare Worker RoomDO', process.execPath, [
     path.join(ROOT, 'scripts', 'e2e_local_server.mjs'),
     '--port',
     String(workerPort),
@@ -347,8 +348,11 @@ async function main() {
     'ALL_IN_ONE',
   ]);
 
-  const goBin = '/tmp/overtime-go-server';
-  if (fs.existsSync(goBin)) {
+  // The Go server is the one scripts/test_cluster_3modes_e2e.mjs builds; without it only the Worker is checked.
+  const goBin = GO_SERVER_BINARY;
+  if (!fs.existsSync(goBin)) {
+    console.log(`  [SKIP] Golang Room Server: no Go server at ${goBin} (scripts/test_cluster_3modes_e2e.mjs builds it)`);
+  } else {
     const goPort = await getFreePort();
     await verifyLiveServerPoseSync('Golang Room Server', goBin, [
       '--port',

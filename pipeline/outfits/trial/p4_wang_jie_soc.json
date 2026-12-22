@@ -1,0 +1,52 @@
+{
+  "base": "wang_jie",
+  "outfit": "wang_jie.socialite",
+  "garments": [
+    {
+      "slot": "shoes",
+      "asset": "toigo_ballet_flats"
+    },
+    {
+      "slot": "eyewear",
+      "asset": "spamrakuen_sagerfrogs_glasses_02"
+    }
+  ],
+  "dyes": {
+    "shoes": {
+      "color": "#17171a",
+      "flat": true
+    }
+  },
+  "tints": {
+    "hair": "#514a49",
+    "eyewear": "#7a4a1e"
+  },
+  "surfaces": {
+    "shoes": "leather"
+  },
+  "look": {
+    "lips": "#8c1f26",
+    "lip_strength": 1,
+    "lip_gradient": 0,
+    "lip_gloss": 0.3,
+    "shadow": "#3c6275",
+    "shadow_strength": 0.3,
+    "liner": 0.85,
+    "lash_line": 1,
+    "lash_strength": 0.95,
+    "highlight": 0.55,
+    "blush_strength": 0.16
+  },
+  "rest_face": {
+    "eyeBlinkLeft": 0.18,
+    "eyeBlinkRight": 0.18,
+    "browOuterUpRight": 0.16,
+    "browOuterUpLeft": 0.06,
+    "mouthPressLeft": 0.1,
+    "mouthPressRight": 0.1
+  },
+  "legs": "together",
+  "props": [
+    "oldmoney4"
+  ]
+}

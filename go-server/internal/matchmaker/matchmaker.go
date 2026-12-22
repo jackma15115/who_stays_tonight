@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -34,6 +35,9 @@ const (
 	wsWriteWait  = 8 * time.Second
 	wsPongWait   = 75 * time.Second
 	wsPingPeriod = 30 * time.Second
+	// A page that is gone may never close its socket, and a frozen tab still answers the socket's own pings: a ticket
+	// whose page has said nothing for this long (pages say "ping" every 5 s) is dropped instead of being matched.
+	silentDropMs = 20_000
 )
 
 type ticketState string
@@ -134,6 +138,7 @@ type ticket struct {
 	hostBaseURL string
 	conn        *mmConn
 	enqueuedAt  int64
+	heardAt     int64 // when its page last said anything (atomic: written by the reader, read by the sweep)
 	state       ticketState
 	aiOffered   bool
 	lastStatus  int64
@@ -263,6 +268,7 @@ func (m *Matchmaker) HandleWebSocket(
 		hostBaseURL: hostBaseURL,
 		conn:        conn,
 		enqueuedAt:  nowMs,
+		heardAt:     nowMs,
 		state:       stateQueued,
 	}
 
@@ -317,6 +323,13 @@ func (m *Matchmaker) readLoop(tk *ticket) {
 			return
 		}
 		_ = tk.conn.ws.SetReadDeadline(time.Now().Add(wsPongWait))
+		if msgType == websocket.TextMessage {
+			atomic.StoreInt64(&tk.heardAt, time.Now().UnixMilli())
+		}
+		if msgType == websocket.TextMessage && len(raw) <= 32 && strings.Contains(string(raw), `"ping"`) {
+			// (only says the page is there: not counted towards the flood)
+			continue
+		}
 		msgCount++
 		if msgCount > 60 || msgType != websocket.TextMessage || len(raw) > 256 {
 			m.mu.Lock()
@@ -423,6 +436,14 @@ func (m *Matchmaker) sweep() {
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
+
+	// 0. Whoever has been silent too long is gone, before anything is made with them
+	for _, tk := range m.tickets {
+		if tk.state != stateDone && nowMs-atomic.LoadInt64(&tk.heardAt) > silentDropMs {
+			m.dropLocked(tk, "silent")
+			tk.conn.close(websocket.CloseNormalClosure, "silent")
+		}
+	}
 
 	// 1. Check expired proposals
 	for pid, p := range m.proposals {
@@ -705,7 +726,7 @@ func (m *Matchmaker) allocateMatchedRoom(group []*ticket, botDifficulty int, gam
 		})
 	}
 	for len(slots) < catalog.TableSize {
-		bot := catalog.MakeBotSlot(validDiff, usedChars)
+		bot := catalog.MakeBotSlot(validDiff, usedChars, catalog.CountDressedBots(slots))
 		usedChars[bot.CharID] = true
 		slots = append(slots, bot)
 	}

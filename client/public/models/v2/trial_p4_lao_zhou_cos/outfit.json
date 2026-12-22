@@ -1,0 +1,69 @@
+{
+ "recipe": [
+  "biker4"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "outfit_biker_leather": {
+   "class": "leather",
+   "roughness": 0.36
+  },
+  "outfit_biker": {
+   "class": "cloth"
+  }
+ },
+ "notes": [
+  "top cut at 0.930 m, 25 skin vertices shown again"
+ ],
+ "pieces": [
+  {
+   "name": "biker_tee",
+   "attach": "surface under it",
+   "triangles": 664,
+   "materials": [
+    "outfit_biker"
+   ],
+   "worst_stretch": 1.16,
+   "failing_poses": {}
+  },
+  {
+   "name": "tucked_tee",
+   "attach": "copy of the body's own surface",
+   "triangles": 528,
+   "materials": [
+    "outfit_biker"
+   ],
+   "worst_stretch": 1.05,
+   "failing_poses": {}
+  },
+  {
+   "name": "biker_front",
+   "attach": "surface under it; the collar turns a little with the neck",
+   "triangles": 3012,
+   "materials": [
+    "outfit_biker_leather"
+   ],
+   "worst_stretch": 1.24,
+   "failing_poses": {}
+  },
+  {
+   "name": "biker_belt",
+   "attach": "surface under it",
+   "triangles": 600,
+   "materials": [
+    "outfit_biker_leather"
+   ],
+   "worst_stretch": 1.4,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "top_toigo_fisherman_sweater.glb",
+  "shoes_shoes01.glb"
+ ],
+ "props_glb_bytes": 1105928,
+ "triangles": 4804,
+ "materials": 2
+}

@@ -1,0 +1,43 @@
+{
+  "base": "tony",
+  "outfit": "tony.cave",
+  "garments": [
+    {
+      "slot": "bottom",
+      "asset": "toigo_wool_pants"
+    },
+    {
+      "slot": "shoes",
+      "asset": "rehmanpolanski_viking_boots"
+    }
+  ],
+  "dyes": {
+    "bottom": {
+      "flat": true,
+      "parts": {
+        "rest": "#4b3826"
+      }
+    }
+  },
+  "surfaces": {
+    "shoes": "leather"
+  },
+  "tailor": {
+    "bottom": {
+      "weave": 0.4,
+      "seams": 1,
+      "folds": 1
+    }
+  },
+  "legs": "apart",
+  "rest_face": {
+    "mouthSmileLeft": 0.22,
+    "mouthSmileRight": 0.06,
+    "browOuterUpLeft": 0.18,
+    "eyeBlinkLeft": 0.1,
+    "eyeBlinkRight": 0.12
+  },
+  "props": [
+    "method4"
+  ]
+}

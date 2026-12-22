@@ -17,7 +17,7 @@ func makeBotInit(roomID, mode string, diffs [4]int) types.RoomInit {
 	used := make(map[string]bool)
 	slots := make([]types.RoomSlotInit, 4)
 	for i := 0; i < 4; i++ {
-		slots[i] = catalog.MakeBotSlot(diffs[i], used)
+		slots[i] = catalog.MakeBotSlot(diffs[i], used, 0)
 	}
 	return types.RoomInit{
 		RoomID:       roomID,
@@ -47,7 +47,7 @@ func TestCatalogParity(t *testing.T) {
 
 	used := make(map[string]bool)
 	for i := 0; i < 4; i++ {
-		slot := catalog.MakeBotSlot(i, used)
+		slot := catalog.MakeBotSlot(i, used, 0)
 		if !slot.Bot || slot.Difficulty != i || slot.CharID == "" || slot.OutfitID == "" {
 			t.Fatalf("invalid bot slot: %+v", slot)
 		}
@@ -303,6 +303,76 @@ func TestEngineDeterministicEdgeCases(t *testing.T) {
 	engine.AdvancePhaseIfDue(stDice, stDice.DeadlineMs)
 	if stDice.Phase != "ended" || stDice.WinnerSeat == nil || *stDice.WinnerSeat != 1 {
 		t.Fatalf("Dice Spot-On triple elimination failed: phase=%s winner=%v", stDice.Phase, stDice.WinnerSeat)
+	}
+}
+
+// A wrong spot-on: only the caller drinks, is out at their last can, and the match goes on without them.
+func TestDiceWrongSpotOn(t *testing.T) {
+	st := engine.CreateTableState(makeBotInit("dice_wrong_spot_on", "dice", [4]int{1, 1, 1, 1}))
+	now := int64(4_000_000)
+	// (five 4s lie there: one too few said, then one too many)
+	for i, said := range []int{4, 6} {
+		st.Seats[0].Dice = []int{1, 1, 4, 2, 3}
+		st.Seats[1].Dice = []int{4, 5, 6, 2, 3}
+		st.Seats[2].Dice = []int{1, 2, 2, 5, 6}
+		st.Seats[3].Dice = []int{2, 3, 5, 6, 6}
+		st.TurnSeat = 0
+		at := now + int64(i)*60_000
+		round := st.Round
+		if err := engine.ApplyDiceBid(st, 0, said, 4, at); err != nil {
+			t.Fatalf("bid of %d failed: %v", said, err)
+		}
+		if err := engine.ApplyDiceCall(st, 1, "spot_on", at+100); err != nil {
+			t.Fatalf("call on %d failed: %v", said, err)
+		}
+		if got := st.DiceReveal.PunishedSeats; len(got) != 1 || got[0] != 1 || st.DiceReveal.ActualCount != 5 {
+			t.Fatalf("a wrong spot-on must cost the caller alone: punished=%v count=%d", got, st.DiceReveal.ActualCount)
+		}
+		if st.Seats[1].EnergyDrinks != i+1 || st.Seats[1].Alive != (i == 0) {
+			t.Fatalf("after %d wrong calls: drinks=%d alive=%v", i+1, st.Seats[1].EnergyDrinks, st.Seats[1].Alive)
+		}
+		engine.AdvancePhaseIfDue(st, st.DeadlineMs)
+		if st.Phase != "playing" || st.Round != round+1 || st.CurrentBid != nil || !st.Seats[st.TurnSeat].Alive {
+			t.Fatalf("the match must go on: phase=%s round=%d bid=%v turn=%d", st.Phase, st.Round, st.CurrentBid, st.TurnSeat)
+		}
+	}
+}
+
+// The time to choose a target runs out on a person: after the grace somebody else is chosen for them, and that one checks.
+func TestChaosChoiceRunsOut(t *testing.T) {
+	init := makeBotInit("chaos_slow_chooser", "chaos", [4]int{1, 1, 1, 1})
+	st := engine.CreateTableState(init)
+	now := int64(5_000_000)
+	st.TurnSeat = 0
+	st.Seats[0].Bot = false
+	st.Seats[0].Connected = true
+	st.Seats[0].Hand = []string{"MASTER", "PRD", "DDL"}
+	st.Seats[0].HandCount = 3
+	if err := engine.ApplyPlayCards(st, 0, []int{0}, now); err != nil {
+		t.Fatalf("MASTER play failed: %v", err)
+	}
+	if err := engine.ApplyCallLiar(st, 1, now+100, false); err != nil {
+		t.Fatalf("call on MASTER failed: %v", err)
+	}
+	engine.AdvancePhaseIfDue(st, st.DeadlineMs)
+	if st.Phase != "choose_target" || st.ChooserSeat == nil || *st.ChooserSeat != 0 {
+		t.Fatalf("expected seat 0 to choose: phase=%s chooser=%v", st.Phase, st.ChooserSeat)
+	}
+	due := st.DeadlineMs
+	for _, early := range []int64{due - 1, due + 1} {
+		if engine.AdvancePhaseIfDue(st, early) || engine.StepBotIfDue(st, early) || st.Phase != "choose_target" {
+			t.Fatalf("chosen for them too early (%d ms from the deadline)", early-due)
+		}
+	}
+	late := due + engine.LatencyGraceMs
+	if wake := engine.NextWakeupMs(st, due); wake <= 0 || wake > late {
+		t.Fatalf("nothing wakes the room when the time is up: wake=%d late=%d", wake, late)
+	}
+	if !engine.AdvancePhaseIfDue(st, late) || st.Phase != "phone_check" || st.PunishedSeat == nil || *st.PunishedSeat == 0 || !st.Seats[*st.PunishedSeat].Alive {
+		t.Fatalf("nobody was chosen: phase=%s punished=%v", st.Phase, st.PunishedSeat)
+	}
+	if err := engine.ApplyPickTarget(st, 0, 1, late+50); err == nil {
+		t.Fatalf("a choice that comes too late must not count")
 	}
 }
 

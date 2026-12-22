@@ -1,0 +1,127 @@
+{
+ "recipe": [
+  "outram4"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "outfit_ram": {
+   "class": "cloth"
+  },
+  "outfit_ram_steel": {
+   "class": "cloth",
+   "roughness": 0.3,
+   "env": 1.1
+  },
+  "outfit_ram_board": {
+   "class": "cloth",
+   "roughness": 0.46,
+   "env": 0.6
+  }
+ },
+ "notes": [
+  "Bottom_toigo_wool_pants: draped on the seated figure, 6% of width",
+  "Bottom_toigo_wool_pants: 140 places drawn in under Top_toigo_fisherman_sweater",
+  "Top_toigo_fisherman_sweater: draped on the seated figure, 5% of width"
+ ],
+ "pieces": [
+  {
+   "name": "jumper_ribs",
+   "attach": "surface under it",
+   "triangles": 1408,
+   "materials": [
+    "outfit_ram"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "bandolier",
+   "attach": "surface under it, arms limited",
+   "triangles": 432,
+   "materials": [
+    "outfit_ram"
+   ],
+   "worst_stretch": 1.22,
+   "failing_poses": {}
+  },
+  {
+   "name": "chest_strap",
+   "attach": "surface under it, arms left out",
+   "triangles": 288,
+   "materials": [
+    "outfit_ram"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "big_module",
+   "attach": "bone: spine_03; its wearer does not see it from his own seat",
+   "triangles": 276,
+   "materials": [
+    "outfit_ram_board",
+    "outfit_light_0",
+    "outfit_light_1",
+    "outfit_light_2",
+    "outfit_light_3",
+    "outfit_ram_steel"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "bar_glow",
+   "attach": "surface under it; not in the wearer's own view",
+   "triangles": 120,
+   "materials": [
+    "outfit_light_halo"
+   ],
+   "worst_stretch": 1.12,
+   "failing_poses": {}
+  },
+  {
+   "name": "small_modules",
+   "attach": "surface under each (anchored)",
+   "triangles": 1496,
+   "materials": [
+    "outfit_ram_board",
+    "outfit_ram"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "cap_modules",
+   "attach": "bone: head",
+   "triangles": 432,
+   "materials": [
+    "outfit_ram",
+    "outfit_ram_board"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "thigh_pocket",
+   "attach": "bone: thigh_r",
+   "triangles": 156,
+   "materials": [
+    "outfit_ram",
+    "outfit_ram_board"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "shoes_shoes03.glb",
+  "bottom_toigo_wool_pants.glb",
+  "bottom_toigo_wool_pants.glb",
+  "top_toigo_fisherman_sweater.glb"
+ ],
+ "props_glb_bytes": 1094796,
+ "triangles": 4608,
+ "materials": 8
+}

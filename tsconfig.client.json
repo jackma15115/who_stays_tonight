@@ -8,7 +8,9 @@
     "noEmit": true,
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
-    "lib": ["ES2022", "DOM", "DOM.Iterable"]
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "baseUrl": ".",
+    "paths": { "@shared/*": ["shared/*"] }
   },
   "include": ["client/src/**/*.ts", "client/src/**/*.tsx", "shared/**/*.ts"]
 }

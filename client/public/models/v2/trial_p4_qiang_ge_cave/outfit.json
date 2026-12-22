@@ -1,0 +1,65 @@
+{
+ "recipe": [
+  "works4"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "outfit_works": {
+   "class": "cloth"
+  },
+  "outfit_works_gem": {
+   "class": "leather",
+   "roughness": 0.22,
+   "env": 0.9
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "works_overalls",
+   "attach": "surface under it",
+   "triangles": 3090,
+   "materials": [
+    "outfit_works"
+   ],
+   "worst_stretch": 1.35,
+   "failing_poses": {}
+  },
+  {
+   "name": "hide_shorts",
+   "attach": "copy of the body's own surface",
+   "triangles": 818,
+   "materials": [
+    "outfit_works"
+   ],
+   "worst_stretch": 1.08,
+   "failing_poses": {}
+  },
+  {
+   "name": "coconut_helmet",
+   "attach": "bone: head",
+   "triangles": 1832,
+   "materials": [
+    "outfit_works",
+    "outfit_works_glow"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "tool_belt",
+   "attach": "its own weights: trunk, then both thighs across the lap",
+   "triangles": 2694,
+   "materials": [
+    "outfit_works"
+   ],
+   "worst_stretch": 1.55,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "props_glb_bytes": 2008972,
+ "triangles": 8434,
+ "materials": 2
+}

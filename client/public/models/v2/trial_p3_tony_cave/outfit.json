@@ -1,0 +1,29 @@
+{
+ "recipe": [
+  "cave_method"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "slot:shoes": {
+   "class": "fur"
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "bone_bow_tie",
+   "attach": "surface under it (anchored)",
+   "triangles": 332,
+   "materials": [
+    "outfit_bone"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "props_glb_bytes": 34188,
+ "triangles": 332,
+ "materials": 1
+}

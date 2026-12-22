@@ -1,0 +1,16 @@
+{
+  "base": "xiao_tang",
+  "outfit": "xiao_tang.cave",
+  "garments": [],
+  "rest_face": {
+    "browInnerUp": 0.3,
+    "mouthPressLeft": 0.14,
+    "mouthPressRight": 0.14,
+    "eyeWideLeft": 0.06,
+    "eyeWideRight": 0.06
+  },
+  "legs": "together",
+  "props": [
+    "intern4"
+  ]
+}

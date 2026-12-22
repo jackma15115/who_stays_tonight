@@ -1,0 +1,201 @@
+{
+ "recipe": [
+  "scholar"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_cloth_f1e9d6": {
+   "class": "cloth"
+  },
+  "outfit_cloth_e8762c": {
+   "class": "satin",
+   "roughness": 0.5
+  },
+  "outfit_cloth_17171a": {
+   "class": "cloth"
+  },
+  "outfit_solid_e8762c": {
+   "class": "cloth"
+  },
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.35
+  },
+  "outfit_stocking_white": {
+   "class": "cloth"
+  },
+  "outfit_strap": {
+   "class": "leather"
+  }
+ },
+ "notes": [
+  "shoes: 0 sock parts dropped, 2 kept; carried back to the flat foot {'l': {'pitch_deg': 40.7, 'toe_box_low_mm': -68.3, 'tip_ahead_mm': 108.1}, 'r': {'pitch_deg': 40.7, 'toe_box_low_mm': -68.3, 'tip_ahead_mm': 108.1}}; 290 skin vertices hidden inside them (list made again), 0 more for the toes"
+ ],
+ "pieces": [
+  {
+   "name": "white_tights",
+   "attach": "copy of the leg's own surface",
+   "triangles": 6044,
+   "materials": [
+    "outfit_stocking_white"
+   ],
+   "worst_stretch": 1.22,
+   "failing_poses": {}
+  },
+  {
+   "name": "flower_ornament",
+   "attach": "bone: head",
+   "triangles": 712,
+   "materials": [
+    "outfit_solid_e8762c",
+    "outfit_solid_f39a3d",
+    "outfit_solid_f7b765",
+    "outfit_solid_8a3d12",
+    "outfit_solid_17171a"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "scholar_skirt",
+   "attach": "its own weights: trunk, then both thighs across the lap",
+   "triangles": 7180,
+   "materials": [
+    "outfit_cloth_f1e9d6",
+    "outfit_cloth_17171a",
+    "outfit_cloth_e8762c"
+   ],
+   "worst_stretch": 1.51,
+   "failing_poses": {}
+  },
+  {
+   "name": "corset",
+   "attach": "surface under it",
+   "triangles": 1120,
+   "materials": [
+    "outfit_cloth_17171a",
+    "outfit_solid_e8762c"
+   ],
+   "worst_stretch": 1.09,
+   "failing_poses": {}
+  },
+  {
+   "name": "tassel_cord",
+   "attach": "surface under it; tassels on the skirt's weights",
+   "triangles": 576,
+   "materials": [
+    "outfit_solid_e8762c"
+   ],
+   "worst_stretch": 2.58,
+   "failing_poses": {
+    "slam@2": {
+     "worst_stretch": 2.05,
+     "long_edges": 2,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@2": {
+     "worst_stretch": 2.39,
+     "long_edges": 2,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam@0": {
+     "worst_stretch": 1.94,
+     "long_edges": 2,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@0": {
+     "worst_stretch": 2.58,
+     "long_edges": 2,
+     "in_cushion": 0,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "capelet",
+   "attach": "surface under it, arms limited",
+   "triangles": 792,
+   "materials": [
+    "outfit_cloth_f1e9d6",
+    "outfit_solid_e8762c"
+   ],
+   "worst_stretch": 1.27,
+   "failing_poses": {}
+  },
+  {
+   "name": "neck_ribbon",
+   "attach": "bones: spine_03, neck_01",
+   "triangles": 332,
+   "materials": [
+    "outfit_cloth_17171a",
+    "outfit_solid_17171a"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "puff_sleeve_l",
+   "attach": "surface under it",
+   "triangles": 252,
+   "materials": [
+    "outfit_cloth_f1e9d6"
+   ],
+   "worst_stretch": 1.14,
+   "failing_poses": {}
+  },
+  {
+   "name": "cuff_l",
+   "attach": "bone: lowerarm",
+   "triangles": 980,
+   "materials": [
+    "outfit_cloth_f1e9d6"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "puff_sleeve_r",
+   "attach": "surface under it",
+   "triangles": 252,
+   "materials": [
+    "outfit_cloth_f1e9d6"
+   ],
+   "worst_stretch": 1.49,
+   "failing_poses": {}
+  },
+  {
+   "name": "cuff_r",
+   "attach": "bone: lowerarm",
+   "triangles": 980,
+   "materials": [
+    "outfit_cloth_f1e9d6"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "book_at_hip",
+   "attach": "bone: pelvis",
+   "triangles": 100,
+   "materials": [
+    "outfit_book_cover",
+    "outfit_book_pages",
+    "outfit_gold",
+    "outfit_strap"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 4,
+ "edited": [
+  "shoes_toigo_stiletto_booties.glb"
+ ],
+ "props_glb_bytes": 819464,
+ "triangles": 19320,
+ "materials": 13
+}

@@ -1,0 +1,44 @@
+{
+ "recipe": [
+  "cave_draft"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_under_shorts": {
+   "class": "cloth"
+  }
+ },
+ "notes": [
+  "dress: cut from 0.430 to 0.515 m (8 cm above the knee joint), 38 skin vertices shown again, hem rolled over 106 vertices"
+ ],
+ "pieces": [
+  {
+   "name": "under_shorts",
+   "attach": "copy of the body's own surface",
+   "triangles": 1048,
+   "materials": [
+    "outfit_under_shorts"
+   ],
+   "worst_stretch": 1.2,
+   "failing_poses": {}
+  },
+  {
+   "name": "hair_bone",
+   "attach": "bone: head",
+   "triangles": 332,
+   "materials": [
+    "outfit_bone"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "dress_toigo_keyhole_neck_dress.glb"
+ ],
+ "props_glb_bytes": 71776,
+ "triangles": 1380,
+ "materials": 2
+}

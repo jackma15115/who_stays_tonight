@@ -1,0 +1,137 @@
+{
+ "recipe": [
+  "scholar4"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_scholar": {
+   "class": "cloth"
+  },
+  "outfit_scholar_gem": {
+   "class": "leather",
+   "roughness": 0.22,
+   "env": 0.9
+  },
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.35
+  }
+ },
+ "notes": [
+  "shoes: 0 sock parts dropped, 2 kept; carried back to the flat foot {'l': {'pitch_deg': 18.6, 'toe_box_low_mm': -18.5, 'tip_ahead_mm': 145.7}, 'r': {'pitch_deg': 18.6, 'toe_box_low_mm': -18.5, 'tip_ahead_mm': 145.7}}; 168 skin vertices hidden inside them (list made again), 0 more for the toes",
+  "stockings: 34 places of the foot drawn into the shoe"
+ ],
+ "pieces": [
+  {
+   "name": "scholar_bodice",
+   "attach": "surface under it",
+   "triangles": 3763,
+   "materials": [
+    "outfit_scholar"
+   ],
+   "worst_stretch": 1.26,
+   "failing_poses": {}
+  },
+  {
+   "name": "scholar_collar",
+   "attach": "bones: spine_03, neck_01",
+   "triangles": 952,
+   "materials": [
+    "outfit_scholar",
+    "outfit_scholar_gem"
+   ],
+   "worst_stretch": 1.12,
+   "failing_poses": {}
+  },
+  {
+   "name": "scholar_sleeve_l",
+   "attach": "bones: upperarm, lowerarm by place along the arm",
+   "triangles": 1070,
+   "materials": [
+    "outfit_scholar"
+   ],
+   "worst_stretch": 1.23,
+   "failing_poses": {}
+  },
+  {
+   "name": "scholar_sleeve_r",
+   "attach": "bones: upperarm, lowerarm by place along the arm",
+   "triangles": 1068,
+   "materials": [
+    "outfit_scholar"
+   ],
+   "worst_stretch": 1.42,
+   "failing_poses": {}
+  },
+  {
+   "name": "boot_laces",
+   "attach": "bone: foot",
+   "triangles": 560,
+   "materials": [
+    "outfit_scholar"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "stockings",
+   "attach": "copy of the leg's own surface",
+   "triangles": 915,
+   "materials": [
+    "outfit_scholar"
+   ],
+   "worst_stretch": 1.06,
+   "failing_poses": {}
+  },
+  {
+   "name": "under_shorts",
+   "attach": "copy of the body's own surface",
+   "triangles": 277,
+   "materials": [
+    "outfit_scholar"
+   ],
+   "worst_stretch": 1.06,
+   "failing_poses": {}
+  },
+  {
+   "name": "scholar_flower",
+   "attach": "bone: head",
+   "triangles": 828,
+   "materials": [
+    "outfit_scholar",
+    "outfit_scholar_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "scholar_skirt",
+   "attach": "its own weights: trunk, then both thighs across the lap",
+   "triangles": 4008,
+   "materials": [
+    "outfit_scholar",
+    "outfit_scholar_gem"
+   ],
+   "worst_stretch": 1.17,
+   "failing_poses": {}
+  },
+  {
+   "name": "scholar_cape",
+   "attach": "surface under it, evened out; the arms' share limited",
+   "triangles": 1156,
+   "materials": [
+    "outfit_scholar"
+   ],
+   "worst_stretch": 1.56,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "shoes_toigo_ankle_boots_female.glb"
+ ],
+ "props_glb_bytes": 2742592,
+ "triangles": 14597,
+ "materials": 2
+}

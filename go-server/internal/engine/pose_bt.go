@@ -2,7 +2,6 @@ package engine
 
 import (
 	"math"
-	"math/rand"
 )
 
 const (
@@ -64,7 +63,7 @@ func poseRound3(v float64) float64 {
 }
 
 func poseJitter(amp float64) float64 {
-	return (rand.Float64()*2 - 1) * amp
+	return (rnd()*2 - 1) * amp
 }
 
 func IsValidPoseGesture(g string) bool {
@@ -142,9 +141,9 @@ func SeatRelativeLookYaw(fromSeat int, toSeat *int) float64 {
 }
 
 func poseAvertYawFrom(fromSeat int, avoidSeat *int) float64 {
-	baseMag := 0.96 + rand.Float64()*0.22
+	baseMag := 0.96 + rnd()*0.22
 	if avoidSeat == nil || *avoidSeat == fromSeat {
-		if rand.Float64() < 0.5 {
+		if rnd() < 0.5 {
 			return -baseMag
 		}
 		return baseMag
@@ -156,7 +155,7 @@ func poseAvertYawFrom(fromSeat int, avoidSeat *int) float64 {
 	if toward < -0.1 {
 		return baseMag
 	}
-	if rand.Float64() < 0.5 {
+	if rnd() < 0.5 {
 		return -baseMag
 	}
 	return baseMag
@@ -265,7 +264,7 @@ func EvaluateBotPoseBT(ctx BotPoseContext, ts int64) SeatPoseFrame {
 	gesture := "none"
 	var lookAtSeat *int
 
-	r := rand.Float64()
+	r := rnd()
 
 	switch diff {
 	case 0:
@@ -299,7 +298,7 @@ func EvaluateBotPoseBT(ctx BotPoseContext, ts int64) SeatPoseFrame {
 					yaw = poseAvertYawFrom(botSeat, focusTarget)
 					pitch = -0.34 - 0.08*danger
 					lean = -0.15
-					if rand.Float64() < 0.55 {
+					if rnd() < 0.55 {
 						gesture = "shake"
 					} else {
 						gesture = "shrug"
@@ -345,7 +344,7 @@ func EvaluateBotPoseBT(ctx BotPoseContext, ts int64) SeatPoseFrame {
 				yaw = poseAvertYawFrom(botSeat, starer) * 0.55
 				pitch = -0.22 - 0.06*danger
 				lean = -0.08
-				if rand.Float64() < 0.45 {
+				if rnd() < 0.45 {
 					gesture = "shrug"
 				}
 				lookAtSeat = nil
@@ -354,7 +353,7 @@ func EvaluateBotPoseBT(ctx BotPoseContext, ts int64) SeatPoseFrame {
 				yaw = SeatRelativeLookYaw(botSeat, starer) + poseJitter(0.06)
 				pitch = -0.03
 				lean = 0.06
-				if rand.Float64() < 0.35 {
+				if rnd() < 0.35 {
 					gesture = "shrug"
 				}
 			} else {
@@ -370,7 +369,7 @@ func EvaluateBotPoseBT(ctx BotPoseContext, ts int64) SeatPoseFrame {
 					yaw = poseAvertYawFrom(botSeat, focusTarget) * 0.52
 					pitch = -0.18 - 0.06*danger
 					lean = -0.06
-					if rand.Float64() < 0.40 {
+					if rnd() < 0.40 {
 						gesture = "shrug"
 					}
 					lookAtSeat = nil
@@ -392,7 +391,7 @@ func EvaluateBotPoseBT(ctx BotPoseContext, ts int64) SeatPoseFrame {
 				yaw = SeatRelativeLookYaw(botSeat, focusTarget) + poseJitter(0.05)
 				pitch = -0.02
 				lean = 0.12
-				if rand.Float64() < 0.45 {
+				if rnd() < 0.45 {
 					gesture = "nod"
 				}
 			} else {
@@ -432,7 +431,7 @@ func EvaluateBotPoseBT(ctx BotPoseContext, ts int64) SeatPoseFrame {
 			yaw = poseAvertYawFrom(botSeat, avoid) * 0.96
 			pitch = -0.30
 			lean = -0.12
-			if rand.Float64() < 0.65 {
+			if rnd() < 0.65 {
 				gesture = "shake"
 			} else {
 				gesture = "shrug"
@@ -463,7 +462,7 @@ func EvaluateBotPoseBT(ctx BotPoseContext, ts int64) SeatPoseFrame {
 				yaw = SeatRelativeLookYaw(botSeat, target) + poseJitter(0.05)
 				pitch = -0.08
 				lean = 0.12
-				if rand.Float64() < 0.30 {
+				if rnd() < 0.30 {
 					gesture = "nod"
 				}
 			}
@@ -499,7 +498,7 @@ func EvaluateBotPoseBT(ctx BotPoseContext, ts int64) SeatPoseFrame {
 			}
 		} else if r < 0.45 {
 			// 45% Ice-Cold Poker Scan
-			if rand.Float64() < 0.5 && focusTarget != nil {
+			if rnd() < 0.5 && focusTarget != nil {
 				lookAtSeat = focusTarget
 				yaw = SeatRelativeLookYaw(botSeat, lookAtSeat)
 			} else {
@@ -530,7 +529,7 @@ func EvaluateBotPoseBT(ctx BotPoseContext, ts int64) SeatPoseFrame {
 			yaw = SeatRelativeLookYaw(botSeat, focusTarget)
 			pitch = -0.02
 			lean = 0.40
-			if rand.Float64() < 0.5 {
+			if rnd() < 0.5 {
 				gesture = "stare"
 			} else {
 				gesture = "taunt"

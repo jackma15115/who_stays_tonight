@@ -62,7 +62,7 @@ const GRAPHIC_NOVEL_PANELS: readonly GraphicNovelPanelSpec[] = [
       w: 374,
       h: 56,
       tailPoints: '214,67 232,86 238,67',
-      linesZh: ['“本局真牌是【合同】——', '我扣两张真牌，你敢掀吗？”'],
+      linesZh: ['“本轮真牌是【合同】——', '我扣两张真牌，你敢掀吗？”'],
       linesEn: ['"TRUE CARD IS [CONTRACT] —', 'TWO CLEAN CARDS. DARE TO CALL?"'],
     },
   },
@@ -85,7 +85,7 @@ const GRAPHIC_NOVEL_PANELS: readonly GraphicNovelPanelSpec[] = [
   {
     num: '04',
     img: '/textures/comic/panel_4.jpg',
-    altZh: '第四格：点开未读红点赌命',
+    altZh: '第四格：硬着头皮点开未读红点',
     altEn: 'Panel 4: Opening an Unread Alert',
     balloon: {
       x: 356,
@@ -93,7 +93,7 @@ const GRAPHIC_NOVEL_PANELS: readonly GraphicNovelPanelSpec[] = [
       w: 270,
       h: 64,
       tailPoints: '382,76 364,100 404,76',
-      linesZh: ['“七条未读藏着一条留守通知…', '点中红点就走不了了！”'],
+      linesZh: ['“七条未读藏着一条加班通知…', '点中它就走不了了！”'],
       linesEn: ['"7 UNREAD ALERTS, 1 FATAL ORDER...', 'TAP WRONG AND YOU STAY!"'],
     },
   },
@@ -321,7 +321,7 @@ export const ComicIntroModal: React.FC<ComicIntroModalProps> = ({ open, lang, on
                 letterSpacing: 0.9,
               }}
             >
-              {lang === 'zh' ? '今晚谁留 · 牌局序章' : 'WHO STAYS TONIGHT · Prologue'}
+              {lang === 'zh' ? '下班别走 · 牌局序章' : 'WHO STAYS TONIGHT · Prologue'}
             </span>
           </div>
 
@@ -368,7 +368,7 @@ export const ComicIntroModal: React.FC<ComicIntroModalProps> = ({ open, lang, on
                   border: '1.5px solid #574e42',
                 }}
               >
-                {lang === 'zh' ? '模式速查' : 'RULES'}
+                {lang === 'zh' ? '玩法速查' : 'RULES'}
               </button>
             </div>
 
@@ -485,7 +485,7 @@ export const ComicIntroModal: React.FC<ComicIntroModalProps> = ({ open, lang, on
               >
                 <strong style={{ color: '#ff6b6b', fontSize: 13 }}>
                   {lang === 'zh'
-                    ? '未读红点赌局：6 条无关消息 · 1 条留守通知'
+                    ? '7 个未读红点：6 条无关消息 · 1 条加班通知'
                     : '1/7 PHONE ROULETTE: 6 SAFE · 1 FATAL P0'}
                 </strong>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>

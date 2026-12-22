@@ -1,0 +1,107 @@
+{
+ "recipe": [
+  "method4"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "outfit_method": {
+   "class": "cloth"
+  },
+  "outfit_method_gem": {
+   "class": "leather",
+   "roughness": 0.22,
+   "env": 0.9
+  },
+  "outfit_fur_method_nap": {
+   "class": "satin",
+   "roughness": 0.72,
+   "env": 0.2
+  }
+ },
+ "notes": [
+  "bottom cut at 0.318 m, 236 skin vertices shown again"
+ ],
+ "pieces": [
+  {
+   "name": "method_jacket",
+   "attach": "surface under it",
+   "triangles": 4574,
+   "materials": [
+    "outfit_method",
+    "outfit_fur_method_nap",
+    "outfit_method_gem"
+   ],
+   "worst_stretch": 1.21,
+   "failing_poses": {}
+  },
+  {
+   "name": "method_lapel",
+   "attach": "surface under it",
+   "triangles": 1700,
+   "materials": [
+    "outfit_fur_method_nap"
+   ],
+   "worst_stretch": 1.11,
+   "failing_poses": {}
+  },
+  {
+   "name": "hide_shorts",
+   "attach": "copy of the body's own surface",
+   "triangles": 614,
+   "materials": [
+    "outfit_method"
+   ],
+   "worst_stretch": 1.11,
+   "failing_poses": {}
+  },
+  {
+   "name": "method_tails",
+   "attach": "its own weights: trunk, then both thighs across the lap",
+   "triangles": 2374,
+   "materials": [
+    "outfit_method",
+    "outfit_fur_method_nap"
+   ],
+   "worst_stretch": 1.59,
+   "failing_poses": {}
+  },
+  {
+   "name": "fang_bow_tie",
+   "attach": "surface under it",
+   "triangles": 1180,
+   "materials": [
+    "outfit_method"
+   ],
+   "worst_stretch": 1.2,
+   "failing_poses": {}
+  },
+  {
+   "name": "wrist_dial",
+   "attach": "bone: lowerarm",
+   "triangles": 208,
+   "materials": [
+    "outfit_method"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "boot_tops",
+   "attach": "bone: calf",
+   "triangles": 2272,
+   "materials": [
+    "outfit_method"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "bottom_toigo_wool_pants.glb"
+ ],
+ "props_glb_bytes": 4153284,
+ "triangles": 12922,
+ "materials": 3
+}

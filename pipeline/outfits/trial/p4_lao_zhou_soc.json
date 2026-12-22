@@ -1,0 +1,76 @@
+{
+  "base": "lao_zhou",
+  "outfit": "lao_zhou.socialite",
+  "garments": [
+    {
+      "slot": "top",
+      "asset": "toigo_suit_with_dinner_jacket"
+    },
+    {
+      "slot": "shoes",
+      "asset": "toigo_men_s_loafers"
+    }
+  ],
+  "remove": {
+    "top": [
+      "bowtie"
+    ]
+  },
+  "dyes": {
+    "top": {
+      "flat": true,
+      "parts": {
+        "jacket": "#3d0c16",
+        "trousers": "#1b1b20",
+        "collar": "#e2dacc",
+        "shirt": "#dad1c2",
+        "buttons": "#141318",
+        "rest": "#d3ccbf"
+      }
+    },
+    "shoes": "#141416"
+  },
+  "tailor": {
+    "top": {
+      "cloth": {
+        "#dad1c2": "poplin",
+        "#e2dacc": "poplin",
+        "rest": "wool"
+      },
+      "weave": 0.25,
+      "seams": 1.2,
+      "folds": 2.6,
+      "strain": 0.6,
+      "armpit": 1.6,
+      "relief": 0.8,
+      "relief_soft": 3,
+      "fade": 0.3,
+      "plain": [
+        "#141318"
+      ]
+    }
+  },
+  "surfaces": {
+    "top": {
+      "parts": {
+        "jacket": "velvet",
+        "trousers": "cloth",
+        "collar": "cloth",
+        "shirt": "cloth",
+        "buttons": "satin"
+      }
+    },
+    "shoes": "leather"
+  },
+  "rest_face": {
+    "mouthSmileLeft": 0.2,
+    "mouthDimpleLeft": 0.2,
+    "eyeSquintLeft": 0.1,
+    "eyeSquintRight": 0.1,
+    "browOuterUpRight": 0.15
+  },
+  "legs": "apart",
+  "props": [
+    "cellar4"
+  ]
+}

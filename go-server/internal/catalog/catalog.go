@@ -85,7 +85,7 @@ var (
 			IsDefault: false,
 			Price:     600,
 			Name:      types.LocalizedText{Zh: "老周", En: "Master Zhou"},
-			Role:      types.LocalizedText{Zh: "笑面合伙人", En: "Senior Partner"},
+			Role:      types.LocalizedText{Zh: "笑面副总", En: "Smiling VP"},
 			SkinTone:  "#d7a98c",
 			HairColor: "#2c2623",
 			AssetKey:  "models/chars/m2_base.glb",
@@ -107,7 +107,7 @@ var (
 			IsDefault: false,
 			Price:     1000,
 			Name:      types.LocalizedText{Zh: "陆川", En: "Chuan"},
-			Role:      types.LocalizedText{Zh: "豪赌客", En: "High Roller"},
+			Role:      types.LocalizedText{Zh: "金牌销售", En: "Top Salesman"},
 			SkinTone:  "#e8c1a6",
 			HairColor: "#3d2c20",
 			AssetKey:  "models/chars/m4_base.glb",
@@ -310,6 +310,11 @@ func GetOutfitsForCharacter(charID string) []types.OutfitDef {
 	return out
 }
 
+// IsRankedMode is whether a mode counts for the ranking. Pay and matches played count in every mode.
+func IsRankedMode(mode string) bool {
+	return ParseGameMode(mode) != "items"
+}
+
 func ParseGameMode(raw string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
 	case "devil":
@@ -318,6 +323,8 @@ func ParseGameMode(raw string) string {
 		return "chaos"
 	case "dice":
 		return "dice"
+	case "items":
+		return "items"
 	default:
 		return "classic"
 	}
@@ -354,7 +361,31 @@ func IsValidQuickEmoji(e string) bool {
 	return emojiSet[e]
 }
 
-func MakeBotSlot(difficulty int, usedCharIDs map[string]bool) types.RoomSlotInit {
+// dressedSlots is what AI players may dress up in: the catalogue's slots that stand for caveman, socialite and
+// cosplay (see client/src/stage/game/outfits.ts). Slot 1 is what they wear anyway. The same in worker/rooms.ts.
+var dressedSlots = []int{2, 4, 5}
+
+// MaxDressedBots is how many AI players at one table may be dressed up: the office stays an office.
+const MaxDressedBots = 2
+
+// IsDressedBot reports whether a seat is an AI player in something other than their usual clothes.
+func IsDressedBot(bot bool, outfitID string) bool {
+	return bot && !strings.HasSuffix(outfitID, "_1")
+}
+
+// CountDressedBots counts the AI players among these slots who are dressed up.
+func CountDressedBots(slots []types.RoomSlotInit) int {
+	n := 0
+	for i := range slots {
+		if IsDressedBot(slots[i].Bot, slots[i].OutfitID) {
+			n++
+		}
+	}
+	return n
+}
+
+// MakeBotSlot makes an AI player. dressedBots is how many AI players at the table are dressed up already.
+func MakeBotSlot(difficulty int, usedCharIDs map[string]bool, dressedBots int) types.RoomSlotInit {
 	validDiff := ParseAiDifficulty(difficulty, 1)
 	pool := make([]types.CharacterDef, 0, len(Characters))
 	if usedCharIDs != nil {
@@ -372,14 +403,18 @@ func MakeBotSlot(difficulty int, usedCharIDs map[string]bool) types.RoomSlotInit
 		usedCharIDs[ch.ID] = true
 	}
 	outfits := GetOutfitsForCharacter(ch.ID)
-	preferredTiers := []int{3, 0, 2, 4, 1}
-	tierSlot := 0
-	if len(usedCharIDs) >= 2 {
-		tierSlot = (len(usedCharIDs) - 2) % len(preferredTiers)
-	} else {
-		tierSlot = rand.Intn(len(preferredTiers))
+	// half of the time their usual clothes, otherwise one of the three with equal chance
+	slot := 1
+	if dressedBots < MaxDressedBots && rand.Intn(2) == 0 {
+		slot = dressedSlots[rand.Intn(len(dressedSlots))]
 	}
-	outfit := outfits[preferredTiers[tierSlot]%len(outfits)]
+	outfit := outfits[0]
+	for _, o := range outfits {
+		if strings.HasSuffix(o.ID, fmt.Sprintf("_%d", slot)) {
+			outfit = o
+			break
+		}
+	}
 	persona, ok := charBotPersona[ch.ID]
 	if !ok {
 		persona = types.LocalizedText{

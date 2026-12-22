@@ -1,0 +1,295 @@
+{
+ "recipe": [
+  "cat4"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_cat": {
+   "class": "cloth"
+  },
+  "outfit_cat_gem": {
+   "class": "leather",
+   "roughness": 0.22,
+   "env": 0.9
+  },
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.4
+  },
+  "outfit_sheer": {
+   "class": "sheer",
+   "base": 0.22,
+   "tint": "#cfc6e4"
+  }
+ },
+ "notes": [
+  "shoes: 0 sock parts dropped, 4 kept; carried back to the flat foot {'l': {'pitch_deg': 0.0, 'toe_box_low_mm': -9.2, 'tip_ahead_mm': 170.9}, 'r': {'pitch_deg': 0.0, 'toe_box_low_mm': -9.2, 'tip_ahead_mm': 170.9}}; the build's own hidden-skin list kept",
+  "stockings: 25 places of the foot drawn into the shoe"
+ ],
+ "pieces": [
+  {
+   "name": "cat_bodice",
+   "attach": "surface under it",
+   "triangles": 2080,
+   "materials": [
+    "outfit_cat",
+    "outfit_cat_gem"
+   ],
+   "worst_stretch": 1.2,
+   "failing_poses": {}
+  },
+  {
+   "name": "cat_collar",
+   "attach": "bones: spine_03, neck_01",
+   "triangles": 448,
+   "materials": [
+    "outfit_cat"
+   ],
+   "worst_stretch": 1.1,
+   "failing_poses": {}
+  },
+  {
+   "name": "platform_heels",
+   "attach": "bones: foot, ball",
+   "triangles": 268,
+   "materials": [
+    "outfit_cat_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "stockings",
+   "attach": "copy of the leg's own surface",
+   "triangles": 1110,
+   "materials": [
+    "outfit_sheer"
+   ],
+   "worst_stretch": 1.05,
+   "failing_poses": {}
+  },
+  {
+   "name": "under_shorts",
+   "attach": "copy of the body's own surface",
+   "triangles": 363,
+   "materials": [
+    "outfit_cat"
+   ],
+   "worst_stretch": 1.05,
+   "failing_poses": {}
+  },
+  {
+   "name": "cat_sleeve_l",
+   "attach": "bones: upperarm, lowerarm by place along the arm",
+   "triangles": 1808,
+   "materials": [
+    "outfit_cat",
+    "outfit_cat_gem"
+   ],
+   "worst_stretch": 1.26,
+   "failing_poses": {}
+  },
+  {
+   "name": "cat_sleeve_r",
+   "attach": "bones: upperarm, lowerarm by place along the arm",
+   "triangles": 1808,
+   "materials": [
+    "outfit_cat",
+    "outfit_cat_gem"
+   ],
+   "worst_stretch": 1.44,
+   "failing_poses": {}
+  },
+  {
+   "name": "cat_ears_and_stars",
+   "attach": "bone: head",
+   "triangles": 1496,
+   "materials": [
+    "outfit_cat",
+    "outfit_cat_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "cat_skirt",
+   "attach": "its own weights: trunk, then both thighs across the lap",
+   "triangles": 3662,
+   "materials": [
+    "outfit_cat",
+    "outfit_cat_gem"
+   ],
+   "worst_stretch": 1.67,
+   "failing_poses": {
+    "slam@2": {
+     "worst_stretch": 1.67,
+     "long_edges": 2,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@2": {
+     "worst_stretch": 1.62,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam@0": {
+     "worst_stretch": 1.67,
+     "long_edges": 2,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@0": {
+     "worst_stretch": 1.64,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "leg_warmer_l",
+   "attach": "bone: calf",
+   "triangles": 728,
+   "materials": [
+    "outfit_cat",
+    "outfit_cat_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "leg_warmer_r",
+   "attach": "bone: calf",
+   "triangles": 728,
+   "materials": [
+    "outfit_cat",
+    "outfit_cat_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "thigh_strap",
+   "attach": "bone: thigh",
+   "triangles": 472,
+   "materials": [
+    "outfit_cat_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "cat_tail",
+   "attach": "bone: pelvis (a tail chain when the rig has one)",
+   "triangles": 1028,
+   "materials": [
+    "outfit_cat"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": {
+  "points": [
+   [
+    0.0069,
+    0.07,
+    0.5502
+   ],
+   [
+    0.0059,
+    0.125,
+    0.5393
+   ],
+   [
+    0.0045,
+    0.1799,
+    0.5286
+   ],
+   [
+    -0.0029,
+    0.2349,
+    0.5205
+   ],
+   [
+    -0.0157,
+    0.2881,
+    0.5121
+   ],
+   [
+    -0.0408,
+    0.3373,
+    0.5028
+   ],
+   [
+    -0.0793,
+    0.3737,
+    0.4891
+   ],
+   [
+    -0.1239,
+    0.4029,
+    0.473
+   ],
+   [
+    -0.174,
+    0.4143,
+    0.4506
+   ],
+   [
+    -0.2224,
+    0.4159,
+    0.4246
+   ],
+   [
+    -0.2672,
+    0.4035,
+    0.3952
+   ],
+   [
+    -0.2996,
+    0.3664,
+    0.3694
+   ],
+   [
+    -0.316,
+    0.3129,
+    0.3672
+   ],
+   [
+    -0.3261,
+    0.2612,
+    0.3849
+   ],
+   [
+    -0.3346,
+    0.2128,
+    0.4109
+   ],
+   [
+    -0.3421,
+    0.1675,
+    0.4432
+   ],
+   [
+    -0.3491,
+    0.1259,
+    0.4799
+   ],
+   [
+    -0.3559,
+    0.085,
+    0.5176
+   ]
+  ],
+  "radius": 0.042
+ },
+ "failing_pose_checks": 4,
+ "edited": [
+  "shoes_toigo_mj_cloth_shoes.glb"
+ ],
+ "props_glb_bytes": 2933556,
+ "triangles": 15999,
+ "materials": 3
+}

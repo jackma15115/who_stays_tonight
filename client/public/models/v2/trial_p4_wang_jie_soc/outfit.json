@@ -1,0 +1,296 @@
+{
+ "recipe": [
+  "oldmoney4"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_qipao_velvet": {
+   "class": "velvet"
+  },
+  "outfit_qipao": {
+   "class": "cloth"
+  },
+  "outfit_qipao_gem": {
+   "class": "leather",
+   "roughness": 0.22,
+   "env": 0.9
+  },
+  "outfit_qipao_pearl": {
+   "class": "cloth",
+   "roughness": 0.26,
+   "env": 1.4,
+   "lit": 0.13
+  },
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.26
+  },
+  "outfit_sheer": {
+   "class": "sheer",
+   "base": 0.3,
+   "tint": "#a87c5c"
+  },
+  "outfit_fur_mink": {
+   "class": "satin",
+   "roughness": 0.66,
+   "env": 0.25
+  },
+  "outfit_fur_mink_nap": {
+   "class": "satin",
+   "roughness": 0.66,
+   "env": 0.25
+  }
+ },
+ "notes": [
+  "shoes: 0 sock parts dropped, 2 kept; carried back to the flat foot {'l': {'pitch_deg': 0.0, 'toe_box_low_mm': -6.9, 'tip_ahead_mm': 169.6}, 'r': {'pitch_deg': 0.0, 'toe_box_low_mm': -6.9, 'tip_ahead_mm': 169.6}}; the build's own hidden-skin list kept",
+  "stockings: 67 places of the foot drawn into the shoe"
+ ],
+ "pieces": [
+  {
+   "name": "qipao_body",
+   "attach": "surface under it",
+   "triangles": 1808,
+   "materials": [
+    "outfit_qipao_velvet"
+   ],
+   "worst_stretch": 1.34,
+   "failing_poses": {}
+  },
+  {
+   "name": "qipao_trims",
+   "attach": "surface under it; the collar turns a little with the neck",
+   "triangles": 1012,
+   "materials": [
+    "outfit_qipao_gem",
+    "outfit_qipao_velvet"
+   ],
+   "worst_stretch": 1.09,
+   "failing_poses": {}
+  },
+  {
+   "name": "pearl_drops",
+   "attach": "bone: head",
+   "triangles": 576,
+   "materials": [
+    "outfit_qipao_gem",
+    "outfit_qipao_pearl"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "court_heels",
+   "attach": "bones: foot, ball",
+   "triangles": 176,
+   "materials": [
+    "outfit_qipao_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "stockings",
+   "attach": "copy of the leg's own surface",
+   "triangles": 1185,
+   "materials": [
+    "outfit_sheer",
+    "outfit_qipao"
+   ],
+   "worst_stretch": 1.05,
+   "failing_poses": {}
+  },
+  {
+   "name": "qipao_skirt",
+   "attach": "its own weights: trunk, then both thighs across the lap",
+   "triangles": 2154,
+   "materials": [
+    "outfit_qipao_velvet",
+    "outfit_qipao_gem"
+   ],
+   "worst_stretch": 1.25,
+   "failing_poses": {}
+  },
+  {
+   "name": "mink_stole",
+   "attach": "its own weights: trunk behind her and in the lap, both upper arms between",
+   "triangles": 1760,
+   "materials": [
+    "outfit_fur_mink"
+   ],
+   "worst_stretch": 2.82,
+   "failing_poses": {
+    "play@2": {
+     "worst_stretch": 2.2,
+     "long_edges": 47,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam@2": {
+     "worst_stretch": 2.82,
+     "long_edges": 71,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@2": {
+     "worst_stretch": 1.78,
+     "long_edges": 16,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone@2": {
+     "worst_stretch": 2.32,
+     "long_edges": 34,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone_up@2": {
+     "worst_stretch": 1.77,
+     "long_edges": 21,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "play@0": {
+     "worst_stretch": 2.14,
+     "long_edges": 33,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam@0": {
+     "worst_stretch": 2.82,
+     "long_edges": 69,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@0": {
+     "worst_stretch": 1.8,
+     "long_edges": 16,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone@0": {
+     "worst_stretch": 2.31,
+     "long_edges": 34,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone_up@0": {
+     "worst_stretch": 1.77,
+     "long_edges": 22,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone_2@0": {
+     "worst_stretch": 1.75,
+     "long_edges": 19,
+     "in_cushion": 0,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "mink_nap",
+   "attach": "its own weights: trunk behind her and in the lap, both upper arms between",
+   "triangles": 5780,
+   "materials": [
+    "outfit_fur_mink_nap"
+   ],
+   "worst_stretch": 2.87,
+   "failing_poses": {
+    "play@2": {
+     "worst_stretch": 2.31,
+     "long_edges": 121,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam@2": {
+     "worst_stretch": 2.87,
+     "long_edges": 170,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@2": {
+     "worst_stretch": 1.84,
+     "long_edges": 42,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone@2": {
+     "worst_stretch": 2.45,
+     "long_edges": 94,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone_up@2": {
+     "worst_stretch": 1.82,
+     "long_edges": 57,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "play@0": {
+     "worst_stretch": 2.19,
+     "long_edges": 83,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam@0": {
+     "worst_stretch": 2.87,
+     "long_edges": 170,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@0": {
+     "worst_stretch": 1.86,
+     "long_edges": 45,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone@0": {
+     "worst_stretch": 2.44,
+     "long_edges": 91,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone_up@0": {
+     "worst_stretch": 1.82,
+     "long_edges": 60,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone_2@0": {
+     "worst_stretch": 1.8,
+     "long_edges": 54,
+     "in_cushion": 0,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "pearls",
+   "attach": "surface under it, arms left out",
+   "triangles": 1136,
+   "materials": [
+    "outfit_qipao_pearl"
+   ],
+   "worst_stretch": 1.01,
+   "failing_poses": {}
+  },
+  {
+   "name": "brooch",
+   "attach": "surface under it (anchored)",
+   "triangles": 304,
+   "materials": [
+    "outfit_qipao_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 22,
+ "edited": [
+  "shoes_toigo_ballet_flats.glb"
+ ],
+ "props_glb_bytes": 3234060,
+ "triangles": 15891,
+ "materials": 7
+}

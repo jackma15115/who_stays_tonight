@@ -1,0 +1,173 @@
+{
+ "recipe": [
+  "draft4"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_draft": {
+   "class": "cloth"
+  },
+  "outfit_fur_draft_nap": {
+   "class": "satin",
+   "roughness": 0.72,
+   "env": 0.2
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "draft_dress",
+   "attach": "surface under it",
+   "triangles": 2938,
+   "materials": [
+    "outfit_draft"
+   ],
+   "worst_stretch": 1.14,
+   "failing_poses": {}
+  },
+  {
+   "name": "draft_fur",
+   "attach": "surface under it",
+   "triangles": 1804,
+   "materials": [
+    "outfit_fur_draft_nap"
+   ],
+   "worst_stretch": 1.09,
+   "failing_poses": {}
+  },
+  {
+   "name": "paint_on_fingers",
+   "attach": "copy of the fingers' own surface",
+   "triangles": 2016,
+   "materials": [
+    "outfit_draft"
+   ],
+   "worst_stretch": 1.15,
+   "failing_poses": {}
+  },
+  {
+   "name": "bone_brush",
+   "attach": "bone: head",
+   "triangles": 324,
+   "materials": [
+    "outfit_draft"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "draft_under",
+   "attach": "copy of the body's own surface",
+   "triangles": 376,
+   "materials": [
+    "outfit_draft"
+   ],
+   "worst_stretch": 1.1,
+   "failing_poses": {}
+  },
+  {
+   "name": "draft_skirt",
+   "attach": "its own weights: trunk, then both thighs across the lap",
+   "triangles": 1232,
+   "materials": [
+    "outfit_draft"
+   ],
+   "worst_stretch": 1.39,
+   "failing_poses": {}
+  },
+  {
+   "name": "draft_hem",
+   "attach": "the hem's own weights",
+   "triangles": 1060,
+   "materials": [
+    "outfit_fur_draft_nap"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {
+    "rest@2": {
+     "worst_stretch": 1.0,
+     "long_edges": 0,
+     "in_cushion": 1,
+     "under_floor": 0
+    },
+    "play@2": {
+     "worst_stretch": 1.0,
+     "long_edges": 0,
+     "in_cushion": 1,
+     "under_floor": 0
+    },
+    "slam@2": {
+     "worst_stretch": 1.0,
+     "long_edges": 0,
+     "in_cushion": 1,
+     "under_floor": 0
+    },
+    "slam_reach@2": {
+     "worst_stretch": 1.0,
+     "long_edges": 0,
+     "in_cushion": 1,
+     "under_floor": 0
+    },
+    "phone@2": {
+     "worst_stretch": 1.0,
+     "long_edges": 0,
+     "in_cushion": 1,
+     "under_floor": 0
+    },
+    "phone_up@2": {
+     "worst_stretch": 1.0,
+     "long_edges": 0,
+     "in_cushion": 1,
+     "under_floor": 0
+    },
+    "rest@0": {
+     "worst_stretch": 1.0,
+     "long_edges": 0,
+     "in_cushion": 1,
+     "under_floor": 0
+    },
+    "play@0": {
+     "worst_stretch": 1.0,
+     "long_edges": 0,
+     "in_cushion": 1,
+     "under_floor": 0
+    },
+    "slam@0": {
+     "worst_stretch": 1.0,
+     "long_edges": 0,
+     "in_cushion": 1,
+     "under_floor": 0
+    },
+    "slam_reach@0": {
+     "worst_stretch": 1.0,
+     "long_edges": 0,
+     "in_cushion": 1,
+     "under_floor": 0
+    },
+    "phone@0": {
+     "worst_stretch": 1.0,
+     "long_edges": 0,
+     "in_cushion": 1,
+     "under_floor": 0
+    },
+    "phone_up@0": {
+     "worst_stretch": 1.0,
+     "long_edges": 0,
+     "in_cushion": 1,
+     "under_floor": 0
+    },
+    "phone_2@0": {
+     "worst_stretch": 1.0,
+     "long_edges": 0,
+     "in_cushion": 1,
+     "under_floor": 0
+    }
+   }
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 13,
+ "props_glb_bytes": 4071324,
+ "triangles": 9750,
+ "materials": 2
+}

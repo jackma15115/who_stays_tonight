@@ -1,0 +1,100 @@
+{
+ "recipe": [
+  "client4"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "outfit_client_satin": {
+   "class": "satin",
+   "roughness": 0.5
+  },
+  "outfit_client": {
+   "class": "cloth"
+  },
+  "outfit_client_gem": {
+   "class": "leather",
+   "roughness": 0.22,
+   "env": 0.9
+  },
+  "outfit_client_leather": {
+   "class": "leather",
+   "roughness": 0.36
+  },
+  "outfit_client_velvet": {
+   "class": "velvet"
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "satin_lapels",
+   "attach": "copy of the jacket's own facing, with its weights",
+   "triangles": 992,
+   "materials": [
+    "outfit_client_satin"
+   ],
+   "worst_stretch": 1.42,
+   "failing_poses": {}
+  },
+  {
+   "name": "lapel_edge",
+   "attach": "the facing's own edge, with its weights",
+   "triangles": 1460,
+   "materials": [
+    "outfit_client_satin"
+   ],
+   "worst_stretch": 1.26,
+   "failing_poses": {}
+  },
+  {
+   "name": "shirt_cuffs",
+   "attach": "bones: the forearm's own",
+   "triangles": 352,
+   "materials": [
+    "outfit_client"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "cummerbund",
+   "attach": "surface under it, neck and arms limited",
+   "triangles": 480,
+   "materials": [
+    "outfit_client_velvet"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "square_and_plate",
+   "attach": "surface under it (anchored)",
+   "triangles": 248,
+   "materials": [
+    "outfit_client_velvet",
+    "outfit_client_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "watch_and_ring",
+   "attach": "bones: lowerarm_l, ring_01_r",
+   "triangles": 476,
+   "materials": [
+    "outfit_client_leather",
+    "outfit_client_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "top_toigo_suit_with_dinner_jacket.glb"
+ ],
+ "props_glb_bytes": 805744,
+ "triangles": 4008,
+ "materials": 5
+}

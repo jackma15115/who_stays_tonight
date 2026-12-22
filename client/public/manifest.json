@@ -1,7 +1,7 @@
 {
-  "name": "今晚谁留 · Who Stays Tonight",
-  "short_name": "今晚谁留",
-  "description": "四人心理博弈吹牛牌桌",
+  "name": "下班别走 · Who Stays Tonight",
+  "short_name": "下班别走",
+  "description": "四个同事一桌吹牛牌，输的人今晚加班",
   "start_url": "/",
   "display": "fullscreen",
   "orientation": "landscape",

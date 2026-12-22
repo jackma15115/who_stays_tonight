@@ -26,10 +26,12 @@ import collections
 import json
 import os
 import random
+import shutil
 import signal
 import string
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -38,26 +40,78 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Deque, Dict, List, Optional, Tuple
 
-from selenium import webdriver
-from selenium.common.exceptions import (
-    ElementClickInterceptedException,
-    NoSuchElementException,
-    StaleElementReferenceException,
-    TimeoutException,
-    WebDriverException,
-)
-from selenium.webdriver.chrome.options import Options
-from selenium.webdriver.chrome.service import Service
-from selenium.webdriver.common.action_chains import ActionChains
-from selenium.webdriver.common.by import By
-from selenium.webdriver.remote.webdriver import WebDriver
-from selenium.webdriver.remote.webelement import WebElement
+try:
+    from selenium import webdriver
+    from selenium.common.exceptions import (
+        ElementClickInterceptedException,
+        NoSuchElementException,
+        StaleElementReferenceException,
+        TimeoutException,
+        WebDriverException,
+    )
+    from selenium.webdriver.chrome.options import Options
+    from selenium.webdriver.chrome.service import Service
+    from selenium.webdriver.common.action_chains import ActionChains
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.remote.webdriver import WebDriver
+    from selenium.webdriver.remote.webelement import WebElement
+except ModuleNotFoundError as exc:
+    if (exc.name or "").split(".")[0] != "selenium":
+        raise
+    print(
+        "ERROR: this test drives the browser with Selenium, and the Python package 'selenium' "
+        "is not installed here. Install it with: python -m pip install selenium",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+
+IS_WINDOWS = os.name == "nt"
+
+
+def _first_file(candidates: List[Optional[str]]) -> Optional[str]:
+    for candidate in candidates:
+        if candidate and Path(candidate).is_file():
+            return str(candidate)
+    return None
+
+
+def find_chromium() -> str:
+    """CHROMIUM_BIN if set; else the place this test always used; else a Chromium or Chrome installed here."""
+    override = os.environ.get("CHROMIUM_BIN")
+    if override:
+        return override
+    candidates: List[Optional[str]] = ["/usr/bin/chromium"]
+    for name in ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "chrome"):
+        candidates.append(shutil.which(name))
+    if IS_WINDOWS:
+        for root_var in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
+            root = os.environ.get(root_var)
+            if root:
+                candidates.append(os.path.join(root, "Chromium", "Application", "chrome.exe"))
+                candidates.append(os.path.join(root, "Google", "Chrome", "Application", "chrome.exe"))
+    elif sys.platform == "darwin":
+        candidates.append("/Applications/Chromium.app/Contents/MacOS/Chromium")
+        candidates.append("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+    return _first_file(candidates) or "/usr/bin/chromium"
+
+
+def find_chromedriver() -> Optional[str]:
+    """
+    CHROMEDRIVER_BIN if set; else the place this test always used; else a chromedriver on PATH.
+    None means there is none: Selenium then looks for a driver that fits the browser by itself
+    (it downloads one the first time).
+    """
+    override = os.environ.get("CHROMEDRIVER_BIN")
+    if override:
+        return override
+    return _first_file(["/usr/bin/chromedriver", shutil.which("chromedriver")])
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-CHROMIUM_BIN = os.environ.get("CHROMIUM_BIN", "/usr/bin/chromium")
-CHROMEDRIVER_BIN = os.environ.get("CHROMEDRIVER_BIN", "/usr/bin/chromedriver")
-DEFAULT_SHOTS_DIR = Path("/tmp/overtime_e2e_shots")
+CHROMIUM_BIN = find_chromium()
+CHROMEDRIVER_BIN = find_chromedriver()
+DEFAULT_SHOTS_DIR = Path(tempfile.gettempdir()) / "overtime_e2e_shots"
 DEFAULT_AUTO_PORT = 8795
 BROWSER_HOST_ALIAS = "overtime.local"
 
@@ -274,7 +328,7 @@ def create_chromium_driver(width: int = 1440, height: int = 900, mobile_ua: bool
 
     opts.set_capability("goog:loggingPrefs", {"browser": "ALL"})
 
-    service = Service(executable_path=CHROMEDRIVER_BIN)
+    service = Service(executable_path=CHROMEDRIVER_BIN) if CHROMEDRIVER_BIN else Service()
     driver = webdriver.Chrome(service=service, options=opts)
     driver.set_page_load_timeout(30)
     driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {"source": MONITOR_INIT_SCRIPT})
@@ -560,6 +614,48 @@ def wait_for_player_turn_or_handle_phone(driver: WebDriver, mode: str, timeout: 
 # Local E2E Server Auto-Starter (with background stdout pipe drain)
 # =============================================================================
 
+def own_process_group_kwargs() -> Dict[str, Any]:
+    """Popen arguments that make the child the head of its own process group on this OS."""
+    if IS_WINDOWS:
+        return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+    return {"preexec_fn": os.setsid}
+
+
+def stop_process_group(proc: "subprocess.Popen[str]", timeout: float = 5.0) -> None:
+    """Stops the child started with own_process_group_kwargs() and everything it started."""
+    if proc.poll() is not None:
+        return
+    if IS_WINDOWS:
+        # Windows has no signal for a whole group that a server without a console receives;
+        # taskkill /T ends the process and its children.
+        taskkill = shutil.which("taskkill") or os.path.join(
+            os.environ.get("SystemRoot", r"C:\Windows"), "System32", "taskkill.exe"
+        )
+        try:
+            subprocess.run(
+                [taskkill, "/PID", str(proc.pid), "/T", "/F"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=timeout,
+                check=False,
+            )
+            proc.wait(timeout=timeout)
+        except Exception:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+        return
+    try:
+        os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+        proc.wait(timeout=timeout)
+    except Exception:
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+        except Exception:
+            pass
+
+
 class ManagedLocalServer:
     def __init__(self, port: int) -> None:
         self.port = port
@@ -598,8 +694,12 @@ class ManagedLocalServer:
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             bufsize=1,
-            preexec_fn=os.setsid,
+            **own_process_group_kwargs(),
+            # The AI seats think like people; this test does not wait for that (AI_PACE overrides).
+            env={**os.environ, "AI_PACE": os.environ.get("AI_PACE", "0.2")},
         )
         self._reader_thread = threading.Thread(target=self._drain_stdout, daemon=True)
         self._reader_thread.start()
@@ -634,14 +734,7 @@ class ManagedLocalServer:
         if self.proc is None:
             return
         try:
-            if self.proc.poll() is None:
-                os.killpg(os.getpgid(self.proc.pid), signal.SIGTERM)
-                self.proc.wait(timeout=5)
-        except Exception:
-            try:
-                os.killpg(os.getpgid(self.proc.pid), signal.SIGKILL)
-            except Exception:
-                pass
+            stop_process_group(self.proc)
         finally:
             self.proc = None
 
@@ -734,7 +827,7 @@ def run_suite_1_pc_desktop(
         )
         guard = ConsoleAndAssetGuard(driver)
 
-        driver.get(browser_url)
+        driver.get(browser_url + "/?old")
         wait_until(
             lambda: driver.find_elements(By.CSS_SELECTOR, ".auth-panel"),
             timeout=15.0,
@@ -851,9 +944,9 @@ def run_suite_1_pc_desktop(
         assert lang_btn is not None
         safe_click(driver, lang_btn)  # -> 中文
         wait_until(
-            lambda: "今晚谁留" in driver.find_element(By.CSS_SELECTOR, ".ol-lobby-shell h1, .lobby-panel h1").text,
+            lambda: "下班别走" in driver.find_element(By.CSS_SELECTOR, ".ol-lobby-shell h1, .lobby-panel h1").text,
             timeout=5.0,
-            desc="Lobby switched to Chinese (凌晨甩锅局)",
+            desc="Lobby switched to Chinese (下班别走)",
         )
         lang_btn = find_button_containing(
             driver.find_element(By.CSS_SELECTOR, ".ol-lobby-shell, .lobby-panel"),
@@ -1019,7 +1112,7 @@ def run_suite_1_pc_desktop(
             "Escaped On Time",
             "Win Rate",
             "Overtime Survival Rate",
-            "Slacking Coins",
+            "Overtime Pay",
             "Collection Progress",
         ):
             reporter.check(
@@ -1384,7 +1477,7 @@ def run_suite_2_mobile_touch(
         set_mobile_viewport(driver, 390, 844, landscape=False)
         guard = ConsoleAndAssetGuard(driver)
 
-        driver.get(browser_url)
+        driver.get(browser_url + "/?old")
         driver.execute_script(
             "localStorage.setItem('ol_comic_intro_seen', '1'); localStorage.setItem('ol_lang', 'en');"
         )
@@ -1637,9 +1730,18 @@ def main() -> int:
     reporter = E2EReporter()
 
     if not Path(CHROMIUM_BIN).exists():
-        print(f"ERROR: Chromium binary not found at {CHROMIUM_BIN}", file=sys.stderr)
+        print(
+            f"ERROR: Chromium binary not found at {CHROMIUM_BIN} (set CHROMIUM_BIN to a Chromium or Chrome program)",
+            file=sys.stderr,
+        )
         return 1
-    if not Path(CHROMEDRIVER_BIN).exists():
+    if CHROMEDRIVER_BIN is None:
+        print(
+            "[SETUP] No chromedriver in CHROMEDRIVER_BIN or on PATH: Selenium looks for one that fits "
+            f"{CHROMIUM_BIN} (it downloads one the first time).",
+            flush=True,
+        )
+    elif not Path(CHROMEDRIVER_BIN).exists():
         print(f"ERROR: ChromeDriver binary not found at {CHROMEDRIVER_BIN}", file=sys.stderr)
         return 1
 

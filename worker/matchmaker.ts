@@ -4,7 +4,7 @@
 //   5-10s : spill to GlobalMatchDO (neighbor regions first, same gameMode only)
 //   10s+  : GlobalMatchDO pairs anywhere in same gameMode; client is offered "pick_ai" (4 difficulties) to fill remaining seats
 import { DurableObject } from 'cloudflare:workers';
-import { TABLE_SIZE, type AiDifficulty, type GameMode } from '../shared/constants.ts';
+import { MATCH_SILENT_DROP_MS, TABLE_SIZE, type AiDifficulty, type GameMode } from '../shared/constants.ts';
 import type { MatchClientMsg, MatchServerMsg } from '../shared/protocol.ts';
 import { randomHex, verifyToken, type UserToken } from './auth.ts';
 import { getUserProfile } from './db.ts';
@@ -48,6 +48,8 @@ interface Ticket {
   lon: number;
   originUrl: string;
   at: number;
+  /** when the page last said anything (a ping at the least): silent for MATCH_SILENT_DROP_MS and it is gone */
+  heard: number;
   state: TicketState;
   spilled: boolean;
   aiOffered: boolean;
@@ -209,6 +211,7 @@ export class MatchmakerDO extends DurableObject<Env> {
       lon: Number.isFinite(lon) ? lon : 103.85,
       originUrl: originUrl || this.originUrl,
       at: Date.now(),
+      heard: Date.now(),
       state: 'queued',
       spilled: false,
       aiOffered: false,
@@ -219,13 +222,20 @@ export class MatchmakerDO extends DurableObject<Env> {
 
     let msgs = 0;
     server.addEventListener('message', (ev) => {
-      if (++msgs > 50 || typeof ev.data !== 'string' || ev.data.length > 200) return this.drop(t, 'flood');
+      if (typeof ev.data !== 'string' || ev.data.length > 200) return this.drop(t, 'flood');
       let m: MatchClientMsg;
       try {
         m = JSON.parse(ev.data);
       } catch {
         return;
       }
+      // (a ping only says the page is there; it does not count towards the flood, but more than one a second is ignored)
+      if (m.t === 'ping') {
+        if (Date.now() - t.heard >= 1_000) t.heard = Date.now();
+        return;
+      }
+      if (++msgs > 50) return this.drop(t, 'flood');
+      t.heard = Date.now();
       if (m.t === 'cancel') this.drop(t, 'cancel');
       else if (m.t === 'pick_ai') {
         const rawDiff = m.difficulty ?? (m as { aiDifficulty?: AiDifficulty }).aiDifficulty;
@@ -290,6 +300,11 @@ export class MatchmakerDO extends DurableObject<Env> {
         }
         this.failLocalProposal(p.id);
       }
+    }
+
+    // (a page that is gone may never close its socket: whoever has been silent too long is dropped before anything is made)
+    for (const t of [...this.tickets.values()]) {
+      if (t.state !== 'done' && now - t.heard > MATCH_SILENT_DROP_MS) this.drop(t, 'silent');
     }
 
     let rest = this.queued();

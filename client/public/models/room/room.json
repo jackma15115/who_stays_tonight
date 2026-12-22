@@ -1,0 +1,1671 @@
+{
+ "lightmapPeak": 1.119599523544311,
+ "tints": {
+  "carpet": [
+   1.1,
+   1.12,
+   1.2
+  ],
+  "plaster": [
+   0.28,
+   0.287,
+   0.3
+  ],
+  "plaster_dado": [
+   0.28,
+   0.287,
+   0.3
+  ],
+  "plaster_dark": [
+   0.052,
+   0.054,
+   0.058
+  ],
+  "ceiling": [
+   0.5,
+   0.5,
+   0.52
+  ],
+  "walnut": [
+   0.34,
+   0.24,
+   0.19
+  ],
+  "fabric": [
+   0.3,
+   0.31,
+   0.35
+  ],
+  "fabric_dark": [
+   0.09,
+   0.09,
+   0.1
+  ],
+  "fabric_rust": [
+   0.46,
+   0.17,
+   0.1
+  ],
+  "laminate": [
+   0.95,
+   0.9,
+   0.84
+  ],
+  "plaster_slab": [
+   0.07,
+   0.073,
+   0.079
+  ],
+  "plaster_accent": [
+   0.035,
+   0.07,
+   0.115
+  ]
+ },
+ "surfaces": {
+  "carpet": [
+   0.94,
+   0.0
+  ],
+  "plaster": [
+   0.9,
+   0.0
+  ],
+  "plaster_dado": [
+   0.9,
+   0.0
+  ],
+  "plaster_dark": [
+   0.9,
+   0.0
+  ],
+  "ceiling": [
+   0.95,
+   0.0
+  ],
+  "walnut": [
+   0.3,
+   0.0
+  ],
+  "felt": [
+   0.95,
+   0.0
+  ],
+  "leather": [
+   0.42,
+   0.0
+  ],
+  "fabric": [
+   0.95,
+   0.0
+  ],
+  "fabric_dark": [
+   0.9,
+   0.0
+  ],
+  "fabric_rust": [
+   0.95,
+   0.0
+  ],
+  "decals": [
+   0.6,
+   0.0
+  ],
+  "decals_glow": [
+   0.6,
+   0.0
+  ],
+  "decals2": [
+   0.6,
+   0.0
+  ],
+  "frame_dark": [
+   0.45,
+   0.0
+  ],
+  "plastic_black": [
+   0.5,
+   0.0
+  ],
+  "laminate": [
+   0.55,
+   0.0
+  ],
+  "plastic_white": [
+   0.5,
+   0.0
+  ],
+  "plastic_grey": [
+   0.55,
+   0.0
+  ],
+  "chrome": [
+   0.25,
+   0.0
+  ],
+  "alu": [
+   0.4,
+   0.0
+  ],
+  "tbar": [
+   0.6,
+   0.0
+  ],
+  "blind": [
+   0.9,
+   0.0
+  ],
+  "ceramic": [
+   0.3,
+   0.0
+  ],
+  "bottle": [
+   0.2,
+   0.0
+  ],
+  "glass_dark": [
+   0.12,
+   0.0
+  ],
+  "troffer_off": [
+   0.6,
+   0.0
+  ],
+  "pot": [
+   0.35,
+   0.0
+  ],
+  "soil": [
+   1.0,
+   0.0
+  ],
+  "canvas": [
+   0.95,
+   0.0
+  ],
+  "brass": [
+   0.32,
+   1.0
+  ],
+  "kraft": [
+   0.9,
+   0.0
+  ],
+  "shell_teal": [
+   0.38,
+   0.0
+  ],
+  "sticky": [
+   0.85,
+   0.0
+  ],
+  "steel_black": [
+   0.55,
+   0.0
+  ],
+  "metal_steel": [
+   0.34,
+   1.0
+  ],
+  "metal_alu": [
+   0.32,
+   1.0
+  ],
+  "mesh_black": [
+   0.85,
+   0.0
+  ],
+  "table_glass": [
+   0.06,
+   0.0
+  ],
+  "table_glass_edge": [
+   0.12,
+   0.0
+  ],
+  "lamp_body": [
+   0.6,
+   0.0
+  ],
+  "cup_white": [
+   0.7,
+   0.0
+  ],
+  "cup_sleeve": [
+   0.9,
+   0.0
+  ],
+  "can_black": [
+   0.45,
+   0.0
+  ],
+  "can_stripe": [
+   0.5,
+   0.0
+  ],
+  "washer_glow": [
+   0.6,
+   0.0
+  ],
+  "plaster_slab": [
+   0.95,
+   0.0
+  ],
+  "plaster_accent": [
+   0.9,
+   0.0
+  ],
+  "desk_white": [
+   0.6,
+   0.0
+  ],
+  "desk_dark": [
+   0.36,
+   0.0
+  ],
+  "leather_black": [
+   0.4,
+   0.0
+  ],
+  "duct": [
+   0.55,
+   0.0
+  ],
+  "tray": [
+   0.6,
+   0.0
+  ],
+  "sofa": [
+   0.92,
+   0.0
+  ],
+  "cot_cloth": [
+   0.9,
+   0.0
+  ],
+  "sleeping_bag": [
+   0.75,
+   0.0
+  ],
+  "pack_grey": [
+   0.8,
+   0.0
+  ],
+  "pack_pale": [
+   0.8,
+   0.0
+  ],
+  "camera_white": [
+   0.45,
+   0.0
+  ],
+  "office_glass": [
+   0.1,
+   0.0
+  ],
+  "linear_glow": [
+   0.6,
+   0.0
+  ],
+  "linear_flicker_glow": [
+   0.6,
+   0.0
+  ],
+  "linear_off": [
+   0.5,
+   0.0
+  ],
+  "fridge_glow": [
+   0.6,
+   0.0
+  ],
+  "camera_led_glow": [
+   0.6,
+   0.0
+  ],
+  "phone_glow": [
+   0.6,
+   0.0
+  ],
+  "troffer_glow": [
+   0.6,
+   0.0
+  ],
+  "troffer_flicker": [
+   0.6,
+   0.0
+  ],
+  "lamp_glow": [
+   0.6,
+   0.0
+  ],
+  "lamp_shade": [
+   0.3,
+   0.0
+  ],
+  "lamp_inner": [
+   0.6,
+   0.0
+  ],
+  "lamp_cord": [
+   0.6,
+   0.0
+  ],
+  "desk_glow": [
+   0.6,
+   0.0
+  ],
+  "bulb_off": [
+   0.4,
+   0.0
+  ],
+  "skyline": [
+   0.6,
+   0.0
+  ],
+  "caster": [
+   0.6,
+   0.0
+  ],
+  "screen_alert": [
+   0.6,
+   0.0
+  ],
+  "screen_dashboard": [
+   0.6,
+   0.0
+  ],
+  "screen_code": [
+   0.6,
+   0.0
+  ],
+  "screen_stream": [
+   0.6,
+   0.0
+  ],
+  "screen_buildFailed": [
+   0.6,
+   0.0
+  ],
+  "screen_sheet": [
+   0.6,
+   0.0
+  ],
+  "screen_shop": [
+   0.6,
+   0.0
+  ],
+  "screen_video": [
+   0.6,
+   0.0
+  ],
+  "screen_stocks": [
+   0.6,
+   0.0
+  ],
+  "screen_chat": [
+   0.6,
+   0.0
+  ],
+  "screen_game": [
+   0.6,
+   0.0
+  ],
+  "screen_jobs": [
+   0.6,
+   0.0
+  ],
+  "screen_slides": [
+   0.6,
+   0.0
+  ],
+  "tv_glow": [
+   0.6,
+   0.0
+  ],
+  "pv_banner": [
+   0.6,
+   0.0
+  ],
+  "pv_paper": [
+   0.6,
+   0.0
+  ],
+  "pv_poster": [
+   0.6,
+   0.0
+  ],
+  "pv_clock": [
+   0.6,
+   0.0
+  ],
+  "ph_metal_office_desk": [
+   0.45,
+   0.0
+  ],
+  "ph_drawer_cabinet": [
+   0.55,
+   0.0
+  ],
+  "ph_steel_frame_shelves_01": [
+   0.55,
+   0.0
+  ],
+  "ph_steel_frame_shelves_03": [
+   0.55,
+   0.0
+  ],
+  "ph_steel_frame_shelves_03_drawers": [
+   0.55,
+   0.0
+  ],
+  "ph_modern_wooden_cabinet": [
+   0.5,
+   0.0
+  ],
+  "ph_metal_stool_01": [
+   0.5,
+   0.0
+  ],
+  "ph_desk_lamp_arm_01": [
+   0.45,
+   0.0
+  ],
+  "ph_cardboard_box_01": [
+   0.9,
+   0.0
+  ],
+  "ph_binder_notebook": [
+   0.6,
+   0.0
+  ],
+  "ph_office_notepads": [
+   0.8,
+   0.0
+  ],
+  "ph_stationery_supplies": [
+   0.4,
+   0.0
+  ],
+  "ph_clipboard": [
+   0.7,
+   0.0
+  ],
+  "ph_book_encyclopedia_set_01_cover": [
+   0.7,
+   0.0
+  ],
+  "ph_book_encyclopedia_set_01_paper": [
+   0.7,
+   0.0
+  ],
+  "ph_trashbag": [
+   0.35,
+   0.0
+  ],
+  "ph_plastic_thermos": [
+   0.4,
+   0.0
+  ],
+  "ph_modified_thermos": [
+   0.4,
+   0.0
+  ],
+  "ph_rubber_duck_toy": [
+   0.4,
+   0.0
+  ],
+  "ph_vintage_electric_kettle": [
+   0.35,
+   0.0
+  ],
+  "ph_vintage_microwave": [
+   0.45,
+   0.0
+  ],
+  "ph_WetFloorSign_01": [
+   0.5,
+   0.0
+  ],
+  "ph_korean_fire_extinguisher_01_body": [
+   0.4,
+   0.0
+  ],
+  "ph_korean_fire_extinguisher_01_paper": [
+   0.4,
+   0.0
+  ],
+  "ph_fire_alarm": [
+   0.5,
+   0.0
+  ],
+  "ph_hand_truck": [
+   0.5,
+   0.0
+  ],
+  "ph_plastic_crate_01": [
+   0.5,
+   0.0
+  ],
+  "ph_throw_pillows_01": [
+   0.9,
+   0.0
+  ],
+  "ph_long_life_food": [
+   0.4,
+   0.0
+  ],
+  "ph_industrial_storage_cart": [
+   0.5,
+   0.0
+  ],
+  "ph_potted_plant_04": [
+   0.6,
+   0.0
+  ],
+  "ph_potted_plant_02_pot": [
+   0.65,
+   0.0
+  ],
+  "ph_potted_plant_02_leaves": [
+   0.65,
+   0.0
+  ],
+  "ph_potted_plant_01_pot": [
+   0.65,
+   0.0
+  ],
+  "ph_potted_plant_01_leaves": [
+   0.65,
+   0.0
+  ],
+  "ph_pachira_aquatica_01_bark": [
+   0.65,
+   0.0
+  ],
+  "ph_pachira_aquatica_01_leaves": [
+   0.65,
+   0.0
+  ],
+  "ph_calathea_orbifolia_01": [
+   0.6,
+   0.0
+  ],
+  "ph_desk_lamp_arm_01_black": [
+   0.45,
+   0.0
+  ],
+  "ph_desk_lamp_arm_01_cream": [
+   0.45,
+   0.0
+  ]
+ },
+ "screens": {
+  "alert": 2,
+  "dashboard": 1,
+  "code": 3,
+  "stream": 1,
+  "buildFailed": 2,
+  "sheet": 3,
+  "shop": 2,
+  "video": 3,
+  "stocks": 2,
+  "chat": 1,
+  "game": 2,
+  "jobs": 2,
+  "slides": 1
+ },
+ "screenGlow": {
+  "alert": [
+   0.6,
+   0.05,
+   0.03
+  ],
+  "dashboard": [
+   0.06,
+   0.12,
+   0.3
+  ],
+  "code": [
+   0.06,
+   0.1,
+   0.28
+  ],
+  "stream": [
+   0.04,
+   0.22,
+   0.08
+  ],
+  "buildFailed": [
+   0.35,
+   0.07,
+   0.04
+  ],
+  "sheet": [
+   0.75,
+   0.85,
+   0.75
+  ],
+  "shop": [
+   0.95,
+   0.7,
+   0.5
+  ],
+  "video": [
+   0.7,
+   0.42,
+   0.22
+  ],
+  "stocks": [
+   0.05,
+   0.25,
+   0.12
+  ],
+  "chat": [
+   0.8,
+   0.85,
+   0.9
+  ],
+  "game": [
+   0.5,
+   0.52,
+   0.55
+  ],
+  "jobs": [
+   0.7,
+   0.8,
+   1.0
+  ],
+  "slides": [
+   0.4,
+   0.4,
+   0.45
+  ]
+ },
+ "key": {
+  "candela": 7.0,
+  "color": [
+   1.0,
+   0.7605245046752924,
+   0.5647115057049292
+  ],
+  "angle": 0.75,
+  "penumbra": 0.55,
+  "height": 2.25
+ },
+ "lampLow": 1.43,
+ "lampBulb": 1.442,
+ "lampRadius": 0.055,
+ "props": [
+  {
+   "name": "coffee",
+   "centre": [
+    0.3963,
+    0.802,
+    -0.3049
+   ],
+   "half": [
+    0.044,
+    0.062,
+    0.044
+   ],
+   "turn": 0.4,
+   "clearance": 0.21
+  },
+  {
+   "name": "energy_drink",
+   "centre": [
+    -0.3963,
+    0.808,
+    -0.3049
+   ],
+   "half": [
+    0.0275,
+    0.068,
+    0.0275
+   ],
+   "turn": 2.2,
+   "clearance": 0.21
+  }
+ ],
+ "base": [
+  {
+   "name": "column",
+   "centre": [
+    0,
+    0.364,
+    0
+   ],
+   "half": [
+    0.027,
+    0.364,
+    0.027
+   ],
+   "turn": 0
+  },
+  {
+   "name": "hub",
+   "centre": [
+    0,
+    0.02,
+    0
+   ],
+   "half": [
+    0.07,
+    0.02,
+    0.07
+   ],
+   "turn": 0
+  },
+  {
+   "name": "foot",
+   "centre": [
+    0.1942,
+    0.0105,
+    -0.1494
+   ],
+   "half": [
+    0.025,
+    0.0105,
+    0.19
+   ],
+   "turn": 2.2266
+  },
+  {
+   "name": "arm",
+   "centre": [
+    0.1387,
+    0.7185,
+    -0.1067
+   ],
+   "half": [
+    0.024,
+    0.0095,
+    0.135
+   ],
+   "turn": 2.2266
+  },
+  {
+   "name": "foot",
+   "centre": [
+    0.1494,
+    0.0105,
+    0.1942
+   ],
+   "half": [
+    0.025,
+    0.0105,
+    0.19
+   ],
+   "turn": 0.6556
+  },
+  {
+   "name": "arm",
+   "centre": [
+    0.1067,
+    0.7185,
+    0.1387
+   ],
+   "half": [
+    0.024,
+    0.0095,
+    0.135
+   ],
+   "turn": 0.6556
+  },
+  {
+   "name": "foot",
+   "centre": [
+    -0.1942,
+    0.0105,
+    -0.1494
+   ],
+   "half": [
+    0.025,
+    0.0105,
+    0.19
+   ],
+   "turn": -2.2266
+  },
+  {
+   "name": "arm",
+   "centre": [
+    -0.1387,
+    0.7185,
+    -0.1067
+   ],
+   "half": [
+    0.024,
+    0.0095,
+    0.135
+   ],
+   "turn": -2.2266
+  },
+  {
+   "name": "foot",
+   "centre": [
+    -0.1494,
+    0.0105,
+    0.1942
+   ],
+   "half": [
+    0.025,
+    0.0105,
+    0.19
+   ],
+   "turn": -0.6556
+  },
+  {
+   "name": "arm",
+   "centre": [
+    -0.1067,
+    0.7185,
+    0.1387
+   ],
+   "half": [
+    0.024,
+    0.0095,
+    0.135
+   ],
+   "turn": -0.6556
+  }
+ ],
+ "chairs": [
+  {
+   "name": "chair0:seat",
+   "centre": [
+    0.0,
+    0.421,
+    -0.84
+   ],
+   "half": [
+    0.24,
+    0.034,
+    0.23
+   ],
+   "turn": 3.1416,
+   "seat": true
+  },
+  {
+   "name": "chair0:plate",
+   "centre": [
+    0.0,
+    0.37,
+    -0.85
+   ],
+   "half": [
+    0.1,
+    0.0175,
+    0.125
+   ],
+   "turn": 3.1416,
+   "seat": true
+  },
+  {
+   "name": "chair0:column",
+   "centre": [
+    0.0,
+    0.205,
+    -0.84
+   ],
+   "half": [
+    0.04,
+    0.15,
+    0.04
+   ],
+   "turn": 3.1416
+  },
+  {
+   "name": "chair0:foot",
+   "centre": [
+    -0.0473,
+    0.043,
+    -0.9929
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": -2.8416
+  },
+  {
+   "name": "chair0:foot",
+   "centre": [
+    -0.16,
+    0.043,
+    -0.8423
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": -1.585
+  },
+  {
+   "name": "chair0:foot",
+   "centre": [
+    -0.0516,
+    0.043,
+    -0.6885
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": -0.3283
+  },
+  {
+   "name": "chair0:foot",
+   "centre": [
+    0.1281,
+    0.043,
+    -0.7441
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": 0.9283
+  },
+  {
+   "name": "chair0:foot",
+   "centre": [
+    0.1308,
+    0.043,
+    -0.9322
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": 2.185
+  },
+  {
+   "name": "chair0:backrest",
+   "centre": [
+    0.0,
+    0.84,
+    -1.105
+   ],
+   "half": [
+    0.226,
+    0.262,
+    0.013
+   ],
+   "turn": 3.1416,
+   "pitch": 0.13
+  },
+  {
+   "name": "chair0:spine_a",
+   "centre": [
+    -0.22,
+    0.53,
+    -1.087
+   ],
+   "half": [
+    0.014,
+    0.14,
+    0.02
+   ],
+   "turn": 3.1416
+  },
+  {
+   "name": "chair0:spine_a_low",
+   "centre": [
+    -0.21,
+    0.399,
+    -1.0
+   ],
+   "half": [
+    0.02,
+    0.014,
+    0.1
+   ],
+   "turn": 3.1416
+  },
+  {
+   "name": "chair0:spine_b",
+   "centre": [
+    0.22,
+    0.53,
+    -1.087
+   ],
+   "half": [
+    0.014,
+    0.14,
+    0.02
+   ],
+   "turn": 3.1416
+  },
+  {
+   "name": "chair0:spine_b_low",
+   "centre": [
+    0.21,
+    0.399,
+    -1.0
+   ],
+   "half": [
+    0.02,
+    0.014,
+    0.1
+   ],
+   "turn": 3.1416
+  },
+  {
+   "name": "chair1:seat",
+   "centre": [
+    0.8119,
+    0.421,
+    0.2153
+   ],
+   "half": [
+    0.24,
+    0.034,
+    0.23
+   ],
+   "turn": 1.3116,
+   "seat": true
+  },
+  {
+   "name": "chair1:plate",
+   "centre": [
+    0.8216,
+    0.37,
+    0.2179
+   ],
+   "half": [
+    0.1,
+    0.0175,
+    0.125
+   ],
+   "turn": 1.3116,
+   "seat": true
+  },
+  {
+   "name": "chair1:column",
+   "centre": [
+    0.8119,
+    0.205,
+    0.2153
+   ],
+   "half": [
+    0.04,
+    0.15,
+    0.04
+   ],
+   "turn": 1.3116
+  },
+  {
+   "name": "chair1:foot",
+   "centre": [
+    0.9718,
+    0.043,
+    0.2088
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": 1.6116
+  },
+  {
+   "name": "chair1:foot",
+   "centre": [
+    0.8551,
+    0.043,
+    0.0612
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": 2.8682
+  },
+  {
+   "name": "chair1:foot",
+   "centre": [
+    0.6788,
+    0.043,
+    0.1266
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": -2.1583
+  },
+  {
+   "name": "chair1:foot",
+   "centre": [
+    0.6864,
+    0.043,
+    0.3145
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": -0.9017
+  },
+  {
+   "name": "chair1:foot",
+   "centre": [
+    0.8675,
+    0.043,
+    0.3653
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": 0.355
+  },
+  {
+   "name": "chair1:backrest",
+   "centre": [
+    1.0681,
+    0.84,
+    0.2832
+   ],
+   "half": [
+    0.226,
+    0.262,
+    0.013
+   ],
+   "turn": 1.3116,
+   "pitch": 0.13
+  },
+  {
+   "name": "chair1:spine_a",
+   "centre": [
+    1.1071,
+    0.53,
+    0.066
+   ],
+   "half": [
+    0.014,
+    0.14,
+    0.02
+   ],
+   "turn": 1.3116
+  },
+  {
+   "name": "chair1:spine_a_low",
+   "centre": [
+    1.0204,
+    0.399,
+    0.0533
+   ],
+   "half": [
+    0.02,
+    0.014,
+    0.1
+   ],
+   "turn": 1.3116
+  },
+  {
+   "name": "chair1:spine_b",
+   "centre": [
+    0.9943,
+    0.53,
+    0.4913
+   ],
+   "half": [
+    0.014,
+    0.14,
+    0.02
+   ],
+   "turn": 1.3116
+  },
+  {
+   "name": "chair1:spine_b_low",
+   "centre": [
+    0.9128,
+    0.399,
+    0.4593
+   ],
+   "half": [
+    0.02,
+    0.014,
+    0.1
+   ],
+   "turn": 1.3116
+  },
+  {
+   "name": "chair2:seat",
+   "centre": [
+    0.0,
+    0.421,
+    0.84
+   ],
+   "half": [
+    0.24,
+    0.034,
+    0.23
+   ],
+   "turn": 0.0,
+   "seat": true
+  },
+  {
+   "name": "chair2:plate",
+   "centre": [
+    0.0,
+    0.37,
+    0.85
+   ],
+   "half": [
+    0.1,
+    0.0175,
+    0.125
+   ],
+   "turn": 0.0,
+   "seat": true
+  },
+  {
+   "name": "chair2:column",
+   "centre": [
+    0.0,
+    0.205,
+    0.84
+   ],
+   "half": [
+    0.04,
+    0.15,
+    0.04
+   ],
+   "turn": 0.0
+  },
+  {
+   "name": "chair2:foot",
+   "centre": [
+    0.0473,
+    0.043,
+    0.9929
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": 0.3
+  },
+  {
+   "name": "chair2:foot",
+   "centre": [
+    0.16,
+    0.043,
+    0.8423
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": 1.5566
+  },
+  {
+   "name": "chair2:foot",
+   "centre": [
+    0.0516,
+    0.043,
+    0.6885
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": 2.8133
+  },
+  {
+   "name": "chair2:foot",
+   "centre": [
+    -0.1281,
+    0.043,
+    0.7441
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": -2.2133
+  },
+  {
+   "name": "chair2:foot",
+   "centre": [
+    -0.1308,
+    0.043,
+    0.9322
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": -0.9566
+  },
+  {
+   "name": "chair2:backrest",
+   "centre": [
+    0.0,
+    0.84,
+    1.105
+   ],
+   "half": [
+    0.226,
+    0.262,
+    0.013
+   ],
+   "turn": 0.0,
+   "pitch": 0.13
+  },
+  {
+   "name": "chair2:spine_a",
+   "centre": [
+    0.22,
+    0.53,
+    1.087
+   ],
+   "half": [
+    0.014,
+    0.14,
+    0.02
+   ],
+   "turn": 0.0
+  },
+  {
+   "name": "chair2:spine_a_low",
+   "centre": [
+    0.21,
+    0.399,
+    1.0
+   ],
+   "half": [
+    0.02,
+    0.014,
+    0.1
+   ],
+   "turn": 0.0
+  },
+  {
+   "name": "chair2:spine_b",
+   "centre": [
+    -0.22,
+    0.53,
+    1.087
+   ],
+   "half": [
+    0.014,
+    0.14,
+    0.02
+   ],
+   "turn": 0.0
+  },
+  {
+   "name": "chair2:spine_b_low",
+   "centre": [
+    -0.21,
+    0.399,
+    1.0
+   ],
+   "half": [
+    0.02,
+    0.014,
+    0.1
+   ],
+   "turn": 0.0
+  },
+  {
+   "name": "chair3:seat",
+   "centre": [
+    -0.8119,
+    0.421,
+    0.2153
+   ],
+   "half": [
+    0.24,
+    0.034,
+    0.23
+   ],
+   "turn": -1.3116,
+   "seat": true
+  },
+  {
+   "name": "chair3:plate",
+   "centre": [
+    -0.8216,
+    0.37,
+    0.2179
+   ],
+   "half": [
+    0.1,
+    0.0175,
+    0.125
+   ],
+   "turn": -1.3116,
+   "seat": true
+  },
+  {
+   "name": "chair3:column",
+   "centre": [
+    -0.8119,
+    0.205,
+    0.2153
+   ],
+   "half": [
+    0.04,
+    0.15,
+    0.04
+   ],
+   "turn": -1.3116
+  },
+  {
+   "name": "chair3:foot",
+   "centre": [
+    -0.9476,
+    0.043,
+    0.3002
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": -1.0116
+  },
+  {
+   "name": "chair3:foot",
+   "centre": [
+    -0.7731,
+    0.043,
+    0.3705
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": 0.245
+  },
+  {
+   "name": "chair3:foot",
+   "centre": [
+    -0.6523,
+    0.043,
+    0.2264
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": 1.5017
+  },
+  {
+   "name": "chair3:foot",
+   "centre": [
+    -0.7521,
+    0.043,
+    0.0669
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": 2.7583
+  },
+  {
+   "name": "chair3:foot",
+   "centre": [
+    -0.9346,
+    0.043,
+    0.1125
+   ],
+   "half": [
+    0.027,
+    0.043,
+    0.152
+   ],
+   "turn": -2.2682
+  },
+  {
+   "name": "chair3:backrest",
+   "centre": [
+    -1.0681,
+    0.84,
+    0.2832
+   ],
+   "half": [
+    0.226,
+    0.262,
+    0.013
+   ],
+   "turn": -1.3116,
+   "pitch": 0.13
+  },
+  {
+   "name": "chair3:spine_a",
+   "centre": [
+    -0.9943,
+    0.53,
+    0.4913
+   ],
+   "half": [
+    0.014,
+    0.14,
+    0.02
+   ],
+   "turn": -1.3116
+  },
+  {
+   "name": "chair3:spine_a_low",
+   "centre": [
+    -0.9128,
+    0.399,
+    0.4593
+   ],
+   "half": [
+    0.02,
+    0.014,
+    0.1
+   ],
+   "turn": -1.3116
+  },
+  {
+   "name": "chair3:spine_b",
+   "centre": [
+    -1.1071,
+    0.53,
+    0.066
+   ],
+   "half": [
+    0.014,
+    0.14,
+    0.02
+   ],
+   "turn": -1.3116
+  },
+  {
+   "name": "chair3:spine_b_low",
+   "centre": [
+    -1.0204,
+    0.399,
+    0.0533
+   ],
+   "half": [
+    0.02,
+    0.014,
+    0.1
+   ],
+   "turn": -1.3116
+  }
+ ],
+ "glass": {
+  "top": 0.74,
+  "thick": 0.012,
+  "radius": 0.56
+ },
+ "troffers": [
+  [
+   -4.5,
+   2.37,
+   -3.3
+  ],
+  [
+   4.5,
+   2.37,
+   -3.3
+  ]
+ ],
+ "flicker": {
+  "peak": 0.27939121484756513,
+  "position": [
+   -4.5,
+   2.37,
+   5.75
+  ]
+ },
+ "camera": [
+  0.03,
+  2.186,
+  3.912
+ ],
+ "office": {
+  "x": [
+   3.2,
+   6.0
+  ],
+  "z": [
+   0.3,
+   3.06
+  ]
+ },
+ "glare": [],
+ "skyline": {
+  "low": -1.3,
+  "high": 3.1
+ },
+ "room": {
+  "x": [
+   -6.0,
+   6.0
+  ],
+  "z": [
+   -4.6,
+   7.2
+  ],
+  "height": 2.8
+ }
+}

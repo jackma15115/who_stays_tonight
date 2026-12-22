@@ -1,0 +1,59 @@
+{
+ "recipe": [
+  "usual_vivian"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_usual_vivian": {
+   "class": "cloth"
+  },
+  "outfit_usual_vivian_leather": {
+   "class": "leather",
+   "roughness": 0.36
+  }
+ },
+ "notes": [
+  "Top_toigo_female_suit: draped on the seated figure, 5% of width",
+  "stockings: 31 places drawn in under Shoes_toigo_ankle_boots_female"
+ ],
+ "pieces": [
+  {
+   "name": "shirt_cuffs",
+   "attach": "bones: the forearm's own",
+   "triangles": 352,
+   "materials": [
+    "outfit_usual_vivian"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "stockings",
+   "attach": "copy of the leg's own surface",
+   "triangles": 968,
+   "materials": [
+    "outfit_usual_vivian"
+   ],
+   "worst_stretch": 1.05,
+   "failing_poses": {}
+  },
+  {
+   "name": "red_pen",
+   "attach": "surface under it (anchored)",
+   "triangles": 158,
+   "materials": [
+    "outfit_usual_vivian_leather"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "top_toigo_female_suit.glb"
+ ],
+ "props_glb_bytes": 225060,
+ "triangles": 1478,
+ "materials": 2
+}

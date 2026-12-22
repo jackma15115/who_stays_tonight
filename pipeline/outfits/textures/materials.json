@@ -1,0 +1,78 @@
+{
+  "note": "How each surface is meant to be lit. repeat is tiles per metre of cloth. Colours not given come from the outfit (dye). sheen is three.js MeshPhysicalMaterial sheen; without it use the fallback roughness.",
+  "fur": {
+    "colour": "fur_grey.png dyed, or fur_brown_diff.png / fur_cream_diff.png / fur_grey_wolf_diff.png",
+    "normal": "fur_nor.png",
+    "normalScale": 1,
+    "arm": "fur_arm.png",
+    "roughness": 0.92,
+    "metalness": 0,
+    "envMapIntensity": 0.25,
+    "repeat": 6
+  },
+  "hide": {
+    "colour": "hide_grey.png dyed, or hide_diff.png / hide_spotted_diff.png",
+    "normal": "hide_nor.png",
+    "normalScale": 0.6,
+    "arm": "hide_arm.png",
+    "roughness": 0.86,
+    "metalness": 0,
+    "envMapIntensity": 0.3,
+    "repeat": 3
+  },
+  "leather": {
+    "colour": "leather_black_diff.png",
+    "normal": "leather_nor.png",
+    "normalScale": 0.7,
+    "arm": "leather_arm.png",
+    "roughness": 0.4,
+    "metalness": 0,
+    "envMapIntensity": 1,
+    "repeat": 5
+  },
+  "satin": {
+    "colour": "flat dye",
+    "normal": "satin_nor.png",
+    "normalScale": 0.35,
+    "arm": "satin_arm.png",
+    "roughness": 0.3,
+    "metalness": 0,
+    "envMapIntensity": 1.1,
+    "sheen": 0.25,
+    "sheenRoughness": 0.3,
+    "repeat": 4
+  },
+  "velvet": {
+    "colour": "velvet_grey.png dyed",
+    "normal": "velvet_nor.png",
+    "normalScale": 0.3,
+    "arm": "velvet_arm.png",
+    "roughness": 0.92,
+    "metalness": 0,
+    "envMapIntensity": 0.15,
+    "sheen": 1,
+    "sheenRoughness": 0.45,
+    "sheenColour": "the dye, lightened by half",
+    "repeat": 8
+  },
+  "gold": {
+    "colour": "#d9b24a",
+    "roughness": 0.28,
+    "metalness": 1,
+    "envMapIntensity": 1.3
+  },
+  "pearl": {
+    "colour": "#efe9df",
+    "roughness": 0.22,
+    "metalness": 0,
+    "envMapIntensity": 1,
+    "sheen": 0.4,
+    "sheenRoughness": 0.2
+  },
+  "bone": {
+    "colour": "#e6dcc4",
+    "roughness": 0.6,
+    "metalness": 0,
+    "envMapIntensity": 0.4
+  }
+}

@@ -1,0 +1,360 @@
+{
+ "recipe": [
+  "dragon"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_cloth_f6f4f8": {
+   "class": "satin",
+   "roughness": 0.5
+  },
+  "outfit_dragon_white": {
+   "class": "satin",
+   "roughness": 0.45
+  },
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.3
+  },
+  "outfit_stocking_white": {
+   "class": "cloth"
+  }
+ },
+ "notes": [
+  "shoes: 2 sock parts dropped, 2 kept; carried back to the flat foot {'l': {'pitch_deg': 52.1, 'toe_box_low_mm': -58.2, 'tip_ahead_mm': 83.9}, 'r': {'pitch_deg': 52.1, 'toe_box_low_mm': -58.2, 'tip_ahead_mm': 83.9}}; 544 skin vertices hidden inside them (list made again), 928 more for the toes"
+ ],
+ "pieces": [
+  {
+   "name": "ankle_straps",
+   "attach": "bone: calf",
+   "triangles": 600,
+   "materials": [
+    "outfit_dragon_white"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "white_tights",
+   "attach": "copy of the leg's own surface",
+   "triangles": 3840,
+   "materials": [
+    "outfit_stocking_white"
+   ],
+   "worst_stretch": 1.26,
+   "failing_poses": {}
+  },
+  {
+   "name": "ankle_flowers",
+   "attach": "bone: calf",
+   "triangles": 384,
+   "materials": [
+    "outfit_rosette",
+    "outfit_solid_cfc3ea"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "dragon_horns",
+   "attach": "bone: head",
+   "triangles": 384,
+   "materials": [
+    "outfit_horn"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "dragon_skirt",
+   "attach": "its own weights: trunk, then both thighs across the lap",
+   "triangles": 5020,
+   "materials": [
+    "outfit_cloth_f6f4f8",
+    "outfit_rosette",
+    "outfit_solid_cfc3ea"
+   ],
+   "worst_stretch": 1.59,
+   "failing_poses": {}
+  },
+  {
+   "name": "tassel_cords",
+   "attach": "surface under it; tassels on the skirt's weights",
+   "triangles": 576,
+   "materials": [
+    "outfit_dragon_white"
+   ],
+   "worst_stretch": 1.18,
+   "failing_poses": {}
+  },
+  {
+   "name": "cape_layers",
+   "attach": "surface under it, arms limited",
+   "triangles": 5640,
+   "materials": [
+    "outfit_cloth_f6f4f8"
+   ],
+   "worst_stretch": 2.37,
+   "failing_poses": {
+    "play@2": {
+     "worst_stretch": 2.37,
+     "long_edges": 9,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam@2": {
+     "worst_stretch": 2.29,
+     "long_edges": 7,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@2": {
+     "worst_stretch": 1.93,
+     "long_edges": 7,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "play@0": {
+     "worst_stretch": 2.15,
+     "long_edges": 8,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "play_reach@0": {
+     "worst_stretch": 1.79,
+     "long_edges": 5,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam@0": {
+     "worst_stretch": 2.33,
+     "long_edges": 8,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@0": {
+     "worst_stretch": 1.91,
+     "long_edges": 7,
+     "in_cushion": 0,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "chest_flower",
+   "attach": "surface under it (anchored)",
+   "triangles": 192,
+   "materials": [
+    "outfit_rosette",
+    "outfit_solid_cfc3ea"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "dragon_sleeve_l",
+   "attach": "bones: upperarm, lowerarm by place along the arm",
+   "triangles": 1204,
+   "materials": [
+    "outfit_cloth_f6f4f8",
+    "outfit_dragon_white"
+   ],
+   "worst_stretch": 1.35,
+   "failing_poses": {}
+  },
+  {
+   "name": "dragon_sleeve_r",
+   "attach": "bones: upperarm, lowerarm by place along the arm",
+   "triangles": 1204,
+   "materials": [
+    "outfit_cloth_f6f4f8",
+    "outfit_dragon_white"
+   ],
+   "worst_stretch": 2.14,
+   "failing_poses": {
+    "play@2": {
+     "worst_stretch": 2.14,
+     "long_edges": 5,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam@2": {
+     "worst_stretch": 1.81,
+     "long_edges": 2,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@2": {
+     "worst_stretch": 1.87,
+     "long_edges": 2,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone@2": {
+     "worst_stretch": 1.76,
+     "long_edges": 3,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone_up@2": {
+     "worst_stretch": 2.1,
+     "long_edges": 3,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "play@0": {
+     "worst_stretch": 1.99,
+     "long_edges": 3,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "play_reach@0": {
+     "worst_stretch": 1.98,
+     "long_edges": 2,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam@0": {
+     "worst_stretch": 1.84,
+     "long_edges": 2,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@0": {
+     "worst_stretch": 1.86,
+     "long_edges": 2,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone_up@0": {
+     "worst_stretch": 2.11,
+     "long_edges": 3,
+     "in_cushion": 0,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "dragon_tail",
+   "attach": "bone: pelvis (a tail chain when the rig has one)",
+   "triangles": 556,
+   "materials": [
+    "outfit_dragon_white"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": {
+  "points": [
+   [
+    0.0006,
+    0.07,
+    0.5502
+   ],
+   [
+    -0.0004,
+    0.1266,
+    0.539
+   ],
+   [
+    -0.0024,
+    0.1832,
+    0.528
+   ],
+   [
+    -0.0108,
+    0.2397,
+    0.5193
+   ],
+   [
+    -0.0274,
+    0.2929,
+    0.5092
+   ],
+   [
+    -0.0562,
+    0.3415,
+    0.4972
+   ],
+   [
+    -0.0991,
+    0.3736,
+    0.4789
+   ],
+   [
+    -0.1456,
+    0.4014,
+    0.4589
+   ],
+   [
+    -0.1952,
+    0.4112,
+    0.4311
+   ],
+   [
+    -0.2446,
+    0.4197,
+    0.4028
+   ],
+   [
+    -0.2887,
+    0.4116,
+    0.3665
+   ],
+   [
+    -0.3276,
+    0.3936,
+    0.3306
+   ],
+   [
+    -0.3574,
+    0.3588,
+    0.2955
+   ],
+   [
+    -0.3715,
+    0.3054,
+    0.2798
+   ],
+   [
+    -0.3824,
+    0.2499,
+    0.2715
+   ],
+   [
+    -0.3901,
+    0.1926,
+    0.2714
+   ],
+   [
+    -0.3971,
+    0.1355,
+    0.2754
+   ],
+   [
+    -0.4039,
+    0.0785,
+    0.2813
+   ],
+   [
+    -0.4107,
+    0.0217,
+    0.2892
+   ],
+   [
+    -0.4174,
+    -0.035,
+    0.2976
+   ]
+  ],
+  "radius": 0.05
+ },
+ "failing_pose_checks": 17,
+ "edited": [
+  "shoes_toigo_heels_with_lace_frill_socks.glb"
+ ],
+ "props_glb_bytes": 865380,
+ "triangles": 19600,
+ "materials": 6
+}

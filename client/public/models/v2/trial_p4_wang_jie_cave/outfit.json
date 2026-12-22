@@ -1,0 +1,178 @@
+{
+ "recipe": [
+  "matriarch4"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_matriarch": {
+   "class": "cloth"
+  },
+  "outfit_fur_matriarch_nap": {
+   "class": "satin",
+   "roughness": 0.72,
+   "env": 0.2
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "clan_dress",
+   "attach": "surface under it",
+   "triangles": 3078,
+   "materials": [
+    "outfit_matriarch"
+   ],
+   "worst_stretch": 1.29,
+   "failing_poses": {}
+  },
+  {
+   "name": "clan_sleeve_l",
+   "attach": "bones: upperarm, lowerarm by place along the arm",
+   "triangles": 352,
+   "materials": [
+    "outfit_matriarch"
+   ],
+   "worst_stretch": 1.19,
+   "failing_poses": {}
+  },
+  {
+   "name": "clan_wrist_l",
+   "attach": "bones: upperarm, lowerarm by place along the arm",
+   "triangles": 236,
+   "materials": [
+    "outfit_matriarch",
+    "outfit_fur_matriarch_nap"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "clan_sleeve_r",
+   "attach": "bones: upperarm, lowerarm by place along the arm",
+   "triangles": 352,
+   "materials": [
+    "outfit_matriarch"
+   ],
+   "worst_stretch": 1.42,
+   "failing_poses": {}
+  },
+  {
+   "name": "clan_wrist_r",
+   "attach": "bones: upperarm, lowerarm by place along the arm",
+   "triangles": 232,
+   "materials": [
+    "outfit_matriarch",
+    "outfit_fur_matriarch_nap"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "bun_bone",
+   "attach": "bone: head",
+   "triangles": 348,
+   "materials": [
+    "outfit_matriarch"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "clan_under",
+   "attach": "copy of the body's own surface",
+   "triangles": 378,
+   "materials": [
+    "outfit_matriarch"
+   ],
+   "worst_stretch": 1.07,
+   "failing_poses": {}
+  },
+  {
+   "name": "clan_skirt",
+   "attach": "its own weights: trunk, then both thighs across the lap",
+   "triangles": 1232,
+   "materials": [
+    "outfit_matriarch"
+   ],
+   "worst_stretch": 1.72,
+   "failing_poses": {
+    "slam_reach@2": {
+     "worst_stretch": 1.72,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@0": {
+     "worst_stretch": 1.68,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "clan_hem",
+   "attach": "the hem's own weights",
+   "triangles": 1196,
+   "materials": [
+    "outfit_fur_matriarch_nap"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "clan_mantle",
+   "attach": "surface under it, evened out; the arms' share limited",
+   "triangles": 560,
+   "materials": [
+    "outfit_matriarch"
+   ],
+   "worst_stretch": 1.44,
+   "failing_poses": {}
+  },
+  {
+   "name": "clan_mantle_fur",
+   "attach": "surface under it, evened out; the arms' share limited",
+   "triangles": 4284,
+   "materials": [
+    "outfit_fur_matriarch_nap"
+   ],
+   "worst_stretch": 2.83,
+   "failing_poses": {
+    "slam@2": {
+     "worst_stretch": 2.83,
+     "long_edges": 3,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "play@0": {
+     "worst_stretch": 1.73,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam@0": {
+     "worst_stretch": 2.81,
+     "long_edges": 3,
+     "in_cushion": 0,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "ledger",
+   "attach": "bones: spine_03, spine_02",
+   "triangles": 2668,
+   "materials": [
+    "outfit_matriarch"
+   ],
+   "worst_stretch": 1.02,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 5,
+ "props_glb_bytes": 4640900,
+ "triangles": 14916,
+ "materials": 2
+}

@@ -1,0 +1,532 @@
+{
+  "id": "lao_zhou",
+  "macro": {
+    "gender": 1,
+    "age": 0.67,
+    "muscle": 0.38,
+    "weight": 0.52,
+    "proportions": 0.4,
+    "height": 0.46,
+    "race": {
+      "asian": 0.72,
+      "caucasian": 0.28,
+      "african": 0
+    }
+  },
+  "targets": {
+    "head-square": 0.4,
+    "head-rectangular": 0.15,
+    "sym:cheek-bones-incr": 0.3,
+    "chin-width-incr": 0.45,
+    "chin-prominent-incr": 0.7,
+    "chin-bones-incr": 0.6,
+    "sym:eye-scale-incr": 1,
+    "sym:eye-height2-incr": 0.5,
+    "sym:eye-corner2-up": 0.1,
+    "sym:eye-epicanthus-out": 0.3,
+    "eyebrows-trans-up": 0.1,
+    "mouth-scale-horiz-incr": 0.3,
+    "mouth-angles-up": 0.3,
+    "mouth-laugh-lines-out": 0.4,
+    "mouth-upperlip-height-incr": 0.15,
+    "mouth-lowerlip-height-incr": 0.25,
+    "nose-scale-horiz-incr": 0.15,
+    "nose-scale-vert-decr": 0.25,
+    "nose-width1-decr": 0.3,
+    "nose-width2-decr": 0.2,
+    "nose-greek-incr": 0.15,
+    "sym:ear-lobe-incr": 0.4,
+    "forehead-temple-incr": 0.3,
+    "neck-double-incr": 0.1,
+    "neck-scale-horiz-incr": 0.15,
+    "sym:cheek-volume-incr": 0.1,
+    "eyebrows-trans-forward": 0.6,
+    "nose-scale-depth-incr": 0.2
+  },
+  "skin": "middleage_asian_male",
+  "eyes": "high-poly",
+  "eyebrows": "eyebrow012",
+  "eyelashes": "eyelashes01",
+  "teeth": "teeth_base",
+  "tongue": "tongue01",
+  "hair": "short04",
+  "garments": [
+    {
+      "slot": "top",
+      "asset": "toigo_male_suit_3"
+    },
+    {
+      "slot": "shoes",
+      "asset": "shoes01"
+    }
+  ],
+  "tints": {
+    "hair": "#4d4846"
+  },
+  "look": {
+    "skin": "#dfc4b0",
+    "lips": "#a06a60",
+    "lip_strength": 0.62,
+    "lip_gradient": 0,
+    "lip_gloss": 0.12,
+    "lip_line": 0.55,
+    "blush_strength": 0.14,
+    "shadow": "#8c5a4c",
+    "shadow_strength": 0.12,
+    "liner": 0.6,
+    "lash_line": 1.0,
+    "lower_liner": 0.15,
+    "lash_strength": 0.35,
+    "crease": 0,
+    "contour": 0,
+    "cheek_shade": 0,
+    "highlight": 0,
+    "dark_circles": 0,
+    "stubble": 0.24,
+    "age_lines": 0.2,
+    "brow": "#352e2c",
+    "brow_paint": 0.85,
+    "brow_strength": 0,
+    "brow_shape": {
+      "thick": 0.27,
+      "arch": 0.12,
+      "tilt": 0.03,
+      "drop": 0.07,
+      "gap": 0.13,
+      "end": 0.18,
+      "fade": 0.15,
+      "hairs": 420,
+      "soft": 0.75,
+      "start": -0.1
+    },
+    "iris": "#423630",
+    "iris_inner": "#75604f",
+    "iris_scale": 1.1,
+    "lash_strip": 1,
+    "lash_length": 0.004,
+    "lid_crease": 0.32,
+    "iris_ring": 0.72,
+    "form": 0.18,
+    "lip_form": 0,
+    "brow_steady": 1,
+    "variation": 0.45,
+    "under_eye": 0.7,
+    "nose": 0,
+    "warmth": 0.25,
+    "lip_upper": 0.5,
+    "relief": 0,
+    "sculpt": [
+      {
+        "at": "ridge",
+        "off": [
+          0,
+          -2,
+          0
+        ],
+        "r": [
+          9,
+          16,
+          10
+        ],
+        "relax": 6,
+        "by": 0.5
+      },
+      {
+        "at": "wing",
+        "off": [
+          0,
+          0,
+          2
+        ],
+        "r": [
+          7,
+          9,
+          10
+        ],
+        "core": 0.3,
+        "move": [
+          -1.3,
+          0.3,
+          0
+        ]
+      },
+      {
+        "at": "tip",
+        "off": [
+          0,
+          -1.0,
+          -6.6
+        ],
+        "r": [
+          10,
+          8,
+          10
+        ],
+        "core": 0.4,
+        "ball": 7.0,
+        "by": 0.8
+      },
+      {
+        "at": "wing",
+        "off": [
+          -3.4,
+          3.5,
+          7
+        ],
+        "r": [
+          2.8,
+          5,
+          4.5
+        ],
+        "swell": -0.8
+      },
+      {
+        "at": "wing",
+        "off": [
+          -0.8,
+          -0.8,
+          2.2
+        ],
+        "r": [
+          4.2,
+          4.4,
+          5.2
+        ],
+        "swell": 0.6
+      },
+      {
+        "at": "wing",
+        "off": [
+          2.2,
+          0.5,
+          -3.5
+        ],
+        "r": [
+          2.6,
+          5.5,
+          4
+        ],
+        "swell": -0.9
+      },
+      {
+        "at": "nostril",
+        "off": [
+          0.4,
+          0.6,
+          3.5
+        ],
+        "r": [
+          3.4,
+          2.8,
+          3.8
+        ],
+        "move": [
+          0.3,
+          2.5,
+          -0.2
+        ]
+      },
+      {
+        "at": "base",
+        "off": [
+          3.6,
+          -7.5,
+          0.5
+        ],
+        "r": [
+          2.4,
+          7,
+          5
+        ],
+        "swell": 0.8
+      },
+      {
+        "at": "base",
+        "off": [
+          0,
+          -7.5,
+          0.5
+        ],
+        "r": [
+          2.4,
+          7,
+          5
+        ],
+        "swell": -0.8
+      },
+      {
+        "at": "line",
+        "off": [
+          0,
+          0,
+          3
+        ],
+        "r": [
+          19,
+          3,
+          6
+        ],
+        "relax": 3,
+        "by": 0.5
+      },
+      {
+        "at": "corner",
+        "off": [
+          0.5,
+          0.5,
+          1.5
+        ],
+        "r": [
+          4.5,
+          3.2,
+          5.5
+        ],
+        "relax": 4,
+        "by": 0.5
+      },
+      {
+        "at": "smile",
+        "off": [
+          0,
+          0,
+          0
+        ],
+        "r": [
+          3,
+          10,
+          9
+        ],
+        "swell": -0.8
+      },
+      {
+        "at": "smile",
+        "off": [
+          4.5,
+          2,
+          -1
+        ],
+        "r": [
+          5,
+          11,
+          9
+        ],
+        "swell": 0.8
+      },
+      {
+        "at": "hollow",
+        "off": [
+          1,
+          -3,
+          1
+        ],
+        "r": [
+          15,
+          12,
+          16
+        ],
+        "swell": -1.7
+      },
+      {
+        "at": "cheek",
+        "off": [
+          1,
+          0,
+          1
+        ],
+        "r": [
+          14,
+          7,
+          14
+        ],
+        "swell": 1.5
+      },
+      {
+        "at": "corner",
+        "off": [
+          5.5,
+          -4,
+          0
+        ],
+        "r": [
+          6,
+          8,
+          8
+        ],
+        "swell": 0.6
+      },
+      {
+        "at": "chin",
+        "off": [
+          0,
+          0,
+          0
+        ],
+        "r": [
+          10,
+          7,
+          11
+        ],
+        "swell": 1.4
+      },
+      {
+        "at": "fold",
+        "off": [
+          0,
+          0,
+          0
+        ],
+        "r": [
+          13,
+          3.4,
+          8
+        ],
+        "swell": -0.8
+      }
+    ],
+    "paint": {
+      "cheekbone": 0.42,
+      "cheek_light": 0.7,
+      "jaw": 0.55,
+      "temple": 0.5,
+      "nose_sides": 0.5,
+      "socket": 0.6,
+      "under_eye": 0.95,
+      "fold": 0.8,
+      "lids": 0.0,
+      "lower_lashes": 0.2,
+      "mouth_shade": 0.7,
+      "chin": 0.7,
+      "philtrum": 0.45,
+      "blush_nose": 0.4,
+      "gloss": 0.9,
+      "lip_shape": {
+        "peak": 914.8,
+        "dip": 915.8,
+        "bottom": 945.0
+      },
+      "thin_edge": 0.75
+    },
+    "blush": "#d98476",
+    "pupil": 0.35
+  },
+  "rest_face": {
+    "eyeBlinkLeft": 0.15,
+    "eyeBlinkRight": 0.15,
+    "browOuterUpLeft": 0.15,
+    "eyeSquintLeft": 0.1,
+    "eyeSquintRight": 0.1,
+    "mouthSmileLeft": 0.12,
+    "mouthPressRight": 0.12
+  },
+  "face": {
+    "features": 1.07,
+    "eyes": 1.2,
+    "eye_apart": 0.2,
+    "eye_tilt": 1,
+    "mouth_back": 0.002,
+    "taper": 0.03,
+    "neck": 0.05,
+    "head": 1.04,
+    "lower": 0.06,
+    "forehead": 0.05,
+    "cheeks": 0,
+    "lips": 0.75,
+    "width": 1,
+    "cheek_smooth": 0.55,
+    "cheek_full": 0.0015,
+    "relief": {
+      "bridge": 0.0025,
+      "straight": 0.7,
+      "sides": 0.003,
+      "inner": 0.0014,
+      "socket": 0.0024,
+      "brow": 0.0022
+    },
+    "corners": {
+      "up": 0.0005
+    },
+    "eye_corners": 0.0014
+  },
+  "dyes": {
+    "top": {
+      "flat": true,
+      "parts": {
+        "jacket": "#3c4559",
+        "trousers": "#373f52",
+        "shirt": "#c3cad3",
+        "cuffs": "#c3cad3",
+        "tie": "#46303a",
+        "buttons": "#1d222d",
+        "rest": "#3c4559"
+      }
+    }
+  },
+  "hair_style": "lao_zhou",
+  "tailor": {
+    "top": {
+      "cloth": {
+        "#c3cad3": "poplin",
+        "rest": "wool"
+      },
+      "weave": 1,
+      "seams": 1.2,
+      "folds": 1.5,
+      "strain": 0.15,
+      "armpit": 1.2,
+      "relief": {
+        "#c3cad3": 0.15,
+        "rest": 0.7
+      },
+      "fade": 0.45,
+      "plain": [
+        "#1d222d"
+      ],
+      "marks": [
+        {
+          "at": [
+            0,
+            1.32
+          ],
+          "size": [
+            0.2,
+            0.26
+          ],
+          "svg": "<defs><filter id=\"s\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feGaussianBlur stdDeviation=\"1.1\"/></filter></defs>\n    <path d=\"M 48 13 C 38 20 28 22 14 18\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-opacity=\"0.8\" stroke-linecap=\"round\" filter=\"url(#s)\"/><g transform=\"translate(0 3.2)\"><path d=\"M 48 13 C 38 20 28 22 14 18\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\" stroke-opacity=\"0.65\" stroke-linecap=\"round\" filter=\"url(#s)\"/></g><path d=\"M 52 14 C 62 24 74 26 90 20\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-opacity=\"0.8\" stroke-linecap=\"round\" filter=\"url(#s)\"/><g transform=\"translate(0 3.2)\"><path d=\"M 52 14 C 62 24 74 26 90 20\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\" stroke-opacity=\"0.65\" stroke-linecap=\"round\" filter=\"url(#s)\"/></g><path d=\"M 47 41 C 38 44 30 52 18 54\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.4\" stroke-opacity=\"0.8\" stroke-linecap=\"round\" filter=\"url(#s)\"/><g transform=\"translate(0 2.72)\"><path d=\"M 47 41 C 38 44 30 52 18 54\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.4\" stroke-opacity=\"0.65\" stroke-linecap=\"round\" filter=\"url(#s)\"/></g><path d=\"M 53 42 C 64 40 72 48 86 46\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.6\" stroke-opacity=\"0.8\" stroke-linecap=\"round\" filter=\"url(#s)\"/><g transform=\"translate(0 2.8800000000000003)\"><path d=\"M 53 42 C 64 40 72 48 86 46\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.6\" stroke-opacity=\"0.65\" stroke-linecap=\"round\" filter=\"url(#s)\"/></g>\n    <path d=\"M 50 60 C 40 62 32 60 22 66\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-opacity=\"0.8\" stroke-linecap=\"round\" filter=\"url(#s)\"/><g transform=\"translate(0 2.4000000000000004)\"><path d=\"M 50 60 C 40 62 32 60 22 66\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3\" stroke-opacity=\"0.65\" stroke-linecap=\"round\" filter=\"url(#s)\"/></g><path d=\"M 53 70 C 64 66 70 72 82 66\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.4\" stroke-opacity=\"0.8\" stroke-linecap=\"round\" filter=\"url(#s)\"/><g transform=\"translate(0 2.72)\"><path d=\"M 53 70 C 64 66 70 72 82 66\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.4\" stroke-opacity=\"0.65\" stroke-linecap=\"round\" filter=\"url(#s)\"/></g><path d=\"M 48 72 C 40 78 34 78 26 84\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-opacity=\"0.8\" stroke-linecap=\"round\" filter=\"url(#s)\"/><g transform=\"translate(0 2.4000000000000004)\"><path d=\"M 48 72 C 40 78 34 78 26 84\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3\" stroke-opacity=\"0.65\" stroke-linecap=\"round\" filter=\"url(#s)\"/></g><path d=\"M 54 86 C 62 84 68 90 76 86\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-opacity=\"0.8\" stroke-linecap=\"round\" filter=\"url(#s)\"/><g transform=\"translate(0 2.4000000000000004)\"><path d=\"M 54 86 C 62 84 68 90 76 86\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3\" stroke-opacity=\"0.65\" stroke-linecap=\"round\" filter=\"url(#s)\"/></g>",
+          "mode": "relief",
+          "raise": 0.0026,
+          "on": "#c3cad3"
+        },
+        {
+          "at": [
+            0,
+            1.32
+          ],
+          "size": [
+            0.05,
+            0.26
+          ],
+          "svg": "<path d=\"M 21 -2 H 79 V 102 H 21 Z\" fill=\"#d9dde4\" fill-opacity=\"0.35\"/><g fill=\"none\" stroke=\"#6d7480\">\n  <path d=\"M 21 -2 V 102 M 79 -2 V 102\" stroke-width=\"1.6\" stroke-opacity=\"0.8\"/><path d=\"M 30 -2 V 102 M 70 -2 V 102\" stroke-width=\"1.1\" stroke-dasharray=\"0.9 0.5\" stroke-opacity=\"0.75\"/></g>",
+          "mode": "line",
+          "raise": 0.0011,
+          "on": "#c3cad3"
+        },
+        {
+          "at": [
+            -0.032,
+            1.288
+          ],
+          "size": [
+            0.04,
+            0.056
+          ],
+          "svg": "<defs><filter id=\"v\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\"><feGaussianBlur stdDeviation=\"1.6\"/></filter></defs>\n  <g filter=\"url(#v)\" fill=\"#5d2430\"><path d=\"M 40 10 C 56 6 66 16 60 26 C 70 30 72 44 60 48 C 50 54 38 50 36 40 C 24 38 26 22 36 22 C 34 16 36 12 40 10 Z\" fill-opacity=\"0.8\"/>\n  <path d=\"M 52 46 C 54 58 51 70 53 84\" stroke=\"#5d2430\" stroke-width=\"5\" stroke-opacity=\"0.65\" fill=\"none\"/><ellipse cx=\"53\" cy=\"86\" rx=\"4.5\" ry=\"5\" fill-opacity=\"0.75\"/>\n  <ellipse cx=\"24\" cy=\"50\" rx=\"6\" ry=\"4.6\" fill-opacity=\"0.7\"/><ellipse cx=\"72\" cy=\"62\" rx=\"4\" ry=\"3.4\" fill-opacity=\"0.65\"/><circle cx=\"30\" cy=\"66\" r=\"2.6\" fill-opacity=\"0.6\"/></g>",
+          "mode": "stain",
+          "on": "#c3cad3"
+        }
+      ]
+    }
+  },
+  "props": [
+    "usual_lao_zhou"
+  ]
+}

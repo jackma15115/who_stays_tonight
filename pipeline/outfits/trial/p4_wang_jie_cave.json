@@ -1,0 +1,25 @@
+{
+  "base": "wang_jie",
+  "outfit": "wang_jie.cave",
+  "garments": [
+    {
+      "slot": "eyewear",
+      "asset": "spamrakuen_sagerfrogs_glasses_02"
+    }
+  ],
+  "tints": {
+    "hair": "#514a49",
+    "eyewear": "#d83a44"
+  },
+  "rest_face": {
+    "eyeBlinkLeft": 0.1,
+    "eyeBlinkRight": 0.1,
+    "browOuterUpRight": 0.12,
+    "mouthPressLeft": 0.12,
+    "mouthPressRight": 0.12
+  },
+  "legs": "together",
+  "props": [
+    "matriarch4"
+  ]
+}

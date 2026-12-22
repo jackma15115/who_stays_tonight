@@ -17,42 +17,21 @@
  */
 
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { runEsbuild } from './platform_support.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = path.resolve(__dirname, '..');
-
-function findEsbuild() {
-  const candidates = [
-    path.join(PROJECT_ROOT, 'node_modules', '.bin', 'esbuild'),
-    '/app/node_modules/.bin/esbuild',
-    '/opt/react-compiler/node_modules/.bin/esbuild',
-  ];
-  for (const c of candidates) {
-    if (fs.existsSync(c)) return c;
-  }
-  try {
-    return execFileSync('which', ['esbuild'], { encoding: 'utf8' }).trim() || null;
-  } catch {
-    return null;
-  }
-}
 
 async function loadEngineModules() {
   const entryTs = `
     export * from './shared/constants.ts';
     export * from './shared/gameEngine.ts';
   `;
-  const esbuildBin = findEsbuild();
-  if (!esbuildBin) {
-    throw new Error('esbuild binary not found (run npm install first)');
-  }
-  const bundledJs = execFileSync(
-    esbuildBin,
+  const bundledJs = runEsbuild(
     [
       '--bundle',
       '--format=esm',
@@ -107,6 +86,8 @@ function runDeterministicUnitTests(eng) {
     applyPickTarget,
     applyPlayCards,
     createTableState,
+    decideAiTarget,
+    isActorTimedOut,
     isBidHigher,
   } = eng;
 
@@ -378,6 +359,67 @@ function runDeterministicUnitTests(eng) {
     assert.deepEqual(st2.diceReveal.punishedSeats, [0], 'Overbidding bidder must drink on liar call');
     assert.equal(st2.seats[0].energyDrinks, 1);
     assert.equal(WORK_APPS.length, 7);
+    passed += 1;
+  }
+
+  // A wrong spot-on: only the caller drinks, is out at their last can, and the match goes on without them
+  {
+    const now = 4_000_000;
+    const st = createTableState('unit_dice_wrong_spot_on', makeSeeds([1, 1, 1, 1]), { isPrivate: false, gameMode: 'dice', startImmediately: true });
+    const roll = () => {
+      st.seats[0].dice = [1, 1, 4, 2, 3];
+      st.seats[1].dice = [4, 5, 6, 2, 3];
+      st.seats[2].dice = [1, 2, 2, 5, 6];
+      st.seats[3].dice = [2, 3, 5, 6, 6];
+    };
+    // (five 4s lie there: one too few said, then one too many)
+    for (const [i, said] of [4, 6].entries()) {
+      roll();
+      st.turnSeat = 0;
+      const at = now + i * 60_000;
+      const round = st.round;
+      assert.equal(applyDiceBid(st, 0, said, 4, at).ok, true);
+      assert.equal(applyDiceCall(st, 1, 'spot_on', at + 100).ok, true);
+      assert.equal(st.diceReveal.actualCount, 5);
+      assert.deepEqual(st.diceReveal.punishedSeats, [1], 'A wrong spot-on must cost the caller, and nobody else');
+      assert.deepEqual(st.seats.map((s) => s.energyDrinks), [0, i + 1, 0, 0]);
+      assert.equal(st.seats[1].alive, i + 1 < DICE_MAX_DRINKS);
+      advanceAfterDiceReveal(st, st.deadlineMs);
+      assert.equal(st.phase, 'playing', 'The match must go on after a wrong spot-on');
+      assert.equal(st.round, round + 1);
+      assert.equal(st.currentBid, null);
+      assert.ok(st.seats[st.turnSeat].alive, 'The next round must begin with somebody who is still in');
+    }
+    assert.equal(st.seats[1].dice.length, 0, 'Whoever is out has no dice');
+    passed += 1;
+  }
+
+  // The time to choose a target runs out on a person: after the grace somebody else is chosen for them, and that one checks
+  {
+    const now = 5_000_000;
+    const seeds = makeSeeds([1, 1, 1, 1]);
+    Object.assign(seeds[0], { bot: false, userId: 'u_slow' });
+    const st = createTableState('unit_chaos_slow_chooser', seeds, { isPrivate: false, gameMode: 'chaos', startImmediately: true });
+    st.turnSeat = 0;
+    st.seats[0].bot = false;
+    st.seats[0].connected = true;
+    st.seats[0].hand = ['MASTER', 'PRD', 'DDL'];
+    st.seats[0].handCount = 3;
+    assert.equal(applyPlayCards(st, 0, [0], now).ok, true);
+    assert.equal(applyCallLiar(st, 1, now + 100).ok, true);
+    advanceAfterReveal(st, st.deadlineMs);
+    assert.equal(st.phase, 'choose_target');
+    assert.equal(st.chooserSeat, 0);
+    assert.equal(isActorTimedOut(st, st.seats[0], st.deadlineMs - 1), false, 'Not before the time is up');
+    assert.equal(isActorTimedOut(st, st.seats[0], st.deadlineMs + 1), false, 'A slow line gets its grace');
+    const late = st.deadlineMs + 1_200;
+    assert.equal(isActorTimedOut(st, st.seats[0], late), true);
+    const target = decideAiTarget(st, 0);
+    assert.ok(target !== 0 && st.seats[target].alive);
+    assert.equal(applyPickTarget(st, 0, target, late).ok, true);
+    assert.equal(st.phase, 'phone_check');
+    assert.equal(st.punishedSeat, target);
+    assert.equal(applyPickTarget(st, 0, 1, late + 50).ok, false, 'A choice that comes too late must not count');
     passed += 1;
   }
 

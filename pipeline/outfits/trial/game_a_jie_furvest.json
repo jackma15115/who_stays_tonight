@@ -1,0 +1,97 @@
+{
+  "id": "game_a_jie_furvest",
+  "macro": {
+    "gender": 1,
+    "age": 0.52,
+    "muscle": 0.3,
+    "weight": 0.31,
+    "proportions": 0.5,
+    "height": 0.56,
+    "race": {
+      "asian": 0.72,
+      "caucasian": 0.28,
+      "african": 0
+    }
+  },
+  "targets": {
+    "head-rectangular": 0.35,
+    "head-fat-decr": 0.45,
+    "chin-height-incr": 0.2,
+    "chin-width-decr": 0.3,
+    "sym:eye-bag-incr": 0.3,
+    "sym:eye-height2-incr": 0.05,
+    "nose-hump-incr": 0.15,
+    "nose-scale-vert-incr": 0.2,
+    "mouth-scale-horiz-decr": 0.15,
+    "mouth-angles-up": 0.5,
+    "sym:ear-wing-incr": 0.3,
+    "sym:cheek-volume-decr": 0.2,
+    "head-oval": 0.2,
+    "sym:eye-scale-incr": 0.85
+  },
+  "skin": "young_asian_male",
+  "eyes": "high-poly",
+  "eyelashes": "eyelashes01",
+  "teeth": "teeth_base",
+  "tongue": "tongue01",
+  "eyebrows": "eyebrow012",
+  "hair": "short03",
+  "hair_mirror": true,
+  "hair_fringe": {
+    "lift": 0.04,
+    "keep": 0.35
+  },
+  "scalp_fill": 0.9,
+  "tints": {
+    "hair": "#2a2625"
+  },
+  "garments": [
+    {
+      "slot": "top",
+      "asset": "el_toba_jacket_t01"
+    },
+    {
+      "slot": "bottom",
+      "asset": "culturalibre_broken_trousers"
+    },
+    {
+      "slot": "shoes",
+      "asset": "rehmanpolanski_viking_boots"
+    },
+    {
+      "slot": "eyewear",
+      "asset": "spamrakuen_tbm_glasses_frames_01"
+    }
+  ],
+  "look": {
+    "skin": "#e8c2a4",
+    "lips": "#b07a6c",
+    "lip_strength": 0.34,
+    "blush_strength": 0.08,
+    "liner": 0.5,
+    "lash_strength": 0.4,
+    "brow": "#241e1c",
+    "iris": "#3a2416",
+    "stubble": 0.12,
+    "shadow": "#6a4a4a",
+    "shadow_strength": 0.4,
+    "dark_circles": 0.28,
+    "crease": 0.6,
+    "contour": 0.35,
+    "lip_line": 0.9
+  },
+  "rest_face": {
+    "eyeBlinkLeft": 0.14,
+    "eyeBlinkRight": 0.14,
+    "browInnerUp": 0.28,
+    "mouthSmileLeft": 0.14,
+    "mouthSmileRight": 0.14,
+    "mouthDimpleLeft": 0.15,
+    "mouthDimpleRight": 0.15
+  },
+  "dyes": {
+    "top": "#a8845c",
+    "bottom": "#7a5c40",
+    "shoes": "#6a4a30"
+  }
+}

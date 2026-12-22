@@ -1,0 +1,46 @@
+{
+  "base": "vivian",
+  "outfit": "vivian.cos",
+  "garments": [
+    {
+      "slot": "shoes",
+      "asset": "toigo_mj_cloth_shoes"
+    }
+  ],
+  "dyes": {
+    "shoes": {
+      "color": "#2a2650",
+      "flat": true
+    }
+  },
+  "surfaces": {
+    "shoes": "leather"
+  },
+  "legs": "together",
+  "hair_style": "cos_vivian",
+  "hair_finish": "glossy",
+  "makeup": {
+    "layer": "doll",
+    "blush_strength": 0.2,
+    "blush_nose": 0,
+    "lips": "#d4607c",
+    "shadow": "#8a76c4",
+    "shadow_strength": 0.22,
+    "wing": 0.45,
+    "lower_liner": 0.1
+  },
+  "look": {
+    "iris_left": "#d6a02c",
+    "iris_right": "#d2446c",
+    "brow": "#5a5590"
+  },
+  "rest_face": {
+    "mouthSmileLeft": 0.2,
+    "mouthSmileRight": 0.14,
+    "eyeBlinkLeft": 0.1,
+    "eyeBlinkRight": 0.1
+  },
+  "props": [
+    "cat4"
+  ]
+}

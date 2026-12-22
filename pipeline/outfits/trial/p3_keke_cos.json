@@ -1,0 +1,113 @@
+{
+  "id": "p3_keke_cos",
+  "macro": {
+    "gender": 0,
+    "age": 0.52,
+    "muscle": 0.3,
+    "weight": 0.34,
+    "proportions": 0.6,
+    "height": 0.5,
+    "cupsize": 0.36,
+    "firmness": 0.5,
+    "race": {
+      "asian": 0.72,
+      "caucasian": 0.28,
+      "african": 0
+    }
+  },
+  "targets": {
+    "head-oval": 0.45,
+    "head-fat-decr": 0.35,
+    "chin-triangle": 0.3,
+    "sym:cheek-bones-incr": 0.3,
+    "sym:eye-corner2-up": 0.25,
+    "nose-scale-horiz-decr": 0.25,
+    "nose-point-up": 0.15,
+    "mouth-upperlip-volume-incr": 0.1,
+    "mouth-lowerlip-volume-incr": 0.05,
+    "mouth-cupidsbow-incr": 0.2,
+    "breast-point-decr": 0.7,
+    "sym:eye-scale-incr": 0.9,
+    "mouth-angles-up": 0.55,
+    "chin-width-decr": 0.3,
+    "sym:cheek-volume-decr": 0.2,
+    "sym:eye-height2-incr": 0.35
+  },
+  "skin": "young_asian_female",
+  "eyes": "high-poly",
+  "eyelashes": "eyelashes02",
+  "teeth": "teeth_base",
+  "tongue": "tongue01",
+  "eyebrows": "eyebrow002",
+  "hair": "long01",
+  "hair_fringe": {
+    "lift": 0.03
+  },
+  "tints": {
+    "hair": "#e8762c",
+    "eyewear": "#c8a45c"
+  },
+  "look": {
+    "skin": "#f0cdb6",
+    "lips": "#c2566c",
+    "lip_strength": 0.66,
+    "lip_gloss": 0.3,
+    "blush": "#e07a7a",
+    "blush_strength": 0.2,
+    "shadow": "#5e3a4a",
+    "shadow_strength": 0.32,
+    "liner": 1,
+    "wing": 0.7,
+    "lash_strength": 0.95,
+    "crease": 0.6,
+    "brow": "#5a3a3c",
+    "iris": "#4b2d1c",
+    "hair_streaks": {
+      "color": "#f6bfe9",
+      "share": 0.18,
+      "width": 8,
+      "painted": true
+    },
+    "brow_strength": 0.85
+  },
+  "rest_face": {
+    "browOuterUpLeft": 0.3,
+    "eyeBlinkLeft": 0.08,
+    "eyeBlinkRight": 0.08,
+    "mouthSmileLeft": 0.22,
+    "mouthDimpleLeft": 0.25,
+    "mouthSmileRight": 0.14
+  },
+  "garments": [
+    {
+      "slot": "top",
+      "asset": "jwoodwor_bth_shirt_white"
+    },
+    {
+      "slot": "gloves",
+      "asset": "toigo_hand_gloves"
+    },
+    {
+      "slot": "shoes",
+      "asset": "toigo_stiletto_booties"
+    },
+    {
+      "slot": "eyewear",
+      "asset": "spamrakuen_sagerfrogs_glasses_03"
+    }
+  ],
+  "dyes": {
+    "top": {
+      "color": "#f1e9d6",
+      "flat": true
+    },
+    "gloves": {
+      "color": "#f5f5f2",
+      "flat": true
+    },
+    "shoes": {
+      "color": "#f5f5f2",
+      "flat": true
+    }
+  }
+}

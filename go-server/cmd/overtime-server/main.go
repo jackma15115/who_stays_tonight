@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"overtime-liars/go-server/internal/engine"
 	"overtime-liars/go-server/internal/server"
 	"overtime-liars/go-server/internal/types"
 )
@@ -39,7 +40,13 @@ func main() {
 		staticDirFlag     = flag.String("static-dir", envOr("STATIC_DIR", ""), "Optional directory of built frontend static assets")
 		allowedOrigFlag   = flag.String("allowed-origins", envOr("ALLOWED_ORIGINS", "*"), "Comma-separated CORS/WebSocket origins or *")
 	)
+	aiPaceFlag := flag.String("ai-pace", envOr("AI_PACE", "1"), "Speed factor of the AI seats: 1 = human-like pace, 0.2 = five times faster (tests, local work)")
 	flag.Parse()
+	engine.SetBotPace(engine.ParseBotPace(*aiPaceFlag))
+	// local tests only: a server for people never has it
+	if draws := os.Getenv("ITEM_DRAWS"); draws != "" {
+		log.Printf("ITEM_DRAWS is set: the items are not drawn by chance but in this order: %s", engine.FixItemDraws(draws))
+	}
 
 	mode := types.ParseServerMode(strings.ToUpper(strings.TrimSpace(*modeFlag)))
 	port := strings.TrimPrefix(strings.TrimSpace(*portFlag), ":")

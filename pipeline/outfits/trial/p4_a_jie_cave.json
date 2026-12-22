@@ -1,0 +1,44 @@
+{
+  "base": "a_jie",
+  "outfit": "a_jie.cave",
+  "garments": [
+    {
+      "slot": "top",
+      "asset": "el_toba_jacket_t01"
+    },
+    {
+      "slot": "bottom",
+      "asset": "culturalibre_broken_trousers"
+    },
+    {
+      "slot": "eyewear",
+      "asset": "spamrakuen_tbm_glasses_frames_01"
+    }
+  ],
+  "dyes": {
+    "bottom": {
+      "flat": true,
+      "parts": {
+        "rest": "#3d2b1a"
+      }
+    }
+  },
+  "tailor": {
+    "bottom": {
+      "weave": 0.4,
+      "seams": 1.2,
+      "folds": 2,
+      "strain": 0.4,
+      "relief": 0.9,
+      "relief_soft": 2,
+      "fade": 0.5
+    }
+  },
+  "decimate": {
+    "bottom": 0.5
+  },
+  "legs": "apart",
+  "props": [
+    "handmade4"
+  ]
+}

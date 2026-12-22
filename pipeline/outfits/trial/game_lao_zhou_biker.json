@@ -1,0 +1,118 @@
+{
+  "id": "game_lao_zhou_biker",
+  "macro": {
+    "gender": 1,
+    "age": 0.64,
+    "muscle": 0.38,
+    "weight": 0.52,
+    "proportions": 0.4,
+    "height": 0.46,
+    "race": {
+      "asian": 0.72,
+      "caucasian": 0.28,
+      "african": 0
+    }
+  },
+  "targets": {
+    "head-square": 0.1,
+    "neck-double-incr": 0.2,
+    "sym:cheek-bones-incr": 0.55,
+    "chin-width-incr": 0.1,
+    "sym:eye-scale-incr": 1,
+    "sym:eye-bag-incr": 0.15,
+    "mouth-laugh-lines-out": 0.5,
+    "mouth-scale-horiz-incr": 0.4,
+    "mouth-angles-up": 0.6,
+    "nose-flaring-incr": 0.3,
+    "nose-scale-horiz-incr": 0.2,
+    "sym:ear-lobe-incr": 0.4,
+    "chin-prominent-incr": 0.5,
+    "chin-bones-incr": 0.45,
+    "head-fat-decr": 0.5,
+    "nose-scale-vert-decr": 0.2,
+    "head-scale-horiz-incr": 0.1,
+    "forehead-temple-incr": 0.5,
+    "head-rectangular": 0.3,
+    "sym:cheek-volume-decr": 0.3,
+    "sym:eye-corner2-up": 0.15,
+    "sym:eye-height2-incr": 0.35,
+    "eyebrows-trans-up": 0.6
+  },
+  "skin": "middleage_asian_male",
+  "eyes": "high-poly",
+  "eyebrows": "eyebrow012",
+  "eyelashes": "eyelashes01",
+  "teeth": "teeth_base",
+  "tongue": "tongue01",
+  "hair": "short04",
+  "garments": [
+    {
+      "slot": "top",
+      "asset": "toigo_fisherman_sweater"
+    },
+    {
+      "slot": "bottom",
+      "asset": "toigo_wool_pants"
+    },
+    {
+      "slot": "shoes",
+      "asset": "shoes01"
+    },
+    {
+      "slot": "eyewear",
+      "asset": "spamrakuen_sagerfrogs_glasses_03"
+    }
+  ],
+  "preview_expression": {
+    "mouthSmileLeft": 0.8,
+    "mouthSmileRight": 0.35,
+    "browOuterUpLeft": 0.7,
+    "eyeSquintLeft": 0.5,
+    "eyeSquintRight": 0.5,
+    "cheekSquintLeft": 0.5
+  },
+  "tints": {
+    "hair": "#55504e",
+    "eyewear": "#1c1c1e"
+  },
+  "look": {
+    "skin": "#dcb497",
+    "lips": "#a56a5c",
+    "lip_strength": 0.34,
+    "blush_strength": 0.12,
+    "liner": 0.6,
+    "lash_strength": 0.4,
+    "brow": "#352e2c",
+    "iris": "#3f2616",
+    "stubble": 0.12,
+    "shadow_strength": 0.26,
+    "age_lines": 0.5,
+    "brow_strength": 0.92,
+    "crease": 0.8,
+    "contour": 0.5,
+    "lip_line": 0.9
+  },
+  "rest_face": {
+    "browOuterUpLeft": 0.28,
+    "eyeSquintLeft": 0.2,
+    "eyeSquintRight": 0.2,
+    "cheekSquintLeft": 0.3,
+    "mouthSmileLeft": 0.3,
+    "mouthDimpleLeft": 0.3,
+    "mouthPressRight": 0.12
+  },
+  "dyes": {
+    "top": {
+      "color": "#141416",
+      "flat": true
+    },
+    "bottom": {
+      "color": "#17171a",
+      "flat": true
+    },
+    "shoes": "#141416"
+  },
+  "tuck": {
+    "bottom": "top"
+  }
+}

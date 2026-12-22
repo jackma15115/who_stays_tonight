@@ -20,6 +20,7 @@ import { t } from '@shared/i18n.ts';
 import { IconFullscreen } from '../art/GameIcons.tsx';
 import type { ChatMessage, PublicGameState } from '@shared/protocol.ts';
 import { PhoneCheckModal } from './PhoneCheckModal.tsx';
+import { useSettledPoints } from './useSettledPoints.ts';
 
 export type PoseGesture = 'none' | 'nod' | 'shake' | 'stare' | 'shrug' | 'taunt';
 
@@ -62,6 +63,8 @@ export interface GameTableHUDProps {
   myHand: CardType[];
   myDice?: number[];
   myRankPoints?: number;
+  /** the player's own pay for this match, once it is settled */
+  myPay?: number | null;
   aiDifficulty?: AiDifficulty;
   chatMessages?: HudChatMessage[];
   floatingReactions?: FloatingReaction[];
@@ -107,6 +110,7 @@ const MODE_STYLE: Record<GameMode, { icon: string; color: string }> = {
   devil:   { icon: '😈', color: '#f87171' },
   chaos:   { icon: '🌀', color: '#e879f9' },
   dice:    { icon: '🎲', color: '#38bdf8' },
+  items:   { icon: '◆', color: '#4ade80' },
 };
 
 interface CardVisualTheme {
@@ -212,7 +216,7 @@ const GESTURE_LABELS: Record<
 > = {
   nod:   { icon: '🙂', zh: '点头', en: 'Nod' },
   shake: { icon: '🙅', zh: '摇头', en: 'Shake' },
-  stare: { icon: '👁️', zh: '凝视', en: 'Stare' },
+  stare: { icon: '👁️', zh: '死盯', en: 'Stare' },
   shrug: { icon: '🤷', zh: '摊手', en: 'Shrug' },
   taunt: { icon: '😏', zh: '挑衅', en: 'Taunt' },
 };
@@ -305,6 +309,7 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
   myHand,
   myDice = [],
   myRankPoints = 1000,
+  myPay = null,
   aiDifficulty = 1,
   chatMessages = [],
   floatingReactions = [],
@@ -410,7 +415,7 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
     const tCard = CARD_VISUAL_META[state.targetCard] ?? CARD_VISUAL_META.PRD;
     const msg =
       lang === 'zh'
-        ? `${actorName} 扣下 ${state.lastPlay.count} 张，声称全是【${tCard.cardTitle.zh}】`
+        ? `${actorName} 扣下 ${state.lastPlay.count} 张，说全是【${tCard.cardTitle.zh}】`
         : `${actorName} slid ${state.lastPlay.count} card(s), claiming [${tCard.cardTitle.en}]`;
     setPlayToast(msg);
     const tid = window.setTimeout(() => {
@@ -926,7 +931,7 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
     if (cards.some((c) => c === 'MASTER' || c === 'CHAOS')) {
       return {
         isBluff: false,
-        zh: `${cards.length} 张（含特牌）`,
+        zh: `${cards.length} 张（含特殊牌）`,
         en: `SPECIAL ×${cards.length}`,
       };
     }
@@ -946,7 +951,8 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
 
   const isWinner = state.winnerSeat === mySeat;
   const rpDelta = isWinner ? state.rankDeltaWin : state.rankDeltaLoss;
-  const updatedRankTier = getRankTier(Math.max(0, myRankPoints + rpDelta));
+  const settledPoints = useSettledPoints(state.phase, myRankPoints, rpDelta);
+  const updatedRankTier = getRankTier(settledPoints);
 
   const lastPlayerName =
     state.lastPlay !== null
@@ -959,7 +965,7 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
       ? L.waitingTurn
       : selected.length === 0
         ? lang === 'zh'
-          ? '请先点击选择要甩出的牌 (快捷键 SPACE)'
+          ? '先选好要出的牌（快捷键 SPACE）'
           : 'Select 1-3 cards to deal (Shortcut: SPACE)'
         : undefined;
 
@@ -1051,7 +1057,7 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
                 letterSpacing: 1.5,
               }}
             >
-              {lang === 'zh' ? `第 ${state.round} 局 · 开局定牌` : `ROUND ${state.round}`}
+              {lang === 'zh' ? `第 ${state.round} 轮 · 亮真牌` : `ROUND ${state.round}`}
             </span>
 
             {!isDiceMode ? (
@@ -1138,7 +1144,7 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
                 }}
               >
                 {lang === 'zh'
-                  ? `本局真牌：【${targetMeta.cardTitle.zh}】（百搭可替）`
+                  ? `本轮真牌：【${targetMeta.cardTitle.zh}】（百搭可替）`
                   : `TRUE CARD: [${targetMeta.cardTitle.en}] (Wilds Count)`}
               </div>
             )}
@@ -1196,7 +1202,7 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
               <span>🎯</span>
               <span>
                 {lang === 'zh'
-                  ? `凝视: ${localGazeTargetName} · 晃动鼠标点头/摇头`
+                  ? `正盯着：${localGazeTargetName} · 晃动鼠标点头/摇头`
                   : `Gaze: ${localGazeTargetName} · Wiggle mouse to nod/shake`}
               </span>
             </div>
@@ -1400,7 +1406,7 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
                 <div className="plaque-copy">
                   <div className="plaque-eyebrow">
                     <span className="target-label">
-                      第 {state.round} 局 · {lang === 'zh' ? '本局真牌' : 'TRUE CARD'}
+                      第 {state.round} 轮 · {lang === 'zh' ? '本轮真牌' : 'TRUE CARD'}
                     </span>
                     <span className="pile-badge">
                       {lang === 'zh' ? `牌堆 ${state.pileCount} 张` : `PILE ${state.pileCount}`}
@@ -1479,7 +1485,7 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
                       R{state.round} · {modeLabel}
                     </span>
                     <span className="pile-badge">
-                      {lang === 'zh' ? '1点万能' : '1s WILD'}
+                      {lang === 'zh' ? '1 点百搭' : '1s WILD'}
                     </span>
                   </div>
 
@@ -1491,7 +1497,7 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
                       </strong>
                     ) : (
                       <strong className="target-value" style={{ color: '#f3efe6', fontSize: 15 }}>
-                        {lang === 'zh' ? '等待首轮摇盅叫点' : 'AWAITING OPENING BID'}
+                        {lang === 'zh' ? '等第一位叫点' : 'AWAITING OPENING BID'}
                       </strong>
                     )}
                   </div>
@@ -1499,10 +1505,10 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
                   <div className="plaque-claim-ribbon">
                     {state.currentBid
                       ? lang === 'zh'
-                        ? `${cleanSeatDisplayName(state.seats[state.currentBid.seat]?.name ?? '')} 叫点 — 加注喊价或开骰质疑！`
+                        ? `${cleanSeatDisplayName(state.seats[state.currentBid.seat]?.name ?? '')} 叫点 — 往上叫，或者开盅！`
                         : `${cleanSeatDisplayName(state.seats[state.currentBid.seat]?.name ?? '')} bid — Raise or Call LIAR!`
                       : lang === 'zh'
-                        ? '全场 1 点均为万能骰 · 喝满 2 瓶过期饮料淘汰加班'
+                        ? '1 点百搭 · 罚满 2 杯过期饮料，出局加班'
                         : '1s count as wild · 2 poison energy drinks = Overtime'}
                   </div>
                 </div>
@@ -1557,7 +1563,7 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
                 type="button"
                 className="btn-secondary btn-sm hud-util-btn"
                 onClick={copyCode}
-                title={lang === 'zh' ? '点击复制房间码' : 'Click to copy room code'}
+                title={lang === 'zh' ? '点击复制房间号' : 'Click to copy room code'}
               >
                 🔑 {state.code} · {copied ? `✓` : L.copyCode}
               </button>
@@ -1893,10 +1899,10 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
             🎲{' '}
             {state.diceReveal.callType === 'spot_on'
               ? lang === 'zh'
-                ? `${cleanSeatDisplayName(state.seats[state.diceReveal.callerSeat]?.name ?? '')} 发起精准预言！`
+                ? `${cleanSeatDisplayName(state.seats[state.diceReveal.callerSeat]?.name ?? '')} 猜刚好！`
                 : `${cleanSeatDisplayName(state.seats[state.diceReveal.callerSeat]?.name ?? '')} called SPOT ON!`
               : lang === 'zh'
-                ? `${cleanSeatDisplayName(state.seats[state.diceReveal.callerSeat]?.name ?? '')} 开骰质疑！`
+                ? `${cleanSeatDisplayName(state.seats[state.diceReveal.callerSeat]?.name ?? '')} 不信，开盅！`
                 : `${cleanSeatDisplayName(state.seats[state.diceReveal.callerSeat]?.name ?? '')} called LIAR!`}
           </div>
 
@@ -1921,7 +1927,7 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
               {L.diceActual}:{' '}
               <strong style={{ color: '#38bdf8' }}>{state.diceReveal.actualCount}</strong>
               <span style={{ fontSize: 11, color: '#fde68a', marginLeft: 4 }}>
-                ({lang === 'zh' ? '含万能1' : 'incl. 1s'})
+                ({lang === 'zh' ? '含百搭 1 点' : 'incl. 1s'})
               </span>
             </span>
           </div>
@@ -1954,7 +1960,7 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
                     {cleanSeatDisplayName(seatObj?.name ?? `P${sIdx + 1}`)}
                     {isPunished && (
                       <div style={{ fontSize: 10, color: '#fca5a5' }}>
-                        🧪 {lang === 'zh' ? '+1 过期饮料' : '+1 Poison Drink'}
+                        🧪 {lang === 'zh' ? '罚 1 杯过期饮料' : '+1 Poison Drink'}
                       </div>
                     )}
                   </div>
@@ -2023,9 +2029,9 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
               marginBottom: 14,
             }}
           >
-            {state.rewardCoins > 0 && (
+            {myPay !== null && myPay > 0 && (
               <span className="pill-coins">
-                +💰 {state.rewardCoins} {L.earnedCoins}
+                +💰 {myPay} {L.earnedCoins}
               </span>
             )}
             <span
@@ -2062,7 +2068,7 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
             <span>{updatedRankTier.icon}</span>
             <span>{updatedRankTier.name[lang]}</span>
             <span style={{ color: '#bfb5a2' }}>
-              ({Math.max(0, myRankPoints + rpDelta)} RP)
+              ({settledPoints} RP)
             </span>
           </div>
 
@@ -2172,10 +2178,10 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
                       : 'REAL'
                     : roleKind === 'special'
                       ? lang === 'zh'
-                        ? '特牌'
+                        ? '特殊'
                         : 'SPEC'
                       : lang === 'zh'
-                        ? '伪装'
+                        ? '假牌'
                         : 'BLUFF';
 
                 const isCardDealtYet = i < dealtCardCount;
@@ -2462,7 +2468,7 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
                 disabled={!canCallLiarDice}
                 onClick={() => onDiceCall('spot_on')}
               >
-                🎯 {lang === 'zh' ? '精准预言!' : 'Spot On!'}
+                🎯 {lang === 'zh' ? '猜刚好！' : 'Spot On!'}
               </button>
 
               <button
@@ -2681,7 +2687,7 @@ export const GameTableHUD: React.FC<GameTableHUDProps> = ({
                   <span>
                     {lookControlMode === 'look'
                       ? lang === 'zh'
-                        ? '当前：滑动转头凝视'
+                        ? '当前：滑动转头盯人'
                         : 'Mode: Head-Look Gaze'
                       : lang === 'zh'
                         ? '当前：滑动环绕镜头'

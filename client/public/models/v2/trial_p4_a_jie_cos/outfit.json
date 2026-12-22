@@ -1,0 +1,73 @@
+{
+ "recipe": [
+  "twenty4"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "outfit_tee": {
+   "class": "cloth"
+  },
+  "outfit_tee_glass": {
+   "class": "cloth",
+   "roughness": 0.14,
+   "env": 1.3
+  },
+  "outfit_tee_steel": {
+   "class": "cloth",
+   "roughness": 0.3,
+   "env": 1.1
+  },
+  "outfit_tee_leather": {
+   "class": "leather",
+   "roughness": 0.36
+  }
+ },
+ "notes": [
+  "Bottom_toigo_wool_pants: draped on the seated figure, 6% of width",
+  "Top_toigo_basic_tucked_t-shirt: draped on the seated figure, 6% of width"
+ ],
+ "pieces": [
+  {
+   "name": "trainers",
+   "attach": "copy of the library's shoes, with their weights",
+   "triangles": 2560,
+   "materials": [
+    "outfit_tee_leather"
+   ],
+   "worst_stretch": 1.07,
+   "failing_poses": {}
+  },
+  {
+   "name": "thin_chain",
+   "attach": "surface under it, arms left out",
+   "triangles": 560,
+   "materials": [
+    "outfit_tee_steel"
+   ],
+   "worst_stretch": 1.05,
+   "failing_poses": {}
+  },
+  {
+   "name": "headset",
+   "attach": "bone: head",
+   "triangles": 1776,
+   "materials": [
+    "outfit_tee_glass",
+    "outfit_tee_steel",
+    "outfit_tee"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "top_toigo_basic_tucked_t-shirt.glb",
+  "bottom_toigo_wool_pants.glb",
+  "shoes_shoes05.glb"
+ ],
+ "props_glb_bytes": 1207204,
+ "triangles": 4896,
+ "materials": 4
+}

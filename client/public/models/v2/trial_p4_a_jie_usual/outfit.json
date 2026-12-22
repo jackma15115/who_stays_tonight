@@ -1,0 +1,47 @@
+{
+ "recipe": [
+  "usual_a_jie"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "outfit_usual_a_jie_leather": {
+   "class": "leather",
+   "roughness": 0.36
+  }
+ },
+ "notes": [
+  "Top_male_casualsuit01: draped on the seated figure, 6% of width"
+ ],
+ "pieces": [
+  {
+   "name": "trainers",
+   "attach": "copy of the library's shoes, with their weights",
+   "triangles": 2560,
+   "materials": [
+    "outfit_usual_a_jie_leather"
+   ],
+   "worst_stretch": 1.05,
+   "failing_poses": {}
+  },
+  {
+   "name": "lanyard_and_card",
+   "attach": "surface under it (the card anchored)",
+   "triangles": 364,
+   "materials": [
+    "outfit_usual_a_jie",
+    "outfit_usual_a_jie_leather"
+   ],
+   "worst_stretch": 1.22,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "shoes_shoes05.glb",
+  "top_male_casualsuit01.glb"
+ ],
+ "props_glb_bytes": 662560,
+ "triangles": 2924,
+ "materials": 2
+}

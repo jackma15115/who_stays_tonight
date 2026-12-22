@@ -1,0 +1,544 @@
+{
+  "id": "wang_jie",
+  "macro": {
+    "gender": 0,
+    "age": 0.63,
+    "muscle": 0.3,
+    "weight": 0.6,
+    "proportions": 0.45,
+    "height": 0.42,
+    "cupsize": 0.5,
+    "firmness": 0.4,
+    "race": {
+      "asian": 0.72,
+      "caucasian": 0.28,
+      "african": 0
+    }
+  },
+  "targets": {
+    "head-round": 0.5,
+    "sym:cheek-volume-incr": 0.3,
+    "neck-double-incr": 0.15,
+    "neck-scale-horiz-incr": 0.1,
+    "sym:eye-scale-incr": 0.8,
+    "sym:eye-height2-incr": 0.25,
+    "sym:eye-epicanthus-out": 0.4,
+    "sym:eye-corner2-up": 0.05,
+    "nose-scale-horiz-decr": 0.15,
+    "nose-scale-vert-decr": 0.35,
+    "nose-point-up": 0.2,
+    "nose-width1-decr": 0.4,
+    "nose-width2-decr": 0.3,
+    "nose-width3-decr": 0.2,
+    "nose-point-width-decr": 0.1,
+    "mouth-scale-horiz-incr": 0.15,
+    "mouth-upperlip-height-incr": 0.2,
+    "mouth-lowerlip-height-incr": 0.4,
+    "mouth-angles-up": 0.3,
+    "mouth-laugh-lines-out": 0.2,
+    "chin-width-incr": 0.15,
+    "chin-prominent-incr": 0.3,
+    "head-fat-incr": 0.15,
+    "nose-scale-depth-incr": 0.2,
+    "mouth-upperlip-volume-incr": 0.1,
+    "mouth-lowerlip-volume-incr": 0.2
+  },
+  "skin": "middleage_asian_female",
+  "eyes": "high-poly",
+  "eyelashes": "eyelashes01",
+  "teeth": "teeth_base",
+  "tongue": "tongue01",
+  "eyebrows": "eyebrow010",
+  "hair": "ponytail01",
+  "tints": {
+    "hair": "#514a49",
+    "eyewear": "#a03038"
+  },
+  "garments": [
+    {
+      "slot": "top",
+      "asset": "toigo_fisherman_sweater"
+    },
+    {
+      "slot": "bottom",
+      "asset": "toigo_wool_pants"
+    },
+    {
+      "slot": "shoes",
+      "asset": "toigo_ballet_flats"
+    },
+    {
+      "slot": "eyewear",
+      "asset": "spamrakuen_sagerfrogs_glasses_02"
+    }
+  ],
+  "look": {
+    "skin": "#ebcfba",
+    "lips": "#a9655c",
+    "lip_strength": 0.72,
+    "lip_gradient": 0,
+    "lip_gloss": 0.16,
+    "lip_line": 0.55,
+    "blush": "#e2876f",
+    "blush_strength": 0.2,
+    "shadow": "#94644f",
+    "shadow_strength": 0.24,
+    "liner": 0.6,
+    "lash_line": 1.1,
+    "lower_liner": 0.1,
+    "lash_strength": 0.7,
+    "crease": 0,
+    "contour": 0,
+    "cheek_shade": 0,
+    "highlight": 0,
+    "dark_circles": 0,
+    "age_lines": 0,
+    "brow": "#5a463c",
+    "brow_paint": 0.75,
+    "brow_strength": 0,
+    "brow_shape": {
+      "arch": 0.3,
+      "tilt": -0.02,
+      "drop": 0.14,
+      "gap": 0.18,
+      "thick": 0.17,
+      "start": -0.04,
+      "end": 0.1,
+      "taper": 0.28,
+      "soft": 0.85,
+      "hairs": 320
+    },
+    "iris": "#4b382c",
+    "iris_inner": "#8a6b51",
+    "iris_scale": 1.16,
+    "lash_strip": 1,
+    "lash_length": 0.0085,
+    "lid_crease": 0.4,
+    "iris_ring": 0.7,
+    "form": 0.15,
+    "lip_form": 0,
+    "brow_steady": 1,
+    "variation": 0.4,
+    "lash_flick": 0.2,
+    "under_eye": 0.4,
+    "nose": 0,
+    "warmth": 0.45,
+    "lip_upper": 0.8,
+    "relief": 0,
+    "sculpt": [
+      {
+        "at": "ridge",
+        "off": [
+          0,
+          -2,
+          0
+        ],
+        "r": [
+          10,
+          18,
+          10
+        ],
+        "relax": 8,
+        "by": 0.6
+      },
+      {
+        "at": "tip",
+        "off": [
+          0,
+          -0.6,
+          -6.6
+        ],
+        "r": [
+          11,
+          9,
+          10
+        ],
+        "core": 0.4,
+        "ball": 7.0,
+        "by": 0.85
+      },
+      {
+        "at": "wing",
+        "off": [
+          0,
+          0,
+          2
+        ],
+        "r": [
+          7,
+          9,
+          10
+        ],
+        "core": 0.35,
+        "move": [
+          -1.6,
+          0.3,
+          0
+        ]
+      },
+      {
+        "at": "wing",
+        "off": [
+          -3.4,
+          3.5,
+          7
+        ],
+        "r": [
+          2.8,
+          5,
+          4.5
+        ],
+        "swell": -0.6
+      },
+      {
+        "at": "wing",
+        "off": [
+          -0.8,
+          -0.8,
+          2.2
+        ],
+        "r": [
+          4.2,
+          4.5,
+          5.2
+        ],
+        "swell": 0.7
+      },
+      {
+        "at": "wing",
+        "off": [
+          2.2,
+          0.5,
+          -3.5
+        ],
+        "r": [
+          2.6,
+          5.5,
+          4
+        ],
+        "swell": -0.7
+      },
+      {
+        "at": "nostril",
+        "off": [
+          0.4,
+          0.6,
+          3.5
+        ],
+        "r": [
+          3.2,
+          2.6,
+          3.6
+        ],
+        "move": [
+          0.2,
+          1.3,
+          -0.1
+        ]
+      },
+      {
+        "at": "base",
+        "off": [
+          3.5,
+          -7.5,
+          0.5
+        ],
+        "r": [
+          2.4,
+          7,
+          5
+        ],
+        "swell": 0.6
+      },
+      {
+        "at": "base",
+        "off": [
+          0,
+          -7.5,
+          0.5
+        ],
+        "r": [
+          2.4,
+          7,
+          5
+        ],
+        "swell": -0.6
+      },
+      {
+        "at": "line",
+        "off": [
+          0,
+          0,
+          3
+        ],
+        "r": [
+          19,
+          3.2,
+          6
+        ],
+        "relax": 3,
+        "by": 0.5
+      },
+      {
+        "at": "corner",
+        "off": [
+          0.5,
+          0.5,
+          1.5
+        ],
+        "r": [
+          5,
+          3.4,
+          6
+        ],
+        "relax": 4,
+        "by": 0.5
+      },
+      {
+        "at": "cheek",
+        "off": [
+          -2,
+          -4,
+          2
+        ],
+        "r": [
+          15,
+          11,
+          16
+        ],
+        "swell": 2.4
+      },
+      {
+        "at": "smile",
+        "off": [
+          0,
+          0,
+          0
+        ],
+        "r": [
+          3.2,
+          11,
+          9
+        ],
+        "swell": -0.7
+      },
+      {
+        "at": "hollow",
+        "off": [
+          2,
+          -7,
+          2
+        ],
+        "r": [
+          16,
+          14,
+          18
+        ],
+        "swell": -1.0
+      },
+      {
+        "at": "chin",
+        "off": [
+          0,
+          0,
+          0
+        ],
+        "r": [
+          11,
+          9,
+          12
+        ],
+        "swell": 1.3
+      },
+      {
+        "at": "fold",
+        "off": [
+          0,
+          0,
+          0
+        ],
+        "r": [
+          14,
+          3.6,
+          8
+        ],
+        "swell": -0.9
+      },
+      {
+        "at": "corner",
+        "off": [
+          1,
+          0,
+          0
+        ],
+        "r": [
+          12,
+          9,
+          12
+        ],
+        "core": 0.2,
+        "move": [
+          -1.0,
+          0.4,
+          0.2
+        ]
+      }
+    ],
+    "paint": {
+      "blush_at": [
+        883,
+        46,
+        8.5,
+        16
+      ],
+      "blush_nose": 0.5,
+      "cheekbone": 0.16,
+      "cheek_light": 0.95,
+      "jaw": 0.4,
+      "temple": 0.3,
+      "nose_sides": 0.35,
+      "nose_back": 0.18,
+      "nose_tip": 0.6,
+      "wings": 0.4,
+      "nostrils": 0.6,
+      "socket": 0.45,
+      "under_eye": 0.6,
+      "fold": 0.5,
+      "lower_lashes": 0.4,
+      "lower_count": 7,
+      "lower_from": 0.5,
+      "lower_long": 0.6,
+      "mouth_shade": 0.6,
+      "chin": 0.75,
+      "philtrum": 0.4,
+      "lip_lines": 0.7,
+      "lip_shape": {
+        "peak": 914.8,
+        "dip": 916.0,
+        "at": 6.0,
+        "bottom": 945.6,
+        "half": 21.6
+      },
+      "marks": [
+        {
+          "at": [
+            941,
+            -31
+          ],
+          "r": 0.6,
+          "colour": "#6b4334",
+          "by": 0.6
+        }
+      ],
+      "thin_edge": 1.0,
+      "edge_reach": 6
+    },
+    "pupil": 0.35
+  },
+  "rest_face": {
+    "eyeBlinkLeft": 0.14,
+    "eyeBlinkRight": 0.14,
+    "mouthPressLeft": 0.04,
+    "mouthPressRight": 0.04,
+    "browOuterUpRight": 0.1,
+    "mouthSmileLeft": 0.12,
+    "mouthSmileRight": 0.12,
+    "cheekSquintLeft": 0.12,
+    "cheekSquintRight": 0.12
+  },
+  "tuck": {
+    "bottom": "top"
+  },
+  "face": {
+    "features": 1.08,
+    "eyes": 1.2,
+    "eye_apart": 0.1,
+    "eye_tilt": 2,
+    "mouth_back": 0,
+    "taper": 0.08,
+    "taper_power": 1.6,
+    "neck": 0.05,
+    "head": 1.04,
+    "lower": 0.07,
+    "forehead": 0.08,
+    "cheeks": 0,
+    "lips": {
+      "lower": 0.0026,
+      "upper": 0.0015,
+      "bow": 0.001,
+      "border": 0.0005
+    },
+    "width": 0.98,
+    "features_tall": 0.15,
+    "mouth": 1.03,
+    "cheek_smooth": 0.8,
+    "cheek_full": 0.0025,
+    "eye_back": 0.85,
+    "under_eye": 0.0012,
+    "relief": {
+      "bridge": 0.0012,
+      "straight": 0.45,
+      "sides": 0.002,
+      "inner": 0.001,
+      "socket": 0.0012,
+      "brow": 0.0006
+    },
+    "corners": {
+      "up": 0.0022
+    },
+    "eye_corners": 0.0016
+  },
+  "shape_targets": {
+    "elvs_extralargeeyes1": 0.25
+  },
+  "dyes": {
+    "top": {
+      "flat": true,
+      "parts": {
+        "rest": "#7b8089"
+      }
+    },
+    "bottom": {
+      "flat": true,
+      "parts": {
+        "rest": "#333a49"
+      }
+    }
+  },
+  "hair_style": "wang_jie",
+  "tailor": {
+    "top": {
+      "cloth": "fisherman",
+      "ribs": [
+        0.5,
+        0.6
+      ],
+      "folds": 0,
+      "seams": 0.7,
+      "relief": 0.9,
+      "fade": 0.35,
+      "quality": 70
+    },
+    "bottom": {
+      "cloth": "wool",
+      "folds": 1.3,
+      "seams": 1,
+      "relief": 0.5,
+      "fade": 0.25,
+      "hems": [
+        {
+          "from": 0,
+          "to": 0.3,
+          "deep": 0.02
+        }
+      ]
+    }
+  },
+  "bare_arms": {
+    "l": 0.62,
+    "r": 0.5
+  },
+  "props": [
+    "usual_wang_jie"
+  ]
+}

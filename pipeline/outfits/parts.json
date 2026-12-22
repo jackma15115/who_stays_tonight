@@ -1,0 +1,6 @@
+{
+  "_about": "Connected parts of garments by vertex count, more of them than pipeline/assets/garment_parts.json names (same format; the build reads both).",
+  "male_worksuit01": { "overalls": 2497, "tee": 1115, "buttons": 49, "label": 4 },
+  "toigo_male_suit_3": { "jacket": 4256, "trousers": 2053, "shirt": 766, "tie": 675, "cuffs": 96, "buttons": 65 },
+  "toigo_female_suit": { "jacket": 6425, "skirt": 1015, "shirt": 806, "buttons": 289, "brooch": 3549 }
+}

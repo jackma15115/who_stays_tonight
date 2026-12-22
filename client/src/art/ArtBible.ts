@@ -74,7 +74,7 @@ export const ART_MODE_CARTRIDGES: readonly ModeCartridgeSpec[] = [
     titleEn: 'Classic Bluff',
     tagZh: '20 张牌 · 每次出 1–3 张',
     tagEn: '20 CARDS · 1–3 PER TURN',
-    oneLineZh: '轮流扣牌报真假，被抓到就当场点开一条未读消息',
+    oneLineZh: '轮流扣牌吹牛，被抓到就当场点开一条未读消息',
     oneLineEn: 'Slide 1–3 cards face-down · Caught lying? Tap an unread alert',
   },
   {
@@ -100,7 +100,7 @@ export const ART_MODE_CARTRIDGES: readonly ModeCartridgeSpec[] = [
     titleEn: 'Quick Brawl',
     tagZh: '12 张短局 · 每次限出 1 张',
     tagEn: '12-CARD BLITZ · 1 CARD',
-    oneLineZh: '节奏极快，内含【直接点名】与【全场连坐】两张特殊牌',
+    oneLineZh: '节奏极快，还有【点名】和【连坐】两张特殊牌',
     oneLineEn: 'Fast 1-card turns with Pick-One & All-In punishment cards',
   },
   {
@@ -113,7 +113,7 @@ export const ART_MODE_CARTRIDGES: readonly ModeCartridgeSpec[] = [
     titleEn: 'Bluff Dice',
     tagZh: '每人 5 颗骰 · 1 点百搭',
     tagEn: '5 DICE · 1S WILD',
-    oneLineZh: '轮流往上叫点或直接开盅，输满两杯直接出局',
+    oneLineZh: '轮流往上叫点或直接开盅，罚满两杯直接出局',
     oneLineEn: 'Bid higher or open the cups · 2 penalty drinks and you are out',
   },
 ] as const;

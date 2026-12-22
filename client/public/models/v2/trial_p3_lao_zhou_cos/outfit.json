@@ -1,0 +1,61 @@
+{
+ "recipe": [
+  "biker"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "slot:top": {
+   "class": "leather",
+   "roughness": 0.38
+  },
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.3
+  },
+  "outfit_biker_leather": {
+   "class": "leather",
+   "roughness": 0.38
+  },
+  "outfit_steel": {
+   "class": "metal"
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "biker_collar",
+   "attach": "bones: spine_03, neck_01",
+   "triangles": 304,
+   "materials": [
+    "outfit_biker_leather"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "biker_zip",
+   "attach": "surface under it, arms left out",
+   "triangles": 98,
+   "materials": [
+    "outfit_steel"
+   ],
+   "worst_stretch": 1.03,
+   "failing_poses": {}
+  },
+  {
+   "name": "biker_belt",
+   "attach": "surface under it",
+   "triangles": 832,
+   "materials": [
+    "outfit_biker_leather"
+   ],
+   "worst_stretch": 1.04,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "props_glb_bytes": 76880,
+ "triangles": 1234,
+ "materials": 2
+}

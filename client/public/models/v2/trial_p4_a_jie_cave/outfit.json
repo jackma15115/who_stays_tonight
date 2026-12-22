@@ -1,0 +1,179 @@
+{
+ "recipe": [
+  "handmade4"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "outfit_handmade": {
+   "class": "cloth"
+  },
+  "outfit_fur_handmade_nap": {
+   "class": "satin",
+   "roughness": 0.72,
+   "env": 0.2
+  }
+ },
+ "notes": [
+  "Top_el_toba_jacket_t01: draped on the seated figure, 8% of width"
+ ],
+ "pieces": [
+  {
+   "name": "hide_shirt",
+   "attach": "copies of the garment, with its weights",
+   "triangles": 1517,
+   "materials": [
+    "outfit_handmade"
+   ],
+   "worst_stretch": 1.89,
+   "failing_poses": {
+    "play@2": {
+     "worst_stretch": 1.7,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@2": {
+     "worst_stretch": 1.89,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "play@0": {
+     "worst_stretch": 1.61,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@0": {
+     "worst_stretch": 1.86,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "hide_sleeves",
+   "attach": "copies of the garment, with its weights",
+   "triangles": 225,
+   "materials": [
+    "outfit_handmade"
+   ],
+   "worst_stretch": 1.98,
+   "failing_poses": {
+    "play@2": {
+     "worst_stretch": 1.68,
+     "long_edges": 2,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam@2": {
+     "worst_stretch": 1.98,
+     "long_edges": 4,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@2": {
+     "worst_stretch": 1.87,
+     "long_edges": 2,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "play@0": {
+     "worst_stretch": 1.79,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam@0": {
+     "worst_stretch": 1.97,
+     "long_edges": 4,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@0": {
+     "worst_stretch": 1.84,
+     "long_edges": 3,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone@0": {
+     "worst_stretch": 1.65,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "sleeve_end_l",
+   "attach": "bones: upperarm by place along the arm",
+   "triangles": 200,
+   "materials": [
+    "outfit_handmade"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "sleeve_end_r",
+   "attach": "bones: upperarm by place along the arm",
+   "triangles": 200,
+   "materials": [
+    "outfit_handmade"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "company_vest",
+   "attach": "surface under it",
+   "triangles": 1166,
+   "materials": [
+    "outfit_handmade"
+   ],
+   "worst_stretch": 1.2,
+   "failing_poses": {}
+  },
+  {
+   "name": "company_vest_fur",
+   "attach": "surface under it",
+   "triangles": 4436,
+   "materials": [
+    "outfit_fur_handmade_nap",
+    "outfit_handmade"
+   ],
+   "worst_stretch": 1.09,
+   "failing_poses": {}
+  },
+  {
+   "name": "hide_belt",
+   "attach": "surface under it",
+   "triangles": 1148,
+   "materials": [
+    "outfit_handmade"
+   ],
+   "worst_stretch": 1.04,
+   "failing_poses": {}
+  },
+  {
+   "name": "teeth",
+   "attach": "surface under it, arms left out",
+   "triangles": 2012,
+   "materials": [
+    "outfit_handmade"
+   ],
+   "worst_stretch": 1.19,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 11,
+ "edited": [
+  "top_el_toba_jacket_t01.glb",
+  "top_el_toba_jacket_t01.glb"
+ ],
+ "props_glb_bytes": 3936980,
+ "triangles": 10860,
+ "materials": 2
+}

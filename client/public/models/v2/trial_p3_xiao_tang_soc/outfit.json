@@ -1,0 +1,95 @@
+{
+ "recipe": [
+  "firstparty"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "slot:dress": {
+   "class": "velvet"
+  },
+  "slot:gloves": {
+   "class": "satin",
+   "roughness": 0.5,
+   "env": 0.45
+  },
+  "outfit_strap_black": {
+   "class": "leather"
+  },
+  "outfit_gold": {
+   "class": "metal"
+  },
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.2
+  },
+  "outfit_sheer_smoke": {
+   "class": "sheer",
+   "base": 0.74,
+   "tint": "#3a3c44"
+  },
+  "outfit_brief_smoke": {
+   "class": "cloth"
+  },
+  "outfit_pearl": {
+   "class": "satin",
+   "roughness": 0.2
+  }
+ },
+ "notes": [
+  "dress: cut from 0.415 to 0.462 m (3 cm above the knee joint), 15 skin vertices shown again, hem rolled over 109 vertices",
+  "shoes: 2 sock parts dropped, 2 kept; carried back to the flat foot {'l': {'pitch_deg': 52.7, 'toe_box_low_mm': -57.1, 'tip_ahead_mm': 84.2}, 'r': {'pitch_deg': 52.7, 'toe_box_low_mm': -57.1, 'tip_ahead_mm': 84.2}}; 454 skin vertices hidden inside them (list made again), 0 more for the toes"
+ ],
+ "pieces": [
+  {
+   "name": "ankle_straps",
+   "attach": "bone: calf",
+   "triangles": 600,
+   "materials": [
+    "outfit_strap_black",
+    "outfit_gold"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "tights_smoke",
+   "attach": "copy of the leg's own surface",
+   "triangles": 5724,
+   "materials": [
+    "outfit_sheer_smoke",
+    "outfit_brief_smoke"
+   ],
+   "worst_stretch": 1.21,
+   "failing_poses": {}
+  },
+  {
+   "name": "pearls_short",
+   "attach": "surface under it",
+   "triangles": 1224,
+   "materials": [
+    "outfit_pearl"
+   ],
+   "worst_stretch": 1.01,
+   "failing_poses": {}
+  },
+  {
+   "name": "pearls_long",
+   "attach": "surface under it",
+   "triangles": 1656,
+   "materials": [
+    "outfit_pearl"
+   ],
+   "worst_stretch": 1.01,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "dress_kwnet_at_blackdress.glb",
+  "shoes_toigo_heels_with_lace_frill_socks.glb"
+ ],
+ "props_glb_bytes": 400288,
+ "triangles": 9204,
+ "materials": 5
+}

@@ -1,0 +1,51 @@
+{
+ "recipe": [
+  "client_pays"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "slot:top": {
+   "class": "cloth"
+  },
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.3
+  },
+  "outfit_velvet_green": {
+   "class": "velvet"
+  },
+  "outfit_gold": {
+   "class": "metal"
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "pocket_square",
+   "attach": "surface under it (anchored)",
+   "triangles": 12,
+   "materials": [
+    "outfit_velvet_green"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "gold_watch_l",
+   "attach": "bone: lowerarm",
+   "triangles": 392,
+   "materials": [
+    "outfit_gold",
+    "outfit_watch_dial",
+    "outfit_ink"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "props_glb_bytes": 57584,
+ "triangles": 404,
+ "materials": 4
+}

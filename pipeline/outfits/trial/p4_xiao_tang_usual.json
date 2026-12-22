@@ -1,0 +1,117 @@
+{
+  "base": "xiao_tang",
+  "outfit": "xiao_tang.usual",
+  "garments": [
+    {
+      "slot": "top",
+      "asset": "joepal_crude_t-shirt_female"
+    },
+    {
+      "slot": "bottom",
+      "asset": "toigo_wool_pants"
+    },
+    {
+      "slot": "shoes",
+      "asset": "shoes06"
+    }
+  ],
+  "dyes": {
+    "top": {
+      "flat": true,
+      "parts": {
+        "rest": "#d3d6dc"
+      }
+    },
+    "bottom": {
+      "flat": true,
+      "parts": {
+        "rest": "#3a4a66"
+      }
+    }
+  },
+  "tailor": {
+    "top": {
+      "cloth": "jersey",
+      "folds": 0,
+      "seams": 0.7,
+      "relief": 1.35,
+      "relief_soft": 3,
+      "fade": 0.3,
+      "hems": [
+        {
+          "from": 1.13,
+          "to": 1.4,
+          "deep": 0.017,
+          "rib": true,
+          "ribs": 160
+        },
+        {
+          "from": 0.6,
+          "to": 1.13,
+          "deep": 0.02
+        }
+      ],
+      "marks": [
+        {
+          "at": [
+            0,
+            1.082
+          ],
+          "size": [
+            0.135,
+            0.115
+          ],
+          "worn": 0.75,
+          "strength": 0.8,
+          "svg": "<g fill=\"none\" stroke=\"#4c5f80\" stroke-width=\"3.2\"><path d=\"M 24 78 A 40 40 0 1 1 76 78\"/></g>\n  <text x=\"50\" y=\"64\" font-family=\"Noto Sans SC\" font-weight=\"900\" font-size=\"44\" text-anchor=\"middle\" fill=\"#4c5f80\" letter-spacing=\"-2\">10</text>\n  <text x=\"50\" y=\"82\" font-family=\"Noto Sans SC\" font-weight=\"700\" font-size=\"14\" text-anchor=\"middle\" fill=\"#a2574a\" letter-spacing=\"3\">周年庆</text>\n  <path d=\"M 22 92 H 78\" stroke=\"#a2574a\" stroke-width=\"2.6\"/>"
+        },
+        {
+          "at": [
+            -0.062,
+            0.945
+          ],
+          "size": [
+            0.05,
+            0.075
+          ],
+          "mode": "stain",
+          "strength": 0.75,
+          "svg": "<defs><filter id=\"b\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\"><feGaussianBlur stdDeviation=\"2.2\"/></filter></defs>\n  <g filter=\"url(#b)\"><path d=\"M 34 14 C 56 6 72 20 66 38 C 62 54 40 56 30 44 C 20 34 20 20 34 14 Z\" fill=\"#a98256\" fill-opacity=\"0.45\" stroke=\"#8a6238\" stroke-width=\"4\" stroke-opacity=\"0.65\"/>\n  <ellipse cx=\"60\" cy=\"72\" rx=\"9\" ry=\"13\" fill=\"#a98256\" fill-opacity=\"0.45\" stroke=\"#8a6238\" stroke-width=\"3\" stroke-opacity=\"0.6\"/><circle cx=\"36\" cy=\"86\" r=\"5\" fill=\"#8a6238\" fill-opacity=\"0.5\"/></g>"
+        }
+      ]
+    },
+    "bottom": {
+      "cloth": "denim",
+      "folds": 1,
+      "seams": 1,
+      "thread": "#7d6240",
+      "fade": 0.7,
+      "relief": 0.5,
+      "hems": [
+        {
+          "from": 0,
+          "to": 0.3,
+          "deep": 0.014
+        }
+      ],
+      "marks": [
+        {
+          "at": [
+            0,
+            0.8
+          ],
+          "size": [
+            0.34,
+            0.17
+          ],
+          "strength": 0.85,
+          "svg": "<path d=\"M 30 2 C 28 26 18 40 2 44\" fill=\"none\" stroke=\"#0e1522\" stroke-width=\"1.6\" stroke-opacity=\"0.75\"/><path d=\"M 30 2 C 28 26 18 40 2 44\" fill=\"none\" stroke=\"#8a6c46\" stroke-width=\"0.5\" stroke-dasharray=\"1.1 0.6\" transform=\"translate(0 2.2)\"/><path d=\"M 30 2 C 28 26 18 40 2 44\" fill=\"none\" stroke=\"#8a6c46\" stroke-width=\"0.5\" stroke-dasharray=\"1.1 0.6\" transform=\"translate(0 4.4)\"/><path d=\"M 70 2 C 72 26 82 40 98 44\" fill=\"none\" stroke=\"#0e1522\" stroke-width=\"1.6\" stroke-opacity=\"0.75\"/><path d=\"M 70 2 C 72 26 82 40 98 44\" fill=\"none\" stroke=\"#8a6c46\" stroke-width=\"0.5\" stroke-dasharray=\"1.1 0.6\" transform=\"translate(0 2.2)\"/><path d=\"M 70 2 C 72 26 82 40 98 44\" fill=\"none\" stroke=\"#8a6c46\" stroke-width=\"0.5\" stroke-dasharray=\"1.1 0.6\" transform=\"translate(0 4.4)\"/><path d=\"M 50 0 V 78\" stroke=\"#0e1522\" stroke-width=\"0.9\" fill=\"none\"/><path d=\"M 57 0 V 52 C 57 66 54 72 50 75\" stroke=\"#8a6c46\" stroke-width=\"0.6\" stroke-dasharray=\"1.6 1\" fill=\"none\"/><path d=\"M 59 0 V 52 C 59 68 55 76 50 79\" stroke=\"#8a6c46\" stroke-width=\"0.6\" stroke-dasharray=\"1.6 1\" fill=\"none\"/>"
+        }
+      ]
+    }
+  },
+  "legs": "together",
+  "props": [
+    "usual_xiao_tang"
+  ]
+}

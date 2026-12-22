@@ -1,0 +1,72 @@
+{
+ "recipe": [
+  "cave_hr"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_fur_brown": {
+   "class": "fur"
+  },
+  "outfit_under_shorts": {
+   "class": "cloth"
+  }
+ },
+ "notes": [
+  "dress: cut from 0.306 to 0.527 m (9 cm above the knee joint), 137 skin vertices shown again, hem rolled over 86 vertices"
+ ],
+ "pieces": [
+  {
+   "name": "fur_edges",
+   "attach": "copy of the garment's own edge, with its weights",
+   "triangles": 2808,
+   "materials": [
+    "outfit_fur_brown"
+   ],
+   "worst_stretch": 1.34,
+   "failing_poses": {}
+  },
+  {
+   "name": "under_shorts",
+   "attach": "copy of the body's own surface",
+   "triangles": 1048,
+   "materials": [
+    "outfit_under_shorts"
+   ],
+   "worst_stretch": 1.18,
+   "failing_poses": {}
+  },
+  {
+   "name": "hair_bone",
+   "attach": "bone: head",
+   "triangles": 332,
+   "materials": [
+    "outfit_bone"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "lanyard_hide",
+   "attach": "surface under it",
+   "triangles": 416,
+   "materials": [
+    "outfit_strap",
+    "outfit_steel",
+    "outfit_badge_card",
+    "outfit_badge_band",
+    "outfit_badge_photo",
+    "outfit_ink"
+   ],
+   "worst_stretch": 1.08,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "dress_toigo_camisole_dress_with_full_skirt.glb"
+ ],
+ "props_glb_bytes": 873744,
+ "triangles": 4604,
+ "materials": 9
+}

@@ -1,0 +1,62 @@
+{
+  "base": "keke",
+  "outfit": "keke.cos",
+  "garments": [
+    {
+      "slot": "shoes",
+      "asset": "toigo_ankle_boots_female"
+    },
+    {
+      "slot": "eyewear",
+      "asset": "spamrakuen_sagerfrogs_glasses_03"
+    }
+  ],
+  "fit": {
+    "eyewear": {
+      "move": [
+        0,
+        0,
+        0.005
+      ]
+    }
+  },
+  "dyes": {
+    "shoes": {
+      "color": "#d6c8b4",
+      "flat": true
+    },
+    "eyewear": "#4a4e57"
+  },
+  "surfaces": {
+    "shoes": "leather"
+  },
+  "legs": "together",
+  "hair_style": "cos_keke",
+  "hair_finish": "glossy",
+  "makeup": {
+    "layer": "doll",
+    "blush_strength": 0.1,
+    "blush_nose": 0,
+    "lips": "#b06058",
+    "lip_gloss": 0.2,
+    "shadow": "#a8745c",
+    "shadow_strength": 0.2,
+    "wing": 0.35,
+    "lower_liner": 0.1,
+    "highlight": 0.6
+  },
+  "look": {
+    "iris": "#a4642a",
+    "iris_inner": "#dc9c4c",
+    "brow": "#8a4a28"
+  },
+  "rest_face": {
+    "mouthSmileLeft": 0.12,
+    "mouthSmileRight": 0.12,
+    "eyeBlinkLeft": 0.12,
+    "eyeBlinkRight": 0.12
+  },
+  "props": [
+    "scholar4"
+  ]
+}

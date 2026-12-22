@@ -1,0 +1,67 @@
+{
+ "recipe": [
+  "outram"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.4
+  },
+  "outfit_gold": {
+   "class": "metal"
+  },
+  "outfit_steel": {
+   "class": "metal"
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "ram_bandolier",
+   "attach": "surface under it",
+   "triangles": 972,
+   "materials": [
+    "outfit_strap",
+    "outfit_pcb",
+    "outfit_gold",
+    "outfit_chip",
+    "outfit_light_bar_off"
+   ],
+   "worst_stretch": 1.08,
+   "failing_poses": {}
+  },
+  {
+   "name": "chest_light",
+   "attach": "bone: spine_03",
+   "triangles": 168,
+   "materials": [
+    "outfit_pcb",
+    "outfit_gold",
+    "outfit_chip",
+    "outfit_light",
+    "outfit_steel"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "pocket_sticks",
+   "attach": "surface under it",
+   "triangles": 336,
+   "materials": [
+    "outfit_pcb",
+    "outfit_gold",
+    "outfit_chip",
+    "outfit_light_bar_off"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "props_glb_bytes": 168816,
+ "triangles": 1476,
+ "materials": 7
+}

@@ -1,0 +1,105 @@
+{
+ "recipe": [
+  "cave_handmade"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "outfit_fur_brown": {
+   "class": "fur"
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "fur_vest",
+   "attach": "surface under it",
+   "triangles": 1206,
+   "materials": [
+    "outfit_fur_brown"
+   ],
+   "worst_stretch": 2.95,
+   "failing_poses": {
+    "play@2": {
+     "worst_stretch": 1.84,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam@2": {
+     "worst_stretch": 2.92,
+     "long_edges": 8,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@2": {
+     "worst_stretch": 1.99,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone_up@2": {
+     "worst_stretch": 1.64,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "rest@0": {
+     "worst_stretch": 1.6,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "play@0": {
+     "worst_stretch": 2.03,
+     "long_edges": 2,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam@0": {
+     "worst_stretch": 2.95,
+     "long_edges": 9,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "slam_reach@0": {
+     "worst_stretch": 1.97,
+     "long_edges": 2,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone@0": {
+     "worst_stretch": 1.61,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "fur_vest_straps",
+   "attach": "surface under it, arms left out",
+   "triangles": 312,
+   "materials": [
+    "outfit_fur_brown"
+   ],
+   "worst_stretch": 1.16,
+   "failing_poses": {}
+  },
+  {
+   "name": "tooth_necklace",
+   "attach": "surface under it, arms left out",
+   "triangles": 620,
+   "materials": [
+    "outfit_strap",
+    "outfit_tooth"
+   ],
+   "worst_stretch": 1.18,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 9,
+ "props_glb_bytes": 774776,
+ "triangles": 2138,
+ "materials": 3
+}

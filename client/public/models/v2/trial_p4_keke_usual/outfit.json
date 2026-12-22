@@ -1,0 +1,35 @@
+{
+ "recipe": [
+  "usual_keke"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_usual_keke": {
+   "class": "cloth"
+  }
+ },
+ "notes": [
+  "Top_toigo_turtle_neck: draped on the seated figure, 5% of width"
+ ],
+ "pieces": [
+  {
+   "name": "tape",
+   "attach": "surface under it",
+   "triangles": 120,
+   "materials": [
+    "outfit_usual_keke"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "top_toigo_turtle_neck.glb",
+  "bottom_cortu_cargo_pants.glb"
+ ],
+ "props_glb_bytes": 171668,
+ "triangles": 120,
+ "materials": 1
+}

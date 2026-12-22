@@ -1,0 +1,190 @@
+{
+ "recipe": [
+  "firstparty4"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_littleblack_velvet": {
+   "class": "velvet"
+  },
+  "outfit_littleblack_silk": {
+   "class": "satin",
+   "roughness": 0.42,
+   "env": 0.4
+  },
+  "outfit_littleblack": {
+   "class": "cloth"
+  },
+  "outfit_littleblack_gem": {
+   "class": "leather",
+   "roughness": 0.22,
+   "env": 0.9
+  },
+  "outfit_littleblack_pearl": {
+   "class": "cloth",
+   "roughness": 0.26,
+   "env": 1.4,
+   "lit": 0.13
+  },
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.2
+  },
+  "outfit_sheer": {
+   "class": "sheer",
+   "base": 0.62,
+   "tint": "#26272d"
+  }
+ },
+ "notes": [
+  "shoes: 0 sock parts dropped, 4 kept; carried back to the flat foot {'l': {'pitch_deg': 0.0, 'toe_box_low_mm': -10.1, 'tip_ahead_mm': 166.6}, 'r': {'pitch_deg': 0.0, 'toe_box_low_mm': -10.1, 'tip_ahead_mm': 166.6}}; the build's own hidden-skin list kept",
+  "stockings: 37 places drawn in under Shoes_toigo_mj_cloth_shoes"
+ ],
+ "pieces": [
+  {
+   "name": "lbd_body",
+   "attach": "surface under it",
+   "triangles": 2316,
+   "materials": [
+    "outfit_littleblack_velvet"
+   ],
+   "worst_stretch": 1.19,
+   "failing_poses": {}
+  },
+  {
+   "name": "lbd_trims",
+   "attach": "the dress itself, whose edges it follows",
+   "triangles": 1920,
+   "materials": [
+    "outfit_littleblack_silk",
+    "outfit_littleblack",
+    "outfit_littleblack_gem"
+   ],
+   "worst_stretch": 1.08,
+   "failing_poses": {}
+  },
+  {
+   "name": "gloves",
+   "attach": "copy of the arm's own surface",
+   "triangles": 2591,
+   "materials": [
+    "outfit_littleblack_silk"
+   ],
+   "worst_stretch": 3.15,
+   "failing_poses": {
+    "play@2": {
+     "worst_stretch": 3.15,
+     "long_edges": 6,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone@2": {
+     "worst_stretch": 2.26,
+     "long_edges": 2,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone_up@2": {
+     "worst_stretch": 2.58,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "play@0": {
+     "worst_stretch": 3.15,
+     "long_edges": 6,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone@0": {
+     "worst_stretch": 2.21,
+     "long_edges": 6,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone_up@0": {
+     "worst_stretch": 2.58,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    },
+    "phone_2@0": {
+     "worst_stretch": 2.58,
+     "long_edges": 1,
+     "in_cushion": 0,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "glove_hems",
+   "attach": "the glove's own edge",
+   "triangles": 550,
+   "materials": [
+    "outfit_littleblack_silk"
+   ],
+   "worst_stretch": 1.26,
+   "failing_poses": {}
+  },
+  {
+   "name": "pearl_studs",
+   "attach": "bone: head",
+   "triangles": 452,
+   "materials": [
+    "outfit_littleblack_pearl"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "low_heels",
+   "attach": "bones: foot, ball",
+   "triangles": 80,
+   "materials": [
+    "outfit_littleblack_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "stockings",
+   "attach": "copy of the leg's own surface",
+   "triangles": 1330,
+   "materials": [
+    "outfit_sheer",
+    "outfit_littleblack"
+   ],
+   "worst_stretch": 1.04,
+   "failing_poses": {}
+  },
+  {
+   "name": "lbd_skirt",
+   "attach": "its own weights: trunk, then both thighs across the lap",
+   "triangles": 2160,
+   "materials": [
+    "outfit_littleblack_velvet",
+    "outfit_littleblack_silk"
+   ],
+   "worst_stretch": 1.14,
+   "failing_poses": {}
+  },
+  {
+   "name": "pearls",
+   "attach": "surface under it, arms left out",
+   "triangles": 3616,
+   "materials": [
+    "outfit_littleblack_pearl"
+   ],
+   "worst_stretch": 1.01,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 7,
+ "edited": [
+  "shoes_toigo_mj_cloth_shoes.glb"
+ ],
+ "props_glb_bytes": 1648380,
+ "triangles": 15015,
+ "materials": 6
+}

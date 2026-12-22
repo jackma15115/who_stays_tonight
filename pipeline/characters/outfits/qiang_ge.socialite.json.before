@@ -1,0 +1,69 @@
+{
+  "base": "qiang_ge",
+  "outfit": "qiang_ge.socialite",
+  "garments": [
+    {
+      "slot": "top",
+      "asset": "jpujolar_male_pajamas_01"
+    },
+    {
+      "slot": "shoes",
+      "asset": "toigo_men_s_loafers"
+    },
+    {
+      "slot": "headwear",
+      "asset": "toigo_maga_hat"
+    }
+  ],
+  "dyes": {
+    "top": {
+      "flat": true,
+      "parts": {
+        "rest": "#a8864f"
+      }
+    },
+    "shoes": "#17171b",
+    "headwear": {
+      "color": "#141b33",
+      "flat": true
+    }
+  },
+  "tints": {
+    "hair": "#6b6764"
+  },
+  "fit": {
+    "headwear": {
+      "tilt": -9,
+      "move": [
+        0,
+        0.004,
+        0.006
+      ]
+    }
+  },
+  "surfaces": {
+    "top": {
+      "class": "satin",
+      "roughness": 0.42,
+      "env": 0.75
+    },
+    "shoes": "leather"
+  },
+  "rest_face": {
+    "mouthSmileLeft": 0.85,
+    "mouthSmileRight": 0.85,
+    "jawOpen": 0.33,
+    "mouthUpperUpLeft": 0.35,
+    "mouthUpperUpRight": 0.35,
+    "cheekSquintLeft": 0.6,
+    "cheekSquintRight": 0.6,
+    "eyeSquintLeft": 0.45,
+    "eyeSquintRight": 0.45,
+    "browOuterUpLeft": 0.2,
+    "browOuterUpRight": 0.2
+  },
+  "legs": "apart",
+  "props": [
+    "windfall4"
+  ]
+}

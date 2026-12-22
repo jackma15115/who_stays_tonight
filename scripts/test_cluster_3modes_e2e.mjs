@@ -31,16 +31,21 @@ import { execFileSync, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
-import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
+
+import { GO_SERVER_BINARY, envWithPathFirst, findGo, removeFileQuietly, tmpPath } from './platform_support.mjs';
+
+// The AI seats think like people (ten seconds and more before they lay cards). Tests do not wait
+// for that: the servers started here run the bots five times faster, unless AI_PACE says otherwise.
+process.env.AI_PACE ??= '0.2';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const GO_SERVER_DIR = path.join(PROJECT_ROOT, 'go-server');
-const GO_BINARY_PATH = '/tmp/overtime-go-server';
+const GO_BINARY_PATH = GO_SERVER_BINARY;
 const WORKER_SERVER_SCRIPT = path.join(PROJECT_ROOT, 'scripts', 'e2e_local_server.mjs');
 
 const SHARED_GAME_SECRET = 'cluster-e2e-shared-hmac-game-secret-2026';
@@ -95,18 +100,7 @@ async function allocateFreePorts(count) {
 
 // ---------------- Resolve & Build Go Server Binary ----------------
 function resolveGoCompiler() {
-  const homeGo = path.join(os.homedir(), 'go-sdk', 'go', 'bin', 'go');
-  const candidates = [
-    process.env.GO_BIN,
-    homeGo,
-    '/home/spark/go-sdk/go/bin/go',
-    '/usr/local/go/bin/go',
-  ].filter(Boolean);
-
-  for (const c of candidates) {
-    if (fs.existsSync(c)) return c;
-  }
-  return execFileSync('which', ['go'], { encoding: 'utf8' }).trim();
+  return findGo();
 }
 
 function buildGoServerBinary() {
@@ -119,10 +113,7 @@ function buildGoServerBinary() {
     {
       cwd: GO_SERVER_DIR,
       stdio: 'inherit',
-      env: {
-        ...process.env,
-        PATH: `${path.dirname(goBin)}:${process.env.PATH || ''}`,
-      },
+      env: envWithPathFirst(path.dirname(goBin)),
     },
   );
   console.log(`[BUILD] Go binary ready (${Date.now() - t0} ms)\n`);
@@ -446,7 +437,7 @@ async function spawnClusterNode({
       args.push('--unit-urls', unitUrls.join(','));
     }
   } else {
-    cmd = 'node';
+    cmd = process.execPath;
     args.push(
       WORKER_SERVER_SCRIPT,
       '--port',
@@ -700,7 +691,7 @@ async function runTopology1GoAllInOne() {
   console.log('========================================================================');
 
   const [port] = await allocateFreePorts(1);
-  const dbPath = `/tmp/overtime_topo1_${process.pid}_${Date.now()}.sqlite`;
+  const dbPath = tmpPath(`overtime_topo1_${process.pid}_${Date.now()}.sqlite`);
   const node = await spawnClusterNode({
     runtime: 'golang',
     mode: 'ALL_IN_ONE',
@@ -893,7 +884,7 @@ async function runTopology1GoAllInOne() {
   } finally {
     await node.stop();
     for (const suffix of ['', '-wal', '-shm', '-journal']) {
-      fs.rmSync(`${dbPath}${suffix}`, { force: true });
+      removeFileQuietly(`${dbPath}${suffix}`);
     }
   }
 }
@@ -923,12 +914,12 @@ async function verifyDistributedCluster({
   // Put DEAD unit FIRST in --unit-urls to prove liveness probe failover!
   const configuredUnitUrls = [deadUnitUrl, ...liveUnitUrls];
 
-  const dbPath = `/tmp/overtime_${tagPrefix}_${process.pid}_${Date.now()}.sqlite`;
+  const dbPath = tmpPath(`overtime_${tagPrefix}_${process.pid}_${Date.now()}.sqlite`);
   const spawnedUnits = [];
   let masterNode = null;
 
   try {
-    // Spawn GAME_UNITs sequentially (prevents concurrent /tmp/worker_bundle.mjs writes on Worker runtime)
+    // Spawn GAME_UNITs sequentially (prevents concurrent writes of the worker bundle in the temp directory on Worker runtime)
     for (let i = 0; i < unitRuntimes.length; i++) {
       const unitNode = await spawnClusterNode({
         runtime: unitRuntimes[i],
@@ -1242,7 +1233,7 @@ async function verifyDistributedCluster({
     if (masterNode) await masterNode.stop();
     for (const u of spawnedUnits) await u.stop();
     for (const suffix of ['', '-wal', '-shm', '-journal']) {
-      fs.rmSync(`${dbPath}${suffix}`, { force: true });
+      removeFileQuietly(`${dbPath}${suffix}`);
     }
   }
 }

@@ -1,0 +1,85 @@
+{
+  "base": "vivian",
+  "outfit": "vivian.usual",
+  "garments": [
+    {
+      "slot": "top",
+      "asset": "toigo_female_suit"
+    },
+    {
+      "slot": "shoes",
+      "asset": "toigo_ankle_boots_female"
+    }
+  ],
+  "remove": {
+    "top": [
+      "brooch"
+    ]
+  },
+  "dyes": {
+    "top": {
+      "flat": true,
+      "parts": {
+        "jacket": "#4a5462",
+        "skirt": "#434c59",
+        "shirt": "#cfd6df",
+        "buttons": "#1b1f28",
+        "rest": "#4a5462"
+      }
+    }
+  },
+  "tailor": {
+    "top": {
+      "cloth": {
+        "#cfd6df": "poplin",
+        "rest": "wool"
+      },
+      "weave": 0.7,
+      "seams": 0.8,
+      "folds": 0.35,
+      "strain": 0.05,
+      "relief": {
+        "#cfd6df": 0.2,
+        "rest": 0.75
+      },
+      "fade": 0,
+      "plain": [
+        "#1b1f28"
+      ],
+      "marks": [
+        {
+          "at": [
+            -0.001,
+            1.19
+          ],
+          "size": [
+            0.044,
+            0.34
+          ],
+          "svg": "<path d=\"M 21 -2 H 79 V 102 H 21 Z\" fill=\"#d9dde4\" fill-opacity=\"0.35\"/><g fill=\"none\" stroke=\"#6d7480\">\n  <path d=\"M 21 -2 V 102 M 79 -2 V 102\" stroke-width=\"1.6\" stroke-opacity=\"0.8\"/><path d=\"M 30 -2 V 102 M 70 -2 V 102\" stroke-width=\"1.1\" stroke-dasharray=\"0.9 0.5\" stroke-opacity=\"0.75\"/></g>",
+          "mode": "line",
+          "raise": 0.0009,
+          "on": "#cfd6df"
+        },
+        {
+          "at": [
+            -0.001,
+            1.157
+          ],
+          "size": [
+            0.044,
+            0.23
+          ],
+          "svg": "<ellipse cx=\"50\" cy=\"6.5\" rx=\"10\" ry=\"1.95\" fill=\"#4d535d\" fill-opacity=\"0.75\"/><ellipse cx=\"50\" cy=\"6\" rx=\"9.4\" ry=\"1.8\" fill=\"#b9c0ca\"/><ellipse cx=\"50\" cy=\"20.5\" rx=\"10\" ry=\"1.95\" fill=\"#4d535d\" fill-opacity=\"0.75\"/><ellipse cx=\"50\" cy=\"20\" rx=\"9.4\" ry=\"1.8\" fill=\"#b9c0ca\"/><ellipse cx=\"50\" cy=\"34.5\" rx=\"10\" ry=\"1.95\" fill=\"#4d535d\" fill-opacity=\"0.75\"/><ellipse cx=\"50\" cy=\"34\" rx=\"9.4\" ry=\"1.8\" fill=\"#b9c0ca\"/><ellipse cx=\"50\" cy=\"48.5\" rx=\"10\" ry=\"1.95\" fill=\"#4d535d\" fill-opacity=\"0.75\"/><ellipse cx=\"50\" cy=\"48\" rx=\"9.4\" ry=\"1.8\" fill=\"#b9c0ca\"/><ellipse cx=\"50\" cy=\"62.5\" rx=\"10\" ry=\"1.95\" fill=\"#4d535d\" fill-opacity=\"0.75\"/><ellipse cx=\"50\" cy=\"62\" rx=\"9.4\" ry=\"1.8\" fill=\"#b9c0ca\"/><ellipse cx=\"50\" cy=\"76.5\" rx=\"10\" ry=\"1.95\" fill=\"#4d535d\" fill-opacity=\"0.75\"/><ellipse cx=\"50\" cy=\"76\" rx=\"9.4\" ry=\"1.8\" fill=\"#b9c0ca\"/><ellipse cx=\"50\" cy=\"90.5\" rx=\"10\" ry=\"1.95\" fill=\"#4d535d\" fill-opacity=\"0.75\"/><ellipse cx=\"50\" cy=\"90\" rx=\"9.4\" ry=\"1.8\" fill=\"#b9c0ca\"/>",
+          "mode": "line",
+          "raise": 0.0012,
+          "on": "#cfd6df"
+        }
+      ]
+    }
+  },
+  "legs": "together",
+  "props": [
+    "usual_vivian"
+  ]
+}

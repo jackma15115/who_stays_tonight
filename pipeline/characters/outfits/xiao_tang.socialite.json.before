@@ -1,0 +1,49 @@
+{
+  "base": "xiao_tang",
+  "outfit": "xiao_tang.socialite",
+  "garments": [
+    {
+      "slot": "shoes",
+      "asset": "toigo_mj_cloth_shoes"
+    }
+  ],
+  "dyes": {
+    "shoes": {
+      "color": "#141316",
+      "flat": true
+    }
+  },
+  "surfaces": {
+    "shoes": "leather"
+  },
+  "look": {
+    "lips": "#a8424c",
+    "lip_strength": 0.85,
+    "lip_gradient": 0.3,
+    "lip_gloss": 0.3,
+    "blush": "#cf8d84",
+    "blush_strength": 0.14,
+    "blush_nose": 0,
+    "shadow": "#6e5648",
+    "shadow_strength": 0.3,
+    "liner": 0.9,
+    "lash_line": 1.1,
+    "wing": 0.35,
+    "lash_strength": 0.9,
+    "highlight": 0.5,
+    "dark_circles": 0
+  },
+  "rest_face": {
+    "mouthSmileLeft": 0.2,
+    "mouthSmileRight": 0.2,
+    "mouthPressLeft": 0.12,
+    "mouthPressRight": 0.12,
+    "browInnerUp": 0.2,
+    "eyeWideLeft": 0.04,
+    "eyeWideRight": 0.04
+  },
+  "legs": "together",
+  "props": [
+    "firstparty4"
+  ]
+}

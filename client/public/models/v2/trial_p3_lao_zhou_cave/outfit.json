@@ -1,0 +1,73 @@
+{
+ "recipe": [
+  "cave_shareholder"
+ ],
+ "legs": "apart",
+ "surfaces": {
+  "outfit_fur_brown": {
+   "class": "fur"
+  },
+  "outfit_under_shorts": {
+   "class": "cloth"
+  },
+  "outfit_tie_red": {
+   "class": "cloth"
+  }
+ },
+ "notes": [],
+ "pieces": [
+  {
+   "name": "fur_edges",
+   "attach": "copy of the garment's own edge, with its weights",
+   "triangles": 2772,
+   "materials": [
+    "outfit_fur_brown"
+   ],
+   "worst_stretch": 1.8,
+   "failing_poses": {
+    "slam@0": {
+     "worst_stretch": 1.8,
+     "long_edges": 6,
+     "in_cushion": 0,
+     "under_floor": 0
+    }
+   }
+  },
+  {
+   "name": "under_shorts",
+   "attach": "copy of the body's own surface",
+   "triangles": 1272,
+   "materials": [
+    "outfit_under_shorts"
+   ],
+   "worst_stretch": 1.34,
+   "failing_poses": {}
+  },
+  {
+   "name": "red_tie",
+   "attach": "surface under it",
+   "triangles": 444,
+   "materials": [
+    "outfit_tie_red"
+   ],
+   "worst_stretch": 1.03,
+   "failing_poses": {}
+  },
+  {
+   "name": "tooth_necklace",
+   "attach": "surface under it, arms left out",
+   "triangles": 620,
+   "materials": [
+    "outfit_strap",
+    "outfit_tooth"
+   ],
+   "worst_stretch": 1.08,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 1,
+ "props_glb_bytes": 879420,
+ "triangles": 5108,
+ "materials": 5
+}

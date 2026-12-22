@@ -1,0 +1,107 @@
+{
+ "recipe": [
+  "redcarpet"
+ ],
+ "legs": "crossed",
+ "surfaces": {
+  "slot:dress": {
+   "class": "satin",
+   "roughness": 0.5,
+   "env": 0.55
+  },
+  "slot:gloves": {
+   "class": "satin",
+   "roughness": 0.6,
+   "env": 0.35
+  },
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.12
+  },
+  "outfit_sheer_black": {
+   "class": "sheer",
+   "base": 0.82,
+   "tint": "#0c0c10"
+  },
+  "outfit_brief_black": {
+   "class": "cloth"
+  },
+  "outfit_dress_insert": {
+   "class": "satin"
+  },
+  "outfit_diamond": {
+   "class": "metal"
+  }
+ },
+ "notes": [
+  "dress: cut from -0.003 to 0.512 m (8 cm above the knee joint), 772 skin vertices shown again, hem rolled over 50 vertices",
+  "shoes: 2 sock parts dropped, 2 kept; carried back to the flat foot {'l': {'pitch_deg': 52.5, 'toe_box_low_mm': -57.7, 'tip_ahead_mm': 84.4}, 'r': {'pitch_deg': 52.5, 'toe_box_low_mm': -57.7, 'tip_ahead_mm': 84.4}}; 508 skin vertices hidden inside them (list made again), 0 more for the toes"
+ ],
+ "pieces": [
+  {
+   "name": "tights_black",
+   "attach": "copy of the leg's own surface",
+   "triangles": 5524,
+   "materials": [
+    "outfit_sheer_black",
+    "outfit_brief_black"
+   ],
+   "worst_stretch": 1.34,
+   "failing_poses": {}
+  },
+  {
+   "name": "tights_black_trim",
+   "attach": "copy of the leg's own surface",
+   "triangles": 360,
+   "materials": [
+    "outfit_seam_black"
+   ],
+   "worst_stretch": 1.52,
+   "failing_poses": {}
+  },
+  {
+   "name": "v_insert",
+   "attach": "skin under it",
+   "triangles": 344,
+   "materials": [
+    "outfit_dress_insert"
+   ],
+   "worst_stretch": 1.13,
+   "failing_poses": {}
+  },
+  {
+   "name": "diamond_necklace",
+   "attach": "surface under it",
+   "triangles": 1512,
+   "materials": [
+    "outfit_diamond"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "lanyard",
+   "attach": "surface under it",
+   "triangles": 416,
+   "materials": [
+    "outfit_lanyard",
+    "outfit_steel",
+    "outfit_badge_card",
+    "outfit_badge_band",
+    "outfit_badge_photo",
+    "outfit_ink"
+   ],
+   "worst_stretch": 1.04,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "dress_toigo_halter_dress_with_fluted_skirt.glb",
+  "shoes_toigo_heels_with_lace_frill_socks.glb"
+ ],
+ "props_glb_bytes": 358972,
+ "triangles": 8156,
+ "materials": 11
+}

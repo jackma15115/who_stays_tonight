@@ -1,0 +1,140 @@
+{
+ "recipe": [
+  "oldmoney"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_gold": {
+   "class": "metal"
+  },
+  "slot:dress": {
+   "class": "velvet"
+  },
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.22
+  },
+  "outfit_sheer_nude": {
+   "class": "sheer",
+   "base": 0.3,
+   "tint": "#a87c5c"
+  },
+  "outfit_brief_nude": {
+   "class": "cloth"
+  },
+  "outfit_court_heel": {
+   "class": "leather",
+   "roughness": 0.22
+  },
+  "outfit_qipao_collar": {
+   "class": "velvet"
+  },
+  "outfit_fur_cream": {
+   "class": "fur"
+  },
+  "outfit_pearl": {
+   "class": "satin",
+   "roughness": 0.2
+  }
+ },
+ "notes": [
+  "dress: hem already at 0.437 m (knee joint 0.424), not cut",
+  "dress: side slit at the front of the left thigh, 46 faces out, top at 0.584 m",
+  "shoes: 0 sock parts dropped, 2 kept; carried back to the flat foot {'l': {'pitch_deg': 0.0, 'toe_box_low_mm': -7.0, 'tip_ahead_mm': 169.8}, 'r': {'pitch_deg': 0.0, 'toe_box_low_mm': -7.0, 'tip_ahead_mm': 169.8}}; the build's own hidden-skin list kept"
+ ],
+ "pieces": [
+  {
+   "name": "qipao_piping",
+   "attach": "copy of the dress's own edge, with its weights",
+   "triangles": 1080,
+   "materials": [
+    "outfit_gold"
+   ],
+   "worst_stretch": 1.05,
+   "failing_poses": {}
+  },
+  {
+   "name": "tights_nude",
+   "attach": "copy of the leg's own surface",
+   "triangles": 3178,
+   "materials": [
+    "outfit_sheer_nude",
+    "outfit_brief_nude"
+   ],
+   "worst_stretch": 1.28,
+   "failing_poses": {}
+  },
+  {
+   "name": "court_heels",
+   "attach": "bones: foot, ball",
+   "triangles": 104,
+   "materials": [
+    "outfit_court_heel",
+    "outfit_gold"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "qipao_collar",
+   "attach": "bones: spine_03, neck_01",
+   "triangles": 608,
+   "materials": [
+    "outfit_qipao_collar"
+   ],
+   "worst_stretch": 1.01,
+   "failing_poses": {}
+  },
+  {
+   "name": "qipao_knots",
+   "attach": "surface under it, arms left out",
+   "triangles": 258,
+   "materials": [
+    "outfit_gold"
+   ],
+   "worst_stretch": 1.01,
+   "failing_poses": {}
+  },
+  {
+   "name": "fur_stole",
+   "attach": "surface under it, arms limited",
+   "triangles": 676,
+   "materials": [
+    "outfit_fur_cream"
+   ],
+   "worst_stretch": 1.36,
+   "failing_poses": {}
+  },
+  {
+   "name": "pearls_oversized",
+   "attach": "surface under it",
+   "triangles": 756,
+   "materials": [
+    "outfit_pearl"
+   ],
+   "worst_stretch": 1.01,
+   "failing_poses": {}
+  },
+  {
+   "name": "brooch",
+   "attach": "surface under it (anchored)",
+   "triangles": 564,
+   "materials": [
+    "outfit_gold",
+    "outfit_gem",
+    "outfit_pearl"
+   ],
+   "worst_stretch": 1.01,
+   "failing_poses": {}
+  }
+ ],
+ "tail": null,
+ "failing_pose_checks": 0,
+ "edited": [
+  "dress_toigo_shift_dress.glb",
+  "shoes_toigo_ballet_flats.glb"
+ ],
+ "props_glb_bytes": 1014444,
+ "triangles": 7224,
+ "materials": 8
+}

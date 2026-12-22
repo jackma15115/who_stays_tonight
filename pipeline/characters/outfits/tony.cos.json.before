@@ -1,0 +1,320 @@
+{
+  "base": "tony",
+  "outfit": "tony.cos",
+  "garments": [
+    {
+      "slot": "top",
+      "asset": "toigo_male_suit_3"
+    },
+    {
+      "slot": "shoes",
+      "asset": "shoes04"
+    }
+  ],
+  "remove": {
+    "top": [
+      "tie",
+      "cuffs"
+    ]
+  },
+  "dyes": {
+    "top": {
+      "flat": true,
+      "parts": {
+        "jacket": "#1c2e63",
+        "trousers": "#1c2e63",
+        "shirt": "#dcd9d0",
+        "rest": "#111b3c"
+      }
+    },
+    "shoes": "#1c1c20"
+  },
+  "surfaces": {
+    "top": {
+      "parts": {
+        "jacket": "cloth",
+        "trousers": "cloth"
+      }
+    },
+    "shoes": "leather"
+  },
+  "look": {
+    "paint_over": {
+      "jaw": 0.3
+    }
+  },
+  "rest_face": {
+    "browDownLeft": 0.55,
+    "browDownRight": 0.55,
+    "eyeSquintLeft": 0.3,
+    "eyeSquintRight": 0.3,
+    "mouthPressLeft": 0.4,
+    "mouthPressRight": 0.4,
+    "noseSneerLeft": 0.15,
+    "noseSneerRight": 0.15,
+    "mouthFrownLeft": 0.12,
+    "mouthFrownRight": 0.12
+  },
+  "makeup": {
+    "layer": "strongman"
+  },
+  "legs": "apart",
+  "shape_keys": [
+    {
+      "name": "strong",
+      "macro": {
+        "muscle": 1
+      },
+      "targets": {
+        "head-square": 0.25,
+        "chin-width-incr": 0,
+        "chin-bones-incr": 0.35,
+        "chin-prominent-incr": 0,
+        "sym:cheek-bones-incr": 0.9,
+        "sym:cheek-volume-decr": 0.9,
+        "eyebrows-trans-down": 0.5,
+        "neck-scale-horiz-incr": 1,
+        "neck-scale-depth-incr": 0.9,
+        "torso-muscle-pectoral-incr": 0.8,
+        "torso-muscle-dorsi-incr": 0.9,
+        "torso-vshape-incr": 0.8,
+        "sym:upperarm-muscle-incr": 1,
+        "sym:upperarm-shoulder-muscle-incr": 0.9
+      },
+      "bones": [
+        "head",
+        "neck",
+        "clavicle",
+        "upperarm",
+        "spine_02",
+        "spine_03",
+        "spine_04",
+        "spine_05"
+      ],
+      "fade": {
+        "bone": "upperarm",
+        "from": 0.5,
+        "to": 0.9
+      },
+      "strength": 1.5,
+      "ship": "baked",
+      "swell": [
+        {
+          "from": "neck_01",
+          "to": "head",
+          "by": 0.32,
+          "window": [
+            -1,
+            -0.1,
+            0.3,
+            0.95
+          ],
+          "reach": 0.13
+        },
+        {
+          "from": "upperarm_l",
+          "to": "lowerarm_l",
+          "by": 0.16,
+          "window": [
+            0,
+            0.35,
+            0.8,
+            1.15
+          ],
+          "spare": [
+            0.5,
+            -0.5,
+            -0.65
+          ]
+        },
+        {
+          "from": "lowerarm_l",
+          "to": "hand_l",
+          "by": 0.27,
+          "window": [
+            -0.1,
+            0.12,
+            0.4,
+            0.75
+          ],
+          "spare": [
+            0.5,
+            -0.5,
+            -0.65
+          ]
+        }
+      ],
+      "push": [
+        {
+          "at": [
+            0.06,
+            1.596,
+            0.045
+          ],
+          "size": [
+            0.02,
+            0.017,
+            0.036
+          ],
+          "by": [
+            0.017,
+            -0.003,
+            0.002
+          ]
+        },
+        {
+          "at": [
+            0.05,
+            1.563,
+            0.105
+          ],
+          "size": [
+            0.02,
+            0.015,
+            0.03
+          ],
+          "by": [
+            -0.002,
+            0.012,
+            0
+          ]
+        },
+        {
+          "at": [
+            0,
+            1.562,
+            0.145
+          ],
+          "size": [
+            0.018,
+            0.016,
+            0.025
+          ],
+          "by": [
+            0,
+            -0.004,
+            0
+          ]
+        },
+        {
+          "at": [
+            0.1,
+            1.505,
+            -0.03
+          ],
+          "size": [
+            0.05,
+            0.04,
+            0.05
+          ],
+          "by": [
+            0,
+            0.022,
+            0
+          ]
+        },
+        {
+          "at": [
+            0.075,
+            1.415,
+            0.1
+          ],
+          "size": [
+            0.09,
+            0.05,
+            0.07
+          ],
+          "by": [
+            0,
+            0,
+            0.021
+          ]
+        }
+      ],
+      "soften": [
+        {
+          "at": [
+            0.066,
+            1.535,
+            0.072
+          ],
+          "size": [
+            0.024,
+            0.024,
+            0.04
+          ],
+          "rounds": 14
+        },
+        {
+          "at": [
+            0.028,
+            1.548,
+            0.118
+          ],
+          "size": [
+            0.032,
+            0.018,
+            0.028
+          ],
+          "rounds": 6
+        }
+      ]
+    }
+  ],
+  "tailor": {
+    "top": {
+      "cloth": {
+        "#dcd9d0": "poplin",
+        "rest": "wool"
+      },
+      "bleed": 6,
+      "weave": 1.2,
+      "marks": [
+        {
+          "at": [
+            -0.0095,
+            1.17
+          ],
+          "size": [
+            0.34,
+            0.3
+          ],
+          "svg": "<defs><filter id=\"p\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feGaussianBlur stdDeviation=\"0.75\"/></filter></defs><g filter=\"url(#p)\"><path d=\"M 46.5 24.32 C 38 21.85 26 15.21 4 -2\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4.5\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 46.5 24.32 C 38 21.85 26 15.21 20.15 8.64\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4.800000000000001\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 3.7199999999999998)\"><path d=\"M 46.5 24.32 C 38 21.85 26 15.21 4 -2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4.199999999999999\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 46.5 24.32 C 38 21.85 26 15.21 20.15 8.64\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4.5\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g><g filter=\"url(#p)\"><path d=\"M 46.5 25.22 C 38 24.475 26 22.035 2 13\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.75\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 46.5 25.22 C 38 24.475 26 22.035 18.91 17.939999999999998\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 3.1)\"><path d=\"M 46.5 25.22 C 38 24.475 26 22.035 2 13\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.5\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 46.5 25.22 C 38 24.475 26 22.035 18.91 17.939999999999998\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.75\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g><g filter=\"url(#p)\"><path d=\"M 46.5 26.06 C 38 26.925 26 28.405 5 27\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.3000000000000003\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 46.5 26.06 C 38 26.925 26 28.405 20.77 26.62\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.5200000000000005\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 2.728)\"><path d=\"M 46.5 26.06 C 38 26.925 26 28.405 5 27\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.08\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 46.5 26.06 C 38 26.925 26 28.405 20.77 26.62\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.3000000000000003\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g><g filter=\"url(#p)\"><path d=\"M 46.5 26.84 C 38 29.2 26 34.32 14 40\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 46.5 26.84 C 38 29.2 26 34.32 26.35 34.68\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.2\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 2.48)\"><path d=\"M 46.5 26.84 C 38 29.2 26 34.32 14 40\" fill=\"none\" stroke=\"#000000\" stroke-width=\"2.8\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 46.5 26.84 C 38 29.2 26 34.32 26.35 34.68\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g><g filter=\"url(#p)\"><path d=\"M 51.5 24.2 C 60 20 72 10.399999999999999 94 -4\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4.5\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 51.5 24.2 C 60 20 72 10.399999999999999 77.85 7.399999999999999\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4.800000000000001\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 3.7199999999999998)\"><path d=\"M 51.5 24.2 C 60 20 72 10.399999999999999 94 -4\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4.199999999999999\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 51.5 24.2 C 60 20 72 10.399999999999999 77.85 7.399999999999999\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4.5\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g><g filter=\"url(#p)\"><path d=\"M 51.5 25.25 C 60 23.0625 72 18.3625 96 13.5\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.75\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 51.5 25.25 C 60 23.0625 72 18.3625 79.09 18.25\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 3.1)\"><path d=\"M 51.5 25.25 C 60 23.0625 72 18.3625 96 13.5\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.5\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 51.5 25.25 C 60 23.0625 72 18.3625 79.09 18.25\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.75\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g><g filter=\"url(#p)\"><path d=\"M 51.5 26.24 C 60 25.95 72 25.87 93 30\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.3000000000000003\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 51.5 26.24 C 60 25.95 72 25.87 77.23 28.48\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.5200000000000005\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 2.728)\"><path d=\"M 51.5 26.24 C 60 25.95 72 25.87 93 30\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.08\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 51.5 26.24 C 60 25.95 72 25.87 77.23 28.48\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.3000000000000003\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g><g filter=\"url(#p)\"><path d=\"M 51.5 26.72 C 60 27.35 72 29.509999999999998 84 38\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 51.5 26.72 C 60 27.35 72 29.509999999999998 71.65 33.44\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.2\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 2.48)\"><path d=\"M 51.5 26.72 C 60 27.35 72 29.509999999999998 84 38\" fill=\"none\" stroke=\"#000000\" stroke-width=\"2.8\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 51.5 26.72 C 60 27.35 72 29.509999999999998 71.65 33.44\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g><g filter=\"url(#p)\"><path d=\"M 46.5 56.22 C 38 55.475 26 53.035 8 44\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.4499999999999997\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 46.5 56.22 C 38 55.475 26 53.035 22.63 48.94\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.6799999999999997\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 2.852)\"><path d=\"M 46.5 56.22 C 38 55.475 26 53.035 8 44\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.2199999999999998\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 46.5 56.22 C 38 55.475 26 53.035 22.63 48.94\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.4499999999999997\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g><g filter=\"url(#p)\"><path d=\"M 46.5 57 C 38 57.75 26 58.95 4 57\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.75\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 46.5 57 C 38 57.75 26 58.95 20.15 57\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 3.1)\"><path d=\"M 46.5 57 C 38 57.75 26 58.95 4 57\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.5\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 46.5 57 C 38 57.75 26 58.95 20.15 57\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.75\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g><g filter=\"url(#p)\"><path d=\"M 46.5 57.78 C 38 60.025 26 64.865 9 70\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.3000000000000003\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 46.5 57.78 C 38 60.025 26 64.865 23.25 65.06\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.5200000000000005\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 2.728)\"><path d=\"M 46.5 57.78 C 38 60.025 26 64.865 9 70\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.08\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 46.5 57.78 C 38 60.025 26 64.865 23.25 65.06\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.3000000000000003\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g><g filter=\"url(#p)\"><path d=\"M 51.5 56.1 C 60 53.625 72 48.225 90 42\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.4499999999999997\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 51.5 56.1 C 60 53.625 72 48.225 75.37 47.7\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.6799999999999997\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 2.852)\"><path d=\"M 51.5 56.1 C 60 53.625 72 48.225 90 42\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.2199999999999998\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 51.5 56.1 C 60 53.625 72 48.225 75.37 47.7\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.4499999999999997\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g><g filter=\"url(#p)\"><path d=\"M 51.5 57.03 C 60 56.3375 72 55.2775 94 57.5\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.75\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 51.5 57.03 C 60 56.3375 72 55.2775 77.85 57.31\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 3.1)\"><path d=\"M 51.5 57.03 C 60 56.3375 72 55.2775 94 57.5\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.5\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 51.5 57.03 C 60 56.3375 72 55.2775 77.85 57.31\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.75\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g><g filter=\"url(#p)\"><path d=\"M 51.5 57.96 C 60 59.05 72 62.33 89 73\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.3000000000000003\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 51.5 57.96 C 60 59.05 72 62.33 74.75 66.92\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.5200000000000005\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 2.728)\"><path d=\"M 51.5 57.96 C 60 59.05 72 62.33 89 73\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.08\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 51.5 57.96 C 60 59.05 72 62.33 74.75 66.92\" fill=\"none\" stroke=\"#000000\" stroke-width=\"3.3000000000000003\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g><g filter=\"url(#p)\"><path d=\"M 46.5 84.58 C 38 84.525 26 83.765 14 78\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.55\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 46.5 84.58 C 38 84.525 26 83.765 26.35 80.66\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.72\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 2.108)\"><path d=\"M 46.5 84.58 C 38 84.525 26 83.765 14 78\" fill=\"none\" stroke=\"#000000\" stroke-width=\"2.38\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 46.5 84.58 C 38 84.525 26 83.765 26.35 80.66\" fill=\"none\" stroke=\"#000000\" stroke-width=\"2.55\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g><g filter=\"url(#p)\"><path d=\"M 46.5 85.42 C 38 86.975 26 90.135 16 92\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.55\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 46.5 85.42 C 38 86.975 26 90.135 27.59 89.34\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.72\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 2.108)\"><path d=\"M 46.5 85.42 C 38 86.975 26 90.135 16 92\" fill=\"none\" stroke=\"#000000\" stroke-width=\"2.38\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 46.5 85.42 C 38 86.975 26 90.135 27.59 89.34\" fill=\"none\" stroke=\"#000000\" stroke-width=\"2.55\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g><g filter=\"url(#p)\"><path d=\"M 51.5 84.46 C 60 82.675 72 78.955 84 76\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.55\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 51.5 84.46 C 60 82.675 72 78.955 71.65 79.42\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.72\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 2.108)\"><path d=\"M 51.5 84.46 C 60 82.675 72 78.955 84 76\" fill=\"none\" stroke=\"#000000\" stroke-width=\"2.38\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 51.5 84.46 C 60 82.675 72 78.955 71.65 79.42\" fill=\"none\" stroke=\"#000000\" stroke-width=\"2.55\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g><g filter=\"url(#p)\"><path d=\"M 51.5 85.45 C 60 85.5625 72 86.4625 82 92.5\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.55\" stroke-opacity=\"0.45\" stroke-linecap=\"round\"/><path d=\"M 51.5 85.45 C 60 85.5625 72 86.4625 70.41 89.65\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.72\" stroke-opacity=\"0.7\" stroke-linecap=\"round\"/><g transform=\"translate(0 2.108)\"><path d=\"M 51.5 85.45 C 60 85.5625 72 86.4625 82 92.5\" fill=\"none\" stroke=\"#000000\" stroke-width=\"2.38\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"/><path d=\"M 51.5 85.45 C 60 85.5625 72 86.4625 70.41 89.65\" fill=\"none\" stroke=\"#000000\" stroke-width=\"2.55\" stroke-opacity=\"0.75\" stroke-linecap=\"round\"/></g></g>",
+          "mode": "relief",
+          "raise": 0.007,
+          "on": "#1c2e63"
+        },
+        {
+          "at": [
+            0,
+            1.42
+          ],
+          "size": [
+            0.05,
+            0.4
+          ],
+          "svg": "<path d=\"M 24 -2 H 76 V 102 H 24 Z\" fill=\"#e6e2d8\" fill-opacity=\"0.35\"/><path d=\"M 78 -2 V 102\" stroke=\"#6f6a5c\" stroke-width=\"5\" stroke-opacity=\"0.45\" fill=\"none\"/>",
+          "mode": "line",
+          "raise": 0.0008,
+          "on": "#dcd9d0"
+        }
+      ]
+    }
+  },
+  "fit": {
+    "top": {
+      "sleeves": {
+        "gap": 0.0005,
+        "squash": 0.06,
+        "turn": [
+          0.15,
+          0.85
+        ],
+        "even": 0.4
+      }
+    }
+  },
+  "props": [
+    "lapels4"
+  ]
+}

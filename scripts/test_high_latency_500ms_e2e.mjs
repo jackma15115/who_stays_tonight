@@ -37,16 +37,21 @@ import { execFileSync, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
-import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
+
+import { GO_SERVER_BINARY, envWithPathFirst, findGo, removeFileQuietly, tmpPath } from './platform_support.mjs';
+
+// The AI seats think like people (ten seconds and more before they lay cards). Tests do not wait
+// for that: the servers started here run the bots five times faster, unless AI_PACE says otherwise.
+process.env.AI_PACE ??= '0.2';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const GO_SERVER_DIR = path.join(PROJECT_ROOT, 'go-server');
-const GO_BINARY_PATH = '/tmp/overtime-go-server';
+const GO_BINARY_PATH = GO_SERVER_BINARY;
 const WORKER_SERVER_SCRIPT = path.join(PROJECT_ROOT, 'scripts', 'e2e_local_server.mjs');
 
 const SHARED_GAME_SECRET = 'latency-500ms-hybrid-hmac-secret-2026';
@@ -284,18 +289,7 @@ async function allocateFreePorts(count) {
 }
 
 function resolveGoCompiler() {
-  const homeGo = path.join(os.homedir(), 'go-sdk', 'go', 'bin', 'go');
-  const candidates = [
-    process.env.GO_BIN,
-    homeGo,
-    '/home/spark/go-sdk/go/bin/go',
-    '/usr/local/go/bin/go',
-  ].filter(Boolean);
-
-  for (const c of candidates) {
-    if (fs.existsSync(c)) return c;
-  }
-  return execFileSync('which', ['go'], { encoding: 'utf8' }).trim();
+  return findGo();
 }
 
 function buildGoServerBinary() {
@@ -305,10 +299,7 @@ function buildGoServerBinary() {
   execFileSync(goBin, ['build', '-o', GO_BINARY_PATH, './cmd/overtime-server'], {
     cwd: GO_SERVER_DIR,
     stdio: 'inherit',
-    env: {
-      ...process.env,
-      PATH: `${path.dirname(goBin)}:${process.env.PATH || ''}`,
-    },
+    env: envWithPathFirst(path.dirname(goBin)),
   });
   console.log(`[BUILD] Go binary ready (${Date.now() - t0} ms)`);
 }
@@ -344,7 +335,7 @@ async function spawnServerNode({
 }) {
   const directUrl = `http://127.0.0.1:${port}`;
   const effectivePublicUrl = publicUrl || directUrl;
-  const cmd = runtime === 'golang' ? GO_BINARY_PATH : 'node';
+  const cmd = runtime === 'golang' ? GO_BINARY_PATH : process.execPath;
   const args =
     runtime === 'golang'
       ? [
@@ -828,7 +819,7 @@ async function main() {
   buildGoServerBinary();
 
   const [goMasterPort, workerUnitPort, masterProxyPort, unitProxyPort] = await allocateFreePorts(4);
-  const dbPath = `/tmp/overtime_500ms_${process.pid}_${Date.now()}.sqlite`;
+  const dbPath = tmpPath(`overtime_500ms_${process.pid}_${Date.now()}.sqlite`);
 
   let workerUnit = null;
   let goMaster = null;
@@ -1257,7 +1248,7 @@ async function main() {
     if (goMaster) await goMaster.stop();
     if (workerUnit) await workerUnit.stop();
     for (const suffix of ['', '-wal', '-shm', '-journal']) {
-      fs.rmSync(`${dbPath}${suffix}`, { force: true });
+      removeFileQuietly(`${dbPath}${suffix}`);
     }
   }
 }

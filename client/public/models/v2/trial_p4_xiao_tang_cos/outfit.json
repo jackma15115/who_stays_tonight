@@ -1,0 +1,229 @@
+{
+ "recipe": [
+  "whale4"
+ ],
+ "legs": "together",
+ "surfaces": {
+  "outfit_whale": {
+   "class": "cloth"
+  },
+  "outfit_whale_gem": {
+   "class": "leather",
+   "roughness": 0.22,
+   "env": 0.9
+  },
+  "slot:shoes": {
+   "class": "leather",
+   "roughness": 0.35
+  }
+ },
+ "notes": [
+  "shoes: 0 sock parts dropped, 4 kept; carried back to the flat foot {'l': {'pitch_deg': 0.0, 'toe_box_low_mm': -10.1, 'tip_ahead_mm': 166.6}, 'r': {'pitch_deg': 0.0, 'toe_box_low_mm': -10.1, 'tip_ahead_mm': 166.6}}; the build's own hidden-skin list kept",
+  "stockings: 31 places of the foot drawn into the shoe"
+ ],
+ "pieces": [
+  {
+   "name": "maid_bodice",
+   "attach": "surface under it",
+   "triangles": 3692,
+   "materials": [
+    "outfit_whale"
+   ],
+   "worst_stretch": 1.17,
+   "failing_poses": {}
+  },
+  {
+   "name": "maid_collar",
+   "attach": "bones: spine_03, neck_01",
+   "triangles": 708,
+   "materials": [
+    "outfit_whale",
+    "outfit_whale_gem"
+   ],
+   "worst_stretch": 1.15,
+   "failing_poses": {}
+  },
+  {
+   "name": "maid_sleeve_l",
+   "attach": "bones: upperarm, lowerarm by place along the arm",
+   "triangles": 900,
+   "materials": [
+    "outfit_whale"
+   ],
+   "worst_stretch": 1.23,
+   "failing_poses": {}
+  },
+  {
+   "name": "maid_sleeve_r",
+   "attach": "bones: upperarm, lowerarm by place along the arm",
+   "triangles": 900,
+   "materials": [
+    "outfit_whale"
+   ],
+   "worst_stretch": 1.46,
+   "failing_poses": {}
+  },
+  {
+   "name": "block_heels",
+   "attach": "bones: foot, ball",
+   "triangles": 244,
+   "materials": [
+    "outfit_whale_gem"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "stockings",
+   "attach": "copy of the leg's own surface",
+   "triangles": 1323,
+   "materials": [
+    "outfit_whale"
+   ],
+   "worst_stretch": 1.07,
+   "failing_poses": {}
+  },
+  {
+   "name": "under_shorts",
+   "attach": "copy of the body's own surface",
+   "triangles": 279,
+   "materials": [
+    "outfit_whale"
+   ],
+   "worst_stretch": 1.06,
+   "failing_poses": {}
+  },
+  {
+   "name": "maid_headband",
+   "attach": "bone: head",
+   "triangles": 496,
+   "materials": [
+    "outfit_whale"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "whale_ears",
+   "attach": "bone: head",
+   "triangles": 560,
+   "materials": [
+    "outfit_whale"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  },
+  {
+   "name": "maid_skirt",
+   "attach": "its own weights: trunk, then both thighs across the lap",
+   "triangles": 2980,
+   "materials": [
+    "outfit_whale"
+   ],
+   "worst_stretch": 1.42,
+   "failing_poses": {}
+  },
+  {
+   "name": "whale_tail",
+   "attach": "bone: pelvis (a tail chain when the rig has one)",
+   "triangles": 636,
+   "materials": [
+    "outfit_whale"
+   ],
+   "worst_stretch": 1.0,
+   "failing_poses": {}
+  }
+ ],
+ "tail": {
+  "points": [
+   [
+    -0.0067,
+    0.07,
+    0.5502
+   ],
+   [
+    -0.0057,
+    0.1257,
+    0.5392
+   ],
+   [
+    -0.0041,
+    0.1814,
+    0.5284
+   ],
+   [
+    0.0037,
+    0.2371,
+    0.5206
+   ],
+   [
+    0.0181,
+    0.2906,
+    0.5129
+   ],
+   [
+    0.0448,
+    0.3402,
+    0.5057
+   ],
+   [
+    0.0867,
+    0.3755,
+    0.4962
+   ],
+   [
+    0.1343,
+    0.4035,
+    0.4854
+   ],
+   [
+    0.188,
+    0.4151,
+    0.4711
+   ],
+   [
+    0.241,
+    0.4154,
+    0.4536
+   ],
+   [
+    0.2897,
+    0.3992,
+    0.4333
+   ],
+   [
+    0.3229,
+    0.3584,
+    0.4164
+   ],
+   [
+    0.3404,
+    0.305,
+    0.4133
+   ],
+   [
+    0.3525,
+    0.2504,
+    0.4217
+   ],
+   [
+    0.3636,
+    0.197,
+    0.4376
+   ],
+   [
+    0.3745,
+    0.145,
+    0.4576
+   ]
+  ],
+  "radius": 0.047
+ },
+ "failing_pose_checks": 0,
+ "edited": [
+  "shoes_toigo_mj_cloth_shoes.glb"
+ ],
+ "props_glb_bytes": 2101092,
+ "triangles": 12718,
+ "materials": 2
+}

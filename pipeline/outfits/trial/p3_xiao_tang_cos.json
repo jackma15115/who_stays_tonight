@@ -1,0 +1,95 @@
+{
+  "id": "p3_xiao_tang_cos",
+  "macro": {
+    "gender": 0,
+    "age": 0.5,
+    "muscle": 0.28,
+    "weight": 0.36,
+    "proportions": 0.6,
+    "height": 0.46,
+    "cupsize": 0.42,
+    "firmness": 0.62,
+    "race": {
+      "asian": 0.72,
+      "caucasian": 0.28,
+      "african": 0
+    }
+  },
+  "targets": {
+    "head-round": 0.35,
+    "sym:cheek-volume-incr": 0.25,
+    "sym:eye-scale-incr": 1,
+    "sym:eye-corner2-up": 0.1,
+    "chin-height-decr": 0.2,
+    "chin-width-decr": 0.15,
+    "forehead-scale-vert-decr": 0.3,
+    "nose-scale-vert-decr": 0.2,
+    "nose-scale-horiz-decr": 0.2,
+    "nose-point-up": 0.25,
+    "mouth-scale-horiz-decr": 0.15,
+    "mouth-lowerlip-volume-decr": 0.1,
+    "mouth-angles-up": 0.6,
+    "breast-point-decr": 0.5,
+    "sym:eye-height2-incr": 0.35,
+    "eyebrows-trans-up": 0.55
+  },
+  "skin": "young_asian_female",
+  "eyes": "high-poly",
+  "eyelashes": "eyelashes02",
+  "teeth": "teeth_base",
+  "tongue": "tongue01",
+  "eyebrows": "eyebrow001",
+  "hair": "long01",
+  "tints": {
+    "hair": "#3f7fe0"
+  },
+  "look": {
+    "skin": "#f3d3bd",
+    "lips": "#d06a72",
+    "lip_strength": 0.55,
+    "lip_gloss": 0.3,
+    "blush": "#ec8a80",
+    "blush_strength": 0.32,
+    "shadow_strength": 0.12,
+    "liner": 0.75,
+    "lash_strength": 0.85,
+    "crease": 0.45,
+    "brow": "#4a352c",
+    "brow_strength": 0.8,
+    "iris": "#553320",
+    "iris_scale": 1.26,
+    "contour": 0.2,
+    "scalp": "#8a5c42"
+  },
+  "rest_face": {
+    "mouthSmileLeft": 0.22,
+    "mouthSmileRight": 0.22,
+    "mouthDimpleLeft": 0.2,
+    "mouthDimpleRight": 0.2,
+    "cheekSquintLeft": 0.15,
+    "cheekSquintRight": 0.15,
+    "browInnerUp": 0.18,
+    "eyeWideLeft": 0.06,
+    "eyeWideRight": 0.06
+  },
+  "garments": [
+    {
+      "slot": "top",
+      "asset": "toigo_turtle_neck"
+    },
+    {
+      "slot": "shoes",
+      "asset": "toigo_mj_cloth_shoes"
+    }
+  ],
+  "dyes": {
+    "top": {
+      "color": "#22366b",
+      "flat": true
+    },
+    "shoes": {
+      "color": "#1b2a55",
+      "flat": true
+    }
+  }
+}

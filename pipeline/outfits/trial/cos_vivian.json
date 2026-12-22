@@ -1,0 +1,86 @@
+{
+  "id": "cos_vivian",
+  "macro": {
+    "gender": 0,
+    "age": 0.54,
+    "muscle": 0.38,
+    "weight": 0.36,
+    "proportions": 0.62,
+    "height": 0.5,
+    "cupsize": 0.45,
+    "firmness": 0.6,
+    "race": {
+      "asian": 0.72,
+      "caucasian": 0.28,
+      "african": 0
+    }
+  },
+  "targets": {
+    "head-oval": 0.3,
+    "head-fat-decr": 0.3,
+    "sym:cheek-bones-incr": 0.35,
+    "chin-triangle": 0.2,
+    "chin-width-decr": 0.2,
+    "sym:eye-scale-incr": 0.75,
+    "sym:eye-corner2-up": 0.2,
+    "mouth-scale-horiz-decr": 0.1,
+    "mouth-cupidsbow-incr": 0.3,
+    "nose-scale-horiz-decr": 0.3,
+    "nose-point-up": 0.2,
+    "mouth-angles-up": 0.55,
+    "head-invertedtriangular": 0.4,
+    "head-diamond": 0.3
+  },
+  "skin": "young_asian_female",
+  "eyes": "high-poly",
+  "eyelashes": "eyelashes02",
+  "teeth": "teeth_base",
+  "tongue": "tongue01",
+  "eyebrows": "eyebrow001",
+  "hair": "toigo_curled_under_bob",
+  "tints": {
+    "hair": "#5a55c8",
+    "shoes": "#2b2624"
+  },
+  "garments": [
+    {
+      "slot": "dress",
+      "asset": "toigo_camisole_dress_with_full_skirt"
+    },
+    {
+      "slot": "gloves",
+      "asset": "toigo_long_gloves"
+    },
+    {
+      "slot": "shoes",
+      "asset": "toigo_ankle_boots_female"
+    }
+  ],
+  "look": {
+    "skin": "#f1cfb8",
+    "lips": "#b3404a",
+    "lip_strength": 0.8,
+    "blush": "#e07a72",
+    "blush_strength": 0.22,
+    "shadow": "#6b3d3a",
+    "shadow_strength": 0.3,
+    "liner": 0.9,
+    "lash_strength": 0.9,
+    "brow": "#2a2020",
+    "iris": "#4b2d1c",
+    "wing": 0.5,
+    "lip_gloss": 0.3,
+    "crease": 0.6,
+    "nails": "#b3404a"
+  },
+  "rest_face": {
+    "eyeBlinkLeft": 0.08,
+    "eyeBlinkRight": 0.08,
+    "mouthDimpleLeft": 0.15,
+    "mouthDimpleRight": 0.15
+  },
+  "dyes": {
+    "dress": "#6a3fb0",
+    "gloves": "#3a2a78"
+  }
+}
