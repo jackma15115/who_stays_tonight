@@ -1068,7 +1068,7 @@ export class Match {
         this.turnBack(by);
         this.log('pick', by, String(k));
         const [from, to] = [this.nameOf(chose), this.nameOf(punished)];
-        this.said = { text: by === 0 ? (chosenByMe ? this.t(`你点了${to}`, `You picked ${to}`) : this.t(`时间到，替你点了${to}`, `Time's up. ${to} was picked for you`)) : k === 0 ? this.t(`${from}点了你`, `${from} picked you`) : this.t(`${from}点了${to}`, `${from} picked ${to}`), until: this.clock + 2 };
+        this.said = { text: by === 0 ? (chosenByMe ? this.t(`你点了${to}受罚`, `You picked ${to}`) : this.t(`时间到，替你点了${to}受罚`, `Time's up. ${to} was picked for you`)) : k === 0 ? this.t(`${from}点了你受罚`, `${from} picked you`) : this.t(`${from}点了${to}受罚`, `${from} picked ${to}`), until: this.clock + 2 };
       }
     }
 
@@ -1215,7 +1215,7 @@ export class Match {
       table.performers.forEach((other, i) => i !== k && other.notice(table.eyesAt[k], 3.5));
       if (hit) {
         this.dipLamp();
-        if (!mine) this.said = { text: this.t(`${name}中招，今晚走不了`, `${name} got it: overtime tonight`), until: this.clock + 3.2 };
+        if (!mine) this.said = { text: this.t(`${name}中招，今晚加班`, `${name} got it: overtime tonight`), until: this.clock + 3.2 };
         this.stage.shake(0.012);
       }
       // the body: the breath let out, or the swallow before it sinks in
@@ -1224,7 +1224,7 @@ export class Match {
     table.after(showAt + read, () => {
       table.putPhone(k);
       // (the player's own: the phone has said it; the line comes as it goes down and the body takes over)
-      if (hit && mine) this.said = { text: this.t('中招了，今晚走不了', 'You got it: overtime tonight'), until: this.clock + 4 };
+      if (hit && mine) this.said = { text: this.t('中招了，今晚加班', 'You got it: overtime tonight'), until: this.clock + 4 };
       table.after(0.75, () => {
         this.screens[k]?.show({ kind: 'idle' });
         if (this.glowSeat === k) this.glowSeat = -1;
@@ -1696,7 +1696,7 @@ export class Match {
     else if (!this.usable(item)) {
       const { zh, en, line } = ITEM_TEXT[item];
       const { state } = this;
-      const why = state?.items?.used[this.mySeat] ? { zh: '每轮只能用一个', en: 'One a round' } : state && isMoment(state, this.mySeat, item) ? { zh: '现在用不了', en: 'Not possible now' } : whenOf(item);
+      const why = state?.items?.used[this.mySeat] ? { zh: '每轮只能用一个道具', en: 'One a round' } : state && isMoment(state, this.mySeat, item) ? { zh: '现在用不了', en: 'Not possible now' } : whenOf(item);
       this.said = { text: this.t(`${zh}：${line.zh}。${why.zh}`, `${en}: ${line.en}. ${why.en}`), until: this.clock + 4 };
     } else {
       this.arm = item;
@@ -2138,12 +2138,12 @@ export class Match {
   private itemNote(touch: boolean): string | null {
     const { state, arm } = this;
     if (!state?.items) return null;
-    if (this.dropping) return this.t(`最多留 ${ITEM_HOLD_MAX} 个，丢掉哪个？`, `You can keep ${ITEM_HOLD_MAX}. Which one goes?`);
-    if (state.phase === 'item_discard') return this.t('有人拿满了，在挑丢哪个', 'Somebody holds too many and drops one');
-    if (this.breaking) return this.player?.items?.onBreak ? this.t('这一轮你躲着，等发牌', 'You sit this one out') : this.t('马上发牌，这一轮躲不躲？', 'Cards are coming. Sit this one out?');
+    if (this.dropping) return this.t(`道具最多留 ${ITEM_HOLD_MAX} 个，丢掉哪个？`, `You can keep ${ITEM_HOLD_MAX}. Which one goes?`);
+    if (state.phase === 'item_discard') return this.t(`有人道具超过 ${ITEM_HOLD_MAX} 个，正在挑一个丢掉`, 'Somebody holds too many and drops one');
+    if (this.breaking) return this.player?.items?.onBreak ? this.t('选了躲一轮，等发牌', 'You sit this one out') : this.t('马上发牌，用厕纸躲一轮吗？', 'Cards are coming. Sit this one out?');
     if (state.phase === 'item_break') return this.t('马上发牌', 'Cards are coming');
     const choose = touch ? this.t('点一个人', 'Tap somebody') : this.t('看向谁，按空格就点谁', 'Look at somebody, Space to pick');
-    if (this.aiming) return { fruit: this.t(`偷看谁的牌？${choose}`, `Whose hand? ${choose}`), pot: this.t(`甩给谁？${choose}`, `Who gets it? ${choose}`), boss_call: this.t(`让老板打给谁？${choose}`, `Who gets the call? ${choose}`) }[this.aiming as 'fruit' | 'pot' | 'boss_call'];
+    if (this.aiming) return { fruit: this.t(`偷看谁的牌？${choose}`, `Whose hand? ${choose}`), pot: this.t(`这次查手机甩给谁？${choose}`, `Who gets it? ${choose}`), boss_call: this.t(`让老板打给谁？${choose}`, `Who gets the call? ${choose}`) }[this.aiming as 'fruit' | 'pot' | 'boss_call'];
     if (!arm || !this.usable(arm)) return null;
     if (arm === 'change') return this.t('真牌改成哪种？', 'Which card is the true one now?');
     if (arm === 'shredder') return this.picks.length ? this.t('碎掉这一张？', 'Shred this one?') : this.t('点一张要碎掉的牌', 'Choose the card to shred');
@@ -2314,10 +2314,10 @@ export class Match {
     const card = I18N[this.lang].cards[reveal.specialTrigger];
     const text =
       reveal.specialTrigger === 'DEVIL'
-        ? this.t(`掀出【${card}】，除了${mine ? '你' : name}全桌受罚`, `${card} turned up: everyone checks but ${mine ? 'you' : name}`)
+        ? this.t(`掀出【${card}】，除了${mine ? '你' : `出牌的${name}`}，全桌受罚`, `${card} turned up: everyone checks but ${mine ? 'you' : name}`)
         : reveal.specialTrigger === 'CHAOS'
           ? this.t(`掀出【${card}】，全桌受罚，谁也跑不掉`, `${card} turned up: everyone checks, no exceptions`)
-          : this.t(`掀出【${card}】，${mine ? '你来' : name}点一个人受罚`, `${card} turned up: ${mine ? 'you pick' : `${name} picks`} who checks`);
+          : this.t(`掀出【${card}】，${mine ? '你来' : `出牌的${name}`}点一个人受罚`, `${card} turned up: ${mine ? 'you pick' : `${name} picks`} who checks`);
     this.said = { text, until: this.clock + 3.6 };
     this.log('special', by, reveal.specialTrigger);
     this.dipLamp();
@@ -2579,23 +2579,25 @@ export class Match {
     const mine = this.live && state?.phase === 'playing' && state.turnSeat === this.mySeat && table !== null && table.fans[0].cards.length > 0;
     if (this.said && this.clock > this.said.until) this.said = null;
     // (with the phone before the player's eyes the phone itself says what to do)
-    const phone = now.can.phone ? this.t('该你查手机了，点开一条未读', 'Your phone: pick it up and open one unread message') : '';
+    const phone = now.can.phone ? this.t('该你查手机了，点「查手机」拿起来', 'Your phone: pick it up and open one unread message') : '';
     const alone = this.picks.some((card) => card.userData.face === 'devil');
     const keys = this.hudRoot.querySelector('[data-input="keys"]') !== null;
-    const pick = (this.most === 1 ? this.t('轮到你了，选 1 张牌', 'Your turn: choose a card') : this.t(`轮到你了，选 1 到 ${this.most} 张牌`, `Your turn: choose 1 to ${this.most} cards`)) + (keys ? this.t('（方向键也行）', ' (arrow keys work too)') : '');
+    // (on a phone the line has two rows' room: it breaks where the sense does, not before the last word)
+    const turn = keys ? this.t('轮到你了，', 'Your turn: ') : this.t('轮到你了\n', 'Your turn:\n');
+    const pick = turn + (this.most === 1 ? this.t('选 1 张牌', 'choose a card') : this.t(`选 1 到 ${this.most} 张牌`, `choose 1 to ${this.most} cards`)) + (keys ? this.t('（方向键也行）', ' (arrow keys work too)') : '');
     // (chosen in somebody else's turn: kept for the player's own)
     const ahead = this.picks.length && state?.phase === 'playing' && table?.performers[0].holdingCards ? this.t(`已选 ${this.picks.length} 张，轮到你再出`, `${this.picks.length} chosen. Play them on your turn`) : '';
-    const chosen = alone ? I18N[this.lang].devilSoloHint : this.t(`已选 ${this.picks.length} 张`, `${this.picks.length} chosen`);
+    const chosen = alone ? I18N[this.lang].devilSoloHint : this.t(`已选 ${this.picks.length} 张，点「出牌」扣下`, `${this.picks.length} chosen`);
     const touch = this.hudRoot.querySelector('[data-input="touch"]') !== null;
     const choose = this.pointing
-      ? `${touch ? this.t('点一个人去查手机', 'Tap the one who checks') : this.t('看向谁，按空格就点谁', 'Look at the one who checks, Space to pick')}`
-      : this.live && state?.phase === 'choose_target' && state.chooserSeat !== null && state.chooserSeat !== this.mySeat ? this.t(`${this.nameOf(state.chooserSeat)}在挑人`, `${this.nameOf(state.chooserSeat)} is choosing`) : '';
+      ? `${touch ? this.t('点一个人去查手机', 'Tap the one who checks') : this.t('看向谁，按空格就点谁去查手机', 'Look at the one who checks, Space to pick')}`
+      : this.live && state?.phase === 'choose_target' && state.chooserSeat !== null && state.chooserSeat !== this.mySeat ? this.t(`${this.nameOf(state.chooserSeat)}在挑谁受罚`, `${this.nameOf(state.chooserSeat)} is choosing`) : '';
     const itemNote = this.live ? this.itemNote(touch) : null;
     // (a choice about an item that is the player's to make goes before what has just been said)
     const deciding = this.live && (this.dropping || this.breaking);
     const sealed = mine && state?.items?.stamped === true && state.lastPlay?.seat !== this.mySeat;
-    const outAsk = this.outStage() === 'ask' ? this.t('多看一会，还是先去加班？加班费照发，打完到账', 'Watch a bit, or off to work? Pay comes when the match ends') : '';
-    const text = outAsk ? outAsk : itemNote && (deciding || this.arm) ? itemNote : this.pointing ? choose : this.said ? this.said.text : itemNote ? itemNote : this.dice ? this.dice.note() : choose ? choose : phone ? phone : this.live && state?.phase !== 'ended' && this.away(0) ? this.t('躲在洗手间，这轮没你的事', 'You are in the restroom. Not your round') : this.sent ? '' : !mine ? ahead : !now.holdingCards && !this.table?.performers[0].holdingCards ? this.t('轮到你了，先举牌', 'Your turn: pick up your cards') : this.picks.length ? chosen : sealed ? this.t('上一手盖了公章，不能质疑，只能接着出', 'Sealed: you can only play on') : pick;
+    const outAsk = this.outStage() === 'ask' ? this.t('多看一会，还是先去加班？加班费照发，这局打完到账', 'Watch a bit, or off to work? Pay comes when the match ends') : '';
+    const text = outAsk ? outAsk : itemNote && (deciding || this.arm) ? itemNote : this.pointing ? choose : this.said ? this.said.text : itemNote ? itemNote : this.dice ? this.dice.note() : choose ? choose : phone ? phone : this.live && state?.phase !== 'ended' && this.away(0) ? this.t('你躲在洗手间，这轮不出牌也不受罚', 'You are in the restroom. Not your round') : this.sent ? '' : !mine ? ahead : !now.holdingCards && !this.table?.performers[0].holdingCards ? this.t('轮到你了，先举牌', 'Your turn: pick up your cards') : this.picks.length ? chosen : sealed ? this.t('上一手盖了公章，不能质疑，只能接着出', 'Sealed: you can only play on') : pick;
     if (this.noteText.textContent !== text) this.noteText.textContent = text;
     // (with the player's head back the faces are low in the picture: the line goes up to the dark over them)
     this.note.toggleAttribute('data-high', this.stage.lookGoal.pitch < -0.2);
@@ -2816,18 +2818,18 @@ export class Match {
       if (on) {
         const what = make('span', 'v2-status__what');
         if (undealt) what.append(make('em', '', this.t('还没发牌', 'not dealt yet')));
-        else if (!dice) what.textContent = card;
+        else if (!dice) what.append(...(this.lang === 'zh' ? [make('em', '', '真牌')] : []), card);
         else if (bid) {
           what.append(this.t(`${bid.quantity} 个`, `${bid.quantity} ×`));
           what.insertAdjacentHTML('beforeend', dieSvg(bid.face));
-          what.append(make('em', '', this.at(bid.seat) === 0 ? this.t('你叫的', 'your bid') : this.nameOf(bid.seat)));
+          what.append(make('em', '', this.at(bid.seat) === 0 ? this.t('你叫的', 'your bid') : this.t(`${this.nameOf(bid.seat)}叫的`, this.nameOf(bid.seat))));
         } else what.append(make('em', '', this.t('还没人叫', 'no bid yet')));
         this.status.replaceChildren(
           make('span', 'v2-status__round', this.t(`第 ${round} 轮`, `Round ${round}`)),
           what,
-          make('span', 'v2-status__pile', dice ? this.t(`全桌 ${dice.dice} 颗`, `${dice.dice} dice`) : this.t(`桌上 ${this.pile} 张`, `${this.pile} on the table`)),
-          ...(items && ruled.way === -1 && !undealt ? [make('span', 'v2-status__pile', this.t('顺序掉头', 'reversed'))] : []),
-          ...(items && ruled.urges ? [make('span', 'v2-status__pile', this.t(`催办 +${ruled.urges}`, `urgent +${ruled.urges}`))] : []),
+          make('span', 'v2-status__pile', dice ? this.t(`全桌 ${dice.dice} 颗骰子`, `${dice.dice} dice`) : this.t(`桌上 ${this.pile} 张`, `${this.pile} on the table`)),
+          ...(items && ruled.way === -1 && !undealt ? [make('span', 'v2-status__pile', this.t('出牌顺序掉头', 'reversed'))] : []),
+          ...(items && ruled.urges ? [make('span', 'v2-status__pile', this.t(`受罚多点开 ${ruled.urges} 条`, `urgent +${ruled.urges}`))] : []),
           ...(quick ? [make('span', 'v2-status__quick', this.t('剩下的都是 AI，快进中', 'Only AI left, playing it fast'))] : []),
         );
         document.documentElement.style.setProperty('--v2-status-end', `${this.status.offsetLeft + this.status.offsetWidth}px`);

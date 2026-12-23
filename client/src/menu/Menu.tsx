@@ -164,7 +164,7 @@ export default function Menu(props: MenuProps): React.ReactElement {
       none: lang === 'en' ? { big: 'Who Stays Tonight', small: '下班别走' } : { big: '下班别走', small: 'Who Stays Tonight' },
       search: { big: t('审批中', 'Pending'), small: t('正在凑人', 'Finding people') },
       short: { big: t('还差人', 'Short of people'), small: t('让 AI 补位？', 'Let the AI fill in?') },
-      fill: { big: t('叫同事了', 'Colleagues called'), small: t('没人来，同事来补位', 'Nobody came, colleagues fill in') },
+      fill: { big: t('AI 补位', 'AI fills in'), small: t('没等到真人，AI 来补位', 'Nobody came, the AI fills in') },
       sign: { big: t('人齐了', 'All here'), small: t('就差你签字', 'Only your signature is missing') },
       signed: { big: t('已签字', 'Signed'), small: t('等其他人', 'Waiting for the others') },
     }[wait];
@@ -358,7 +358,7 @@ const Invite: React.FC<{ invite: RoomInviteItem; more: number; busy: boolean; t:
       <span>
         <b>{invite.fromUsername}</b>
         {t(` 叫你加班${mode ? `，${mode.name.zh}` : ''}`, ` wants you for ${mode ? mode.name.en : 'a game'}`)}
-        {more > 0 && <em>{t(`还有 ${more} 个`, `${more} more`)}</em>}
+        {more > 0 && <em>{t(`还有 ${more} 个邀请`, `${more} more`)}</em>}
       </span>
       <button type="button" className="mn-word" data-strong disabled={busy} onClick={() => onAccept(invite)}>
         {t('去', 'Join')}
@@ -414,7 +414,7 @@ const Settings: React.FC<MenuProps & { t: Say; input: 'keys' | 'touch' }> = ({ t
       {user && (
         <button type="button" className="mn-row mn-row--out" data-sure={sure || undefined} title={t('退出账号', 'Sign out')} onBlur={() => setSure(false)} onClick={() => (sure ? onSignOut() : setSure(true))}>
           <Icon name="leave" />
-          {sure ? t('再点一下', 'Press again') : t('下班', 'Clock out')}
+          {sure ? t('再点一下退出', 'Press again') : t('退出账号', 'Sign out')}
         </button>
       )}
     </div>

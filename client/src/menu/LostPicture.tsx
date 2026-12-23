@@ -167,18 +167,18 @@ export const LostPicture: React.FC<{ picture: Picture; lang: Lang; seat?: boolea
   const reload = picture === 'gone' || picture === 'broken';
   return (
     <div className="xb-ui xb-panel mn-lost" role="alert" data-picture={picture} lang={lang === 'en' ? 'en' : 'zh-CN'}>
-      {picture === 'gone' && <p>{t(`停电了，画面没回来。刷新一下就好，${keeps}`, `The power went and the picture did not come back. Reload the page. ${keeps}`)}</p>}
+      {picture === 'gone' && <p>{t(`画面断了，没能自己恢复。刷新一下就好，${keeps}`, `The picture went and did not come back. Reload the page. ${keeps}`)}</p>}
       {picture === 'broken' && <p>{t(`有一部分没加载出来。刷新一下就好，${keeps}`, `Part of the page did not load. Reload it. ${keeps}`)}</p>}
       {picture === 'none' && (
         <>
-          <p>{t('这个浏览器画不出画面。', 'This browser cannot draw the picture.')}</p>
-          <p className="mn-lost__more">{PHONE ? t('换个浏览器试试，或者换台手机。', 'Try another browser, or another phone.') : t('多半是没开图形加速，去设置里打开，或者换个浏览器。', 'Turn on graphics acceleration in its settings, or use another browser.')}</p>
+          <p>{t('这个浏览器显示不了 3D 画面。', 'This browser cannot show the 3D picture.')}</p>
+          <p className="mn-lost__more">{PHONE ? t('换个浏览器试试，或者换台手机。', 'Try another browser, or another phone.') : t('多半是没开图形加速，去浏览器设置里打开，或者换个浏览器。', 'Turn on graphics acceleration in its settings, or use another browser.')}</p>
         </>
       )}
       {blocked && (
         <>
           <p>
-            {saw ? t('停电了，画面没回来。', 'The power went and the picture did not come back. ') : t('刚才停过电，画面还没来。', 'The power went a moment ago, and there is no picture yet. ')}
+            {saw ? t('画面断了，没能自己恢复。', 'The picture went and did not come back. ') : t('刚才画面断过，现在还没恢复。', 'The picture went a moment ago and is not back yet. ')}
             {PHONE ? (
               menu && t(`从浏览器的菜单里刷新一下，${keeps}`, `Reload the page from the browser's menu. ${keeps}`)
             ) : (

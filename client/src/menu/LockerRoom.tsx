@@ -185,8 +185,8 @@ export const LockerRoom: React.FC<LockerRoomProps> = ({ user, view, t, lang, inp
   const label = ((): string => {
     if (busy) return t('稍等', 'One moment');
     if (offer.kind === 'wear') return mine ? t('换上', 'Put it on') : t(he('今晚就他', '今晚就她'), he('Go as him', 'Go as her'));
-    if (offer.kind === 'hire') return sure ? t(`确定花 ${offer.price} 录用`, `Yes, spend ${offer.price}`) : t(`录用，加班费 ${offer.price}`, `Hire for ${offer.price}`);
-    if (offer.kind === 'buy') return sure ? t(`确定花 ${offer.price} 买下`, `Yes, spend ${offer.price}`) : t(`买下，加班费 ${offer.price}`, `Buy for ${offer.price}`);
+    if (offer.kind === 'hire') return sure ? t(`确定花 ${offer.price} 加班费录用`, `Yes, spend ${offer.price}`) : t(`花 ${offer.price} 加班费录用`, `Hire for ${offer.price}`);
+    if (offer.kind === 'buy') return sure ? t(`确定花 ${offer.price} 加班费买下`, `Yes, spend ${offer.price}`) : t(`花 ${offer.price} 加班费买下`, `Buy for ${offer.price}`);
     return '';
   })();
   /** (outfits bought in the old shop that nobody has sewn again yet) */
@@ -226,7 +226,7 @@ export const LockerRoom: React.FC<LockerRoomProps> = ({ user, view, t, lang, inp
           {known === undefined && <p className="mn-quiet">{t('在翻柜子', 'Looking in the locker')}</p>}
           {known === null && here !== 'missing' && (
             <p className="mn-quiet">
-              {t('柜子打不开。', 'The locker is stuck.')}
+              {t('衣服没加载出来。', 'The outfits did not load.')}
               <button type="button" className="mn-word" onClick={() => setAgain(again + 1)}>
                 <b>{t('再试一次', 'Try again')}</b>
               </button>
@@ -234,7 +234,7 @@ export const LockerRoom: React.FC<LockerRoomProps> = ({ user, view, t, lang, inp
           )}
         </div>
         <p className="mn-card__dress">{dress.line[lang]}</p>
-        {waiting > 0 && <p className="mn-quiet">{t(`以前买的 ${waiting} 套还在改，改好就挂这儿。`, `${waiting} you bought before ${waiting > 1 ? 'are' : 'is'} being altered and will hang here.`)}</p>}
+        {waiting > 0 && <p className="mn-quiet">{t(`以前买的 ${waiting} 套衣服还没做好，做好就挂这儿。`, `${waiting} you bought before ${waiting > 1 ? 'are' : 'is'} being altered and will hang here.`)}</p>}
         <footer>
           {said && (
             <p data-bad={error || here === 'missing' ? true : undefined} role="status">

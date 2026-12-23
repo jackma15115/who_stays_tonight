@@ -161,7 +161,7 @@ body:has(.v2-hud[data-slump]) .v2-corner {
     padding-top: calc(5 * var(--xb-u));
     padding-bottom: calc(6 * var(--xb-u));
     line-height: 1.3;
-    white-space: normal;
+    white-space: pre-line;
   }
   /* (something lies there: over the right thumb's tiles, see Match.noteFrame) */
   .v2-hud .xb-ui[data-input='touch'] .v2-note[data-side] {

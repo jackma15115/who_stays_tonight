@@ -1134,7 +1134,7 @@ function drawLeague(c: Ctx, width: number, height: number): void {
   });
   fill(c, '#0e1622', 0, height - 62, width, 62);
   fill(c, '#22364a', 0, height - 62, width, 2);
-  text(c, '今晚留下的同事 奖励泡面一桶', width / 2, height - 20, 32, '#9fb4c8', 'bold', FONT, 'center');
+  text(c, '今晚加班的同事 奖励泡面一桶', width / 2, height - 20, 32, '#9fb4c8', 'bold', FONT, 'center');
 }
 
 /**

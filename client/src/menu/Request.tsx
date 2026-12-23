@@ -64,7 +64,7 @@ export const Request: React.FC<MenuProps & { t: Say; input: 'keys' | 'touch'; pa
     }
   };
 
-  const pay = company === 'computer' ? { win: REWARD_COINS.aiWinByDifficulty[level], play: REWARD_COINS.aiPlay, points: RANK_DELTA.soloWinByDifficulty[level] } : { win: REWARD_COINS.onlineWin, play: REWARD_COINS.onlinePlay, points: RANK_DELTA.onlineWin };
+  const pay = company === 'computer' ? { win: REWARD_COINS.aiWinByDifficulty[level], play: REWARD_COINS.aiPlay, points: RANK_DELTA.soloWinByDifficulty[level], lost: RANK_DELTA.soloLoss } : { win: REWARD_COINS.onlineWin, play: REWARD_COINS.onlinePlay, points: RANK_DELTA.onlineWin, lost: RANK_DELTA.onlineLoss };
   const chosen = MODES.find((item) => item.id === mode) ?? MODES[0];
   return (
     <div className="mn-request xb-panel xb-glass" ref={box} onKeyDown={onKeyDown}>
@@ -104,7 +104,7 @@ export const Request: React.FC<MenuProps & { t: Say; input: 'keys' | 'touch'; pa
           options={[
             { id: 'people', name: t('真人', 'People'), icon: 'people' },
             { id: 'computer', name: 'AI', icon: 'computer' },
-            { id: 'friends', name: t('朋友', 'Friends'), icon: 'invite' },
+            { id: 'friends', name: t('好友', 'Friends'), icon: 'invite' },
           ]}
           onPick={(id) => {
             onClick();
@@ -118,7 +118,7 @@ export const Request: React.FC<MenuProps & { t: Say; input: 'keys' | 'touch'; pa
               label={t('没人来的话', 'If nobody comes')}
               value={only ? 'wait' : 'fill'}
               options={[
-                { id: 'fill', name: t('叫同事补位', 'Colleagues fill in') },
+                { id: 'fill', name: t('AI 补位', 'AI fills in') },
                 { id: 'wait', name: t('只等真人', 'People only') },
               ]}
               onPick={(id) => {
@@ -161,8 +161,8 @@ export const Request: React.FC<MenuProps & { t: Say; input: 'keys' | 'touch'; pa
                 ? t(code.length < 6 ? `房间号还差 ${6 - code.length} 位` : '玩法由开房的人定', code.length < 6 ? `${6 - code.length} more to go` : 'The host has chosen the mode')
                 : t('开了房间再叫人，人不够 AI 来凑', 'Open a room, then invite. AI fills the empty chairs.')
               : isRankedMode(mode)
-                ? t(`赢了加班费 ${pay.win}、积分 ${pay.points}，没赢也有 ${pay.play}`, `Win: ${pay.win} pay and ${pay.points} points. Otherwise ${pay.play} pay.`)
-                : t(`赢了加班费 ${pay.win}，没赢也有 ${pay.play}`, `Win: ${pay.win} pay. Otherwise ${pay.play} pay.`)}
+                ? t(`赢了：加班费 +${pay.win}，积分 +${pay.points}。输了：加班费 +${pay.play}，积分 ${pay.lost}。`, `Win: +${pay.win} pay, +${pay.points} points. Lose: +${pay.play} pay, ${pay.lost} points.`)
+                : t(`赢了：加班费 +${pay.win}。输了：加班费 +${pay.play}。${chosen.name.zh}不算积分。`, `Win: +${pay.win} pay. Lose: +${pay.play} pay. No points in ${chosen.name.en}.`)}
         </p>
         <Main onClick={go} busy={busy} disabled={joining && code.length < 6}>
           {busy ? t('稍等', 'One moment') : company === 'people' ? t('提交，开始找人', 'Submit, find people') : company === 'computer' ? t('提交，马上开始', 'Submit and start') : joining ? t('进房间', 'Join room') : t('开个房间', 'Open a room')}

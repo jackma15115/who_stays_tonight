@@ -158,7 +158,7 @@ class BidPicker {
       button.disabled = leastOf(i + 1, this.bid) > this.most;
     });
     const en = this.host.english();
-    this.wild.textContent = face === 1 ? (en ? 'aces count as aces only' : '叫 1 点，不算万能') : en ? 'aces are wild' : '1 点当万能用';
+    this.wild.textContent = face === 1 ? (en ? 'aces count as aces only' : '叫 1 点时，1 不当万能') : en ? 'aces are wild' : '1 点当万能用';
     this.changed();
   }
 
@@ -405,8 +405,8 @@ export class DiceGame {
     const { state } = this;
     if (!state || !this.myTurn) return '';
     if (this.asked + 1.5 >= this.host.now()) return '';
-    if (!this.looked) return this.t('轮到你了，先掀盅看看', 'Your turn: look under your cup');
-    return state.currentBid ? this.t('轮到你了，往上叫或者开盅', 'Your turn: bid higher, or call') : this.t('你先叫，猜全桌一共有几个', 'You open: how many are on the table?');
+    if (!this.looked) return this.t('轮到你了，先看骰子', 'Your turn: look under your cup');
+    return state.currentBid ? this.t('轮到你了，往上叫或者开盅', 'Your turn: bid higher, or call') : this.t('你先叫，猜全桌一共有几个几点', 'You open: how many are on the table?');
   }
 
   // ------------------------------------------------------------------ what is shown
@@ -415,7 +415,7 @@ export class DiceGame {
     this.host.table.plate(
       bid
         ? { number: String(bid.quantity), unit: this.t('个', '×'), face: bid.face, note: this.t(`${this.host.nameOf(bid.seat)}叫的`, `${this.host.nameOf(bid.seat)} bid`) }
-        : { number: '', unit: this.t('等人开叫', 'No bid yet'), face: 0, note: this.t(`全桌 ${this.diceOnTable()} 颗`, `${this.diceOnTable()} dice in play`), tone: 'quiet' },
+        : { number: '', unit: this.t('等人开叫', 'No bid yet'), face: 0, note: this.t(`全桌 ${this.diceOnTable()} 颗骰子`, `${this.diceOnTable()} dice in play`), tone: 'quiet' },
     );
   }
 
@@ -474,7 +474,7 @@ export class DiceGame {
     host.say(
       caller === 0
         ? spot ? this.t('你喊正好', 'You say: spot on') : this.t('你要开盅', 'You call it')
-        : spot ? this.t(`${host.nameOf(reveal.callerSeat)}喊正好`, `${host.nameOf(reveal.callerSeat)} says: spot on`) : this.t(`${host.nameOf(reveal.callerSeat)}要开${bidder === 0 ? '你' : host.nameOf(bid.seat)}`, `${host.nameOf(reveal.callerSeat)} calls ${bidder === 0 ? 'you' : host.nameOf(bid.seat)}`),
+        : spot ? this.t(`${host.nameOf(reveal.callerSeat)}喊正好`, `${host.nameOf(reveal.callerSeat)} says: spot on`) : this.t(`${host.nameOf(reveal.callerSeat)}不信${bidder === 0 ? '你' : host.nameOf(bid.seat)}，开盅`, `${host.nameOf(reveal.callerSeat)} calls ${bidder === 0 ? 'you' : host.nameOf(bid.seat)}`),
       2,
     );
     if (spot) table.act(caller, 'knock');
@@ -568,8 +568,8 @@ export class DiceGame {
       });
       table.after(at + 1.6, () => {
         this.cans[seat] = Math.min(DICE_MAX_DRINKS, (this.cans[seat] ?? 0) + 1);
-        if (out) host.say(k === 0 ? this.t('第二罐下肚，今晚走不了了', 'Your second can: you stay tonight') : this.t(`${host.nameOf(seat)}第二罐下肚，今晚留下加班`, `${host.nameOf(seat)}: the second can, staying tonight`), 3.4);
-        else if (punished.length === 1) host.say(k === 0 ? this.t('喝了一罐，再喝一罐就得留下', 'One can down. One more and you stay') : this.t(`${host.nameOf(seat)}喝了一罐，还剩一次机会`, `${host.nameOf(seat)}: one can down, one chance left`), 2.4);
+        if (out) host.say(k === 0 ? this.t('第二罐下肚，今晚加班', 'Your second can: you stay tonight') : this.t(`${host.nameOf(seat)}第二罐下肚，今晚加班`, `${host.nameOf(seat)}: the second can, staying tonight`), 3.4);
+        else if (punished.length === 1) host.say(k === 0 ? this.t('喝了一罐，再喝一罐就得加班', 'One can down. One more and you stay') : this.t(`${host.nameOf(seat)}喝了一罐，再喝一罐就得加班`, `${host.nameOf(seat)}: one can down, one chance left`), 2.4);
       });
       this.drinkingUntil[k] = host.now() + at + 4.6;
       if (out) {

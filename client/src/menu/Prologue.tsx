@@ -8,7 +8,7 @@ const LINES: readonly (readonly [string, string])[] = [
   ['今晚上线，四个人只批一个下班。', 'Release tonight. Four people, one approved to go home.'],
   ['谁走，牌说了算。扣着出，真假自己知道。', 'The cards decide who. Played face down, so you can lie.'],
   ['撒谎被抓，点开一条未读。', 'Caught lying, you open an unread message.'],
-  ['七条里，有一条是加班通知。', 'One of the seven is the overtime notice.'],
+  ['七条未读里，有一条是加班通知。', 'One of the seven is the overtime notice.'],
 ];
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');

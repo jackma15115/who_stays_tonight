@@ -1107,7 +1107,9 @@
 }
 .mn-keys dl div {
   display: grid;
-  grid-template-columns: calc(98 * var(--xb-u)) 1fr;
+  /* (room for the four arrow keys, and a gap after them) */
+  grid-template-columns: calc(112 * var(--xb-u)) 1fr;
+  column-gap: var(--xb-s2);
   align-items: center;
   min-height: calc(32 * var(--xb-u));
   border-top: 1px solid var(--mn-ink-line);

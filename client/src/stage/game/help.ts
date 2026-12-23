@@ -118,7 +118,7 @@ export class Help {
     if (seat === this.host.mySeat()) firstMatch.told('phone');
     else {
       const who = this.host.nameOf(seat);
-      this.offer('phone', this.host.t(`${who}得点开一条未读。${unread} 条里有 1 条是加班通知，点到就留下`, `${who} has to open one of ${unread} unread. One of them is the overtime notice: open it and you stay`), 0.6, 9);
+      this.offer('phone', this.host.t(`${who}得点开一条未读。${unread} 条里有 1 条是加班通知，点到就加班`, `${who} has to open one of ${unread} unread. One of them is the overtime notice: open it and you stay`), 0.6, 9);
     }
   }
 
@@ -126,8 +126,8 @@ export class Help {
   opened(seat: number, hit: boolean, left: number, people: number, after: number): void {
     const { t } = this.host;
     const mine = seat === this.host.mySeat();
-    if (!hit) this.offer('closer', mine ? t(`躲过一次。看过的不算，下回只剩 ${left} 条，越查越悬`, `Not that one. It stays read: next time you pick from ${left}, and it only gets worse`) : t(`躲过一次。看过的不算，下回只剩 ${left} 条，越查越悬`, `Not that one. It stays read: next time it is one of ${left}, and it only gets worse`), after, 6);
-    else if (mine) this.offer('out', t('今晚走不了了。加班费照发，这局打完到账', "You're staying tonight. You still get paid when the match ends"), after + 1, 5);
+    if (!hit) this.offer('closer', mine ? t(`躲过了。点过的变成已读，下回只剩 ${left} 条未读，越查越悬`, `Not that one. It stays read: next time you pick from ${left}, and it only gets worse`) : t(`${this.host.nameOf(seat)}躲过了。点过的变成已读，下回只剩 ${left} 条未读，越查越悬`, `Not that one. It stays read: next time it is one of ${left}, and it only gets worse`), after, 6);
+    else if (mine) this.offer('out', t('你出局了。加班费照发，这局打完到账', "You're out. You still get paid when the match ends"), after + 1, 5);
     else if (people > 1) this.offer('last', t('熬到最后没中招，才能下班', 'The last one without the notice goes home'), after + 2, 9);
   }
 
@@ -154,10 +154,10 @@ export class Help {
     if (mine) {
       if (last && this.host.mayCall()) {
         const who = this.host.nameOf(last.seat);
-        list.push({ line: 'doubt', text: state.gameMode === 'chaos' ? t('不信就质疑。抓到假的，你挑人受罚，抓空就罚你', 'Not convinced? Call it. False, and you choose who pays. True, and you do') : t(`不信就质疑。抓到假的，${who}受罚，抓空就罚你`, `Not convinced? Call it. A false one, and ${who} pays. All true, and you do`) });
+        list.push({ line: 'doubt', text: state.gameMode === 'chaos' ? t('不信就质疑。掀出假的，你挑人受罚；全是真的，就罚你', 'Not convinced? Call it. False, and you choose who pays. True, and you do') : t(`不信就质疑。掀出假的，${who}受罚；全是真的，就罚你`, `Not convinced? Call it. A false one, and ${who} pays. All true, and you do`) });
       }
       if (this.host.holding()) {
-        list.push({ line: 'choose', text: t(`出真出假随你，扣下去都说是${card}`, `True or false, as you like: face down it is your word that it is "${card}"`) });
+        list.push({ line: 'choose', text: t(`出真出假随你，扣下去都算说是${card}`, `True or false, as you like: face down it is your word that it is "${card}"`) });
         if (firstMatch.had('choose') && this.hand().includes('JOKER')) list.push({ line: 'wild', text: t('百搭说是什么都算真的', 'A wild is true, whatever you call it') });
       }
     } else {

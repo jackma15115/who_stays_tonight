@@ -295,7 +295,7 @@ const Form: React.FC<{ auth: Auth; t: Say; input: Input; onClose(): void }> = ({
                   <span>{t('密码至少 6 位。', 'Password: at least 6.')}</span>
                 </>
               ) : (
-                t('用入职时办的账号和密码。', 'Use the account you were hired with.')
+                t('用入职时办的账号和密码。没有账号就先办理入职。', 'Use the account you were hired with. No account? Get hired first.')
               ))}
           </p>
           <Main submit busy={auth.busy} icon={input === 'touch' ? (joining ? 'person' : 'clockIn') : undefined}>

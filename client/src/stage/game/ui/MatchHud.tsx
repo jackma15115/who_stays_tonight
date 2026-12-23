@@ -308,7 +308,7 @@ const Menu: React.FC<MatchHudProps & Say> = ({ t, state, mySeat, muted, full, on
       )}
       <button type="button" className="v2-row v2-row--leave" data-sure={sure || undefined} onClick={() => (sure || !ongoing || out ? onLeave() : setSure(true))}>
         <Icon name={out ? 'laptop' : 'leave'} />
-        {out ? t('先去加班', 'Off to work') : sure ? t('还没打完，再点一次就走', 'Mid-game. Again to go') : t('离开牌桌', 'Leave the table')}
+        {out ? t('先去加班', 'Off to work') : sure ? t('这局还没完，再点一次离开', 'Mid-game. Again to go') : t('离开牌桌', 'Leave the table')}
       </button>
     </div>
   );
@@ -474,9 +474,9 @@ const Paper: React.FC<MatchHudProps & Say & { clock: string; change: number; poi
         [t('先走的人', 'Left on time'), winner ? name(winner) : t('没有', 'Nobody'), true],
       ];
   // (once the match is settled: no label without a number)
-  if (myPay !== null) rows.push([L.earnedCoins, String(myPay), true]);
+  if (myPay !== null) rows.push([L.earnedCoins, `${myPay >= 0 ? '+' : ''}${myPay}`, true]);
   // (the item mode is not ranked: the paper says nothing of points)
-  if (isRankedMode(state.gameMode)) rows.push([L.rp, `${change >= 0 ? '+' : ''}${change}`, true], [t('职级', 'Grade'), t(`${tier}（${points} 分）`, `${tier} (${points})`), true]);
+  if (isRankedMode(state.gameMode)) rows.push([L.rp, `${change >= 0 ? '+' : ''}${change}`, true], [t('职级', 'Grade'), t(`${tier}（共 ${points} 积分）`, `${tier} (${points})`), true]);
   return (
     // (on a phone held sideways the stage says where it covers the least: the winner's face first, then faces, then cards)
     <div className="v2-end" data-side={side ?? (winner && (winner.seat - mySeat + 4) % 4 === 3 ? 'left' : 'right')} data-placed={placed || undefined}>

@@ -242,7 +242,7 @@ export const Contacts: React.FC<ContactsProps & { t: Say; input: 'keys' | 'touch
           )}
           {friends.length > 0 && (
             <>
-              <h3>{t(`同事 ${friends.length} 人`, `${friends.length} colleague${friends.length > 1 ? 's' : ''}`)}</h3>
+              <h3>{t(`好友 ${friends.length} 人`, `${friends.length} friend${friends.length > 1 ? 's' : ''}`)}</h3>
               <ul>
                 {friends.map((person) =>
                   row(
@@ -295,7 +295,7 @@ export const Contacts: React.FC<ContactsProps & { t: Say; input: 'keys' | 'touch
             </>
           )}
           {typeof people !== 'string' && !friends.length && !asking.length && !waiting.length && (
-            <p className="mn-phone__say">{t('一个人都没有。输入账号，把人拉下水。', 'Nobody here. Type an account name and drag someone in.')}</p>
+            <p className="mn-phone__say">{t('一个人都没有。在上面输入对方的账号，把人拉下水。', 'Nobody here. Type their account name above and drag someone in.')}</p>
           )}
         </div>
       </section>

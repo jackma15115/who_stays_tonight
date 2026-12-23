@@ -148,7 +148,7 @@ export const Ranking: React.FC<RankingProps> = ({ user, view, t, lang, input, pa
             </button>
           </div>
         )}
-        {typeof got !== 'string' && !entries.length && <p className="mn-tv__say">{t('这里还没人下过班。', 'Nobody here has ever left on time.')}</p>}
+        {typeof got !== 'string' && !entries.length && <p className="mn-tv__say">{t('这里还没人上榜。', 'Nobody is on this list yet.')}</p>}
         {entries.length > 0 && (
           <ol ref={list} className="mn-league" tabIndex={-1}>
             {entries.map((entry) => {
@@ -174,7 +174,7 @@ export const Ranking: React.FC<RankingProps> = ({ user, view, t, lang, input, pa
           {typeof got === 'string' ? null : mine?.rank ? (
             <p>
               <b>{t(`你排第 ${mine.rank}`, `You are number ${mine.rank}`)}</b>
-              {next ? t(`再涨 ${next.left} 分升${next.name}`, `${next.left} points to ${next.name}`) : t('上面没人了', 'Nobody above you in rank')}
+              {next ? t(`再涨 ${next.left} 分升${next.name}`, `${next.left} points to ${next.name}`) : t('已经是最高职级了', 'You are at the top rank')}
             </p>
           ) : (
             <p>

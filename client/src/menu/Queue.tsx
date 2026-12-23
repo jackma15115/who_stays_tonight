@@ -78,13 +78,13 @@ export const Queue: React.FC<MenuProps & { waiting: Waiting; t: Say; input: 'key
     );
   }
 
-  const reach = { local: t('先找附近的人', 'looking for people nearby first'), nearby: t('附近地区也在找', 'nearby regions are looking too'), any: t('各地都在找', 'looking everywhere') }[waiting.reach];
+  const reach = { local: t('先在本地区找人', 'looking in your region first'), nearby: t('扩大到附近地区找人', 'looking in nearby regions too'), any: t('扩大到所有地区找人', 'looking in every region') }[waiting.reach];
   return (
     <div className="mn-queue xb-panel xb-glass" ref={box} onKeyDown={onKeyDown}>
       <footer>
         <p>
           <time>{clock(waiting.seconds)}</time>
-          {filling ? t('没人来，叫了几个同事补位', 'Nobody came. A few colleagues are filling in.') : !waiting.canFill && `${name}${t('，', ', ')}${reach}`}
+          {filling ? t('没等到真人，AI 来补位了', 'Nobody came. The AI is filling in.') : !waiting.canFill && `${name}${t('，', ', ')}${reach}`}
         </p>
         {/* (what is asked stands on the plate: people are short, may the computer fill in) */}
         {waiting.canFill && !filling && (

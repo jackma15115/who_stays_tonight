@@ -98,7 +98,7 @@ export const Record: React.FC<RecordProps> = ({ user, t, lang, input, paused, on
             {steps.map((step, i) => (
               <li key={step.id} data-now={i === at || undefined} data-done={i > at || undefined}>
                 <b>{step.name}</b>
-                <span>{i === at ? step.truth : i === at - 1 && next ? t(`还差 ${next.left} 分`, `${next.left} to go`) : step.from || ''}</span>
+                <span>{i === at ? step.truth : i === at - 1 && next ? t(`还差 ${next.left} 分`, `${next.left} to go`) : step.from ? t(`${step.from} 分起`, `from ${step.from}`) : ''}</span>
               </li>
             ))}
           </ol>

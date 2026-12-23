@@ -292,7 +292,7 @@ const finish = async (won, label) => {
     settle(won);
     await page.waitForTimeout(200);
   }
-  if ((await pay()) !== (won ? '200' : '40')) problems.push(`${label}: the paper pays ${await pay()}`);
+  if ((await pay()) !== (won ? '+200' : '+40')) problems.push(`${label}: the paper pays ${await pay()}`);
   await shot(label);
 };
 await finish(false, '08_overtime');
