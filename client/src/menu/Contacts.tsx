@@ -165,7 +165,7 @@ export const Contacts: React.FC<ContactsProps & { t: Say; input: 'keys' | 'touch
               <p>{t(`叫来的人直接进房间 ${room.roomCode}`, `They come straight to room ${room.roomCode}`)}</p>
             ) : (
               <>
-                <p>{t('叫人来玩什么', 'Call them for')}</p>
+                <p>{t('叫人来玩', 'Call them for')}</p>
                 <Choice
                   label={t('玩法', 'Mode')}
                   value={mode}
@@ -184,7 +184,7 @@ export const Contacts: React.FC<ContactsProps & { t: Say; input: 'keys' | 'touch
           {people === 'coming' && <p className="mn-phone__say">{t('正在加载', 'Loading')}</p>}
           {people === 'failed' && (
             <div className="mn-phone__say" role="alert">
-              <p>{t('没信号，名单没加载出来。', 'No signal. The list did not load.')}</p>
+              <p>{t('没信号，名单刷不出来。', 'No signal. The list did not load.')}</p>
               <button
                 type="button"
                 className="mn-do"
@@ -250,7 +250,7 @@ export const Contacts: React.FC<ContactsProps & { t: Say; input: 'keys' | 'touch
                     t(`${rankName(person.rankPoints, lang)}，${person.rankPoints} 分`, `${rankName(person.rankPoints, lang)}, ${person.rankPoints}`),
                     sure === person.userId ? (
                       <button type="button" className="mn-do" data-bad autoFocus disabled={Boolean(busy)} onBlur={() => setSure('')} onClick={() => void run(person.userId, () => api.removeFriend(person.userId))}>
-                        {t('删掉，确定', 'Yes, remove')}
+                        {t('确定删掉', 'Yes, remove')}
                       </button>
                     ) : (
                       <>
@@ -266,7 +266,7 @@ export const Contacts: React.FC<ContactsProps & { t: Say; input: 'keys' | 'touch
                             })
                           }
                         >
-                          {seated.includes(person.userId) ? t('坐下了', 'Is here') : asked.includes(person.userId) ? t('叫了', 'Called') : t('叫来加班', 'Call in')}
+                          {seated.includes(person.userId) ? t('坐下了', 'Is here') : asked.includes(person.userId) ? t('叫过了', 'Called') : t('叫来加班', 'Call in')}
                         </button>
                         <button type="button" className="mn-do mn-do--icon" aria-label={t(`删掉 ${person.username}`, `Remove ${person.username}`)} title={t('删掉', 'Remove')} disabled={Boolean(busy)} onClick={() => setSure(person.userId)}>
                           <Icon name="close" />
@@ -295,7 +295,7 @@ export const Contacts: React.FC<ContactsProps & { t: Say; input: 'keys' | 'touch
             </>
           )}
           {typeof people !== 'string' && !friends.length && !asking.length && !waiting.length && (
-            <p className="mn-phone__say">{t('一个人都没有。输入对方的账号，把人拉下水。', 'Nobody here. Type an account name and drag someone in.')}</p>
+            <p className="mn-phone__say">{t('一个人都没有。输入账号，把人拉下水。', 'Nobody here. Type an account name and drag someone in.')}</p>
           )}
         </div>
       </section>

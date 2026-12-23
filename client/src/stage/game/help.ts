@@ -99,12 +99,12 @@ export class Help {
     // (nobody but the one who laid them has a card left: the last play is turned without a word from anybody)
     const forced = state.seats.every((seat) => !seat.alive || seat.seat === reveal.targetSeat || seat.handCount === 0);
     const lie =
-      chosen ? (reveal.accuserSeat === me ? t('有假的，你说对了：挑个人受罚', 'You were right. Now choose who pays') : t(`有假的，${caller}说对了：谁受罚由他挑`, `${caller} was right, and chooses who pays`))
+      chosen ? (reveal.accuserSeat === me ? t('果然有假，挑个人受罚', 'You were right. Now choose who pays') : t(`果然有假，${caller}来挑谁受罚`, `${caller} was right, and chooses who pays`))
       : reveal.targetSeat === me ? t('掀出假的了，你受罚', 'One of yours was false. You pay')
-      : reveal.accuserSeat === me && !forced ? t(`掀出假的了，你说对了，${liar}受罚`, `You were right: a false one. ${liar} pays`)
+      : reveal.accuserSeat === me && !forced ? t(`果然有假，${liar}受罚`, `You were right: a false one. ${liar} pays`)
       : t(`掀出假的了，${liar}受罚`, `A false one: ${liar} pays`);
     const truth =
-      (wild ? t('百搭也算真的，', 'Wilds count as true. ') : '') +
+      (wild ? t('算上百搭，', 'Wilds count as true. ') : '') +
       (reveal.accuserSeat === me ? t('全是真的，你受罚', 'All true, so you pay') : forced ? t(`全是真的，下家${caller}受罚`, `All true, so the next one, ${caller}, pays`) : t(`全是真的，质疑的${caller}受罚`, `All true, so ${caller}, who called it, pays`));
     const what = reveal.wasLie ? lie : truth;
     if (forced && !firstMatch.had('forced')) this.offer('forced', t('别人都没牌了，最后一手自动掀开。', 'Nobody else has cards left, so the last play is turned. ') + what, after, 7);
@@ -126,16 +126,16 @@ export class Help {
   opened(seat: number, hit: boolean, left: number, people: number, after: number): void {
     const { t } = this.host;
     const mine = seat === this.host.mySeat();
-    if (!hit) this.offer('closer', mine ? t(`躲过一次。看过的不再算，你下次就是 ${left} 条里挑，越查越悬`, `Not that one. It stays read: next time you pick from ${left}, and it only gets worse`) : t(`躲过一次。看过的不再算，下次就是 ${left} 条里挑，越查越悬`, `Not that one. It stays read: next time it is one of ${left}, and it only gets worse`), after, 6);
-    else if (mine) this.offer('out', t('你今晚留下了。加班费照样有，这局结完到账', "You're staying tonight. You still get paid when the match ends"), after + 1, 5);
-    else if (people > 1) this.offer('last', t('剩到最后没中招的那个，才能下班', 'The last one without the notice goes home'), after + 2, 9);
+    if (!hit) this.offer('closer', mine ? t(`躲过一次。看过的不算，下回只剩 ${left} 条，越查越悬`, `Not that one. It stays read: next time you pick from ${left}, and it only gets worse`) : t(`躲过一次。看过的不算，下回只剩 ${left} 条，越查越悬`, `Not that one. It stays read: next time it is one of ${left}, and it only gets worse`), after, 6);
+    else if (mine) this.offer('out', t('今晚走不了了。加班费照发，这局打完到账', "You're staying tonight. You still get paid when the match ends"), after + 1, 5);
+    else if (people > 1) this.offer('last', t('熬到最后没中招，才能下班', 'The last one without the notice goes home'), after + 2, 9);
   }
 
   dealt(state: PublicGameState, before: string | null, after: number): void {
     const card = this.card(state);
     const { t } = this.host;
     if (before === null) this.offer('claim', t(`这轮谁出牌都得说是${card}，真假只有自己知道`, `This round every card is played as "${card}". True or not, only the player knows`), after, 9);
-    else this.offer('again', before === state.targetCard ? t(`罚完就重新发牌，这轮还是说${card}`, `After a check everybody gets new cards. The claim is "${card}" again`) : t(`罚完就重新发牌，这轮改说${card}`, `After a check everybody gets new cards. Now the claim is "${card}"`), after, 8);
+    else this.offer('again', before === state.targetCard ? t(`罚完重新发牌，这轮还是说${card}`, `After a check everybody gets new cards. The claim is "${card}" again`) : t(`罚完重新发牌，这轮改说${card}`, `After a check everybody gets new cards. Now the claim is "${card}"`), after, 8);
   }
 
   // ------------------------------------------------------------------ what is so now
@@ -154,16 +154,16 @@ export class Help {
     if (mine) {
       if (last && this.host.mayCall()) {
         const who = this.host.nameOf(last.seat);
-        list.push({ line: 'doubt', text: state.gameMode === 'chaos' ? t('不信就质疑：是假的，你挑人受罚；是真的，你受罚', 'Not convinced? Call it. False, and you choose who pays. True, and you do') : t(`不信就质疑：有假的，${who}受罚；全是真的，你受罚`, `Not convinced? Call it. A false one, and ${who} pays. All true, and you do`) });
+        list.push({ line: 'doubt', text: state.gameMode === 'chaos' ? t('不信就质疑。抓到假的，你挑人受罚，抓空就罚你', 'Not convinced? Call it. False, and you choose who pays. True, and you do') : t(`不信就质疑。抓到假的，${who}受罚，抓空就罚你`, `Not convinced? Call it. A false one, and ${who} pays. All true, and you do`) });
       }
       if (this.host.holding()) {
-        list.push({ line: 'choose', text: t(`出真出假都行，扣下去都算你说的是${card}`, `True or false, as you like: face down it is your word that it is "${card}"`) });
+        list.push({ line: 'choose', text: t(`出真出假随你，扣下去都说是${card}`, `True or false, as you like: face down it is your word that it is "${card}"`) });
         if (firstMatch.had('choose') && this.hand().includes('JOKER')) list.push({ line: 'wild', text: t('百搭说是什么都算真的', 'A wild is true, whatever you call it') });
       }
     } else {
-      if (me.handCount === 0) list.push({ line: 'empty', text: t('你的牌出完了，轮不到你了，等重新发牌', 'You are out of cards: no turn for you until the next deal') });
-      else if (!this.host.holding() && firstMatch.had('claim')) list.push({ line: 'raise', cap: this.host.touch() ? '' : t('空格', 'Space'), text: this.host.touch() ? t('点左下角「举牌」，看看自己手里有什么', 'Tap "Pick up", lower left, to see what you hold') : t('举牌，看看自己手里有什么', 'Raise your cards and see what you hold') });
-      if (last && last.seat !== me.seat) list.push({ line: 'others', text: t('真假得掀开才知道。轮到谁，谁才能质疑', 'Only turning them tells. Only the one whose turn it is may call it') });
+      if (me.handCount === 0) list.push({ line: 'empty', text: t('牌出完了，歇着等重新发牌', 'You are out of cards: no turn for you until the next deal') });
+      else if (!this.host.holding() && firstMatch.had('claim')) list.push({ line: 'raise', cap: this.host.touch() ? '' : t('空格', 'Space'), text: this.host.touch() ? t('点左下角「举牌」，看看手里有什么', 'Tap "Pick up", lower left, to see what you hold') : t('举牌，看看手里有什么', 'Raise your cards and see what you hold') });
+      if (last && last.seat !== me.seat) list.push({ line: 'others', text: t('真假得掀开才知道，轮到你才能质疑', 'Only turning them tells. Only the one whose turn it is may call it') });
     }
     return list;
   }

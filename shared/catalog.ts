@@ -62,7 +62,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
     propLabel: { zh: '黄铜打火机', en: 'Brass Lighter' },
     traitLabel: { zh: '擅长空手套白狼', en: 'Deadpan Bluffer' },
     bio: {
-      zh: '越是手里一张真牌都没有，扣牌的动作越干脆。',
+      zh: '手里越没真牌，扣牌越干脆。',
       en: 'The emptier his hand, the cleaner and calmer he slides his cards.',
     },
     assetKey: 'models/chars/m1_base.glb',
@@ -79,9 +79,9 @@ export const CHARACTERS: readonly CharacterDef[] = [
     hairStyle: 'ponytail',
     signatureProp: 'dossier',
     propLabel: { zh: '红封卷宗与钢笔', en: 'Sealed Dossier' },
-    traitLabel: { zh: '记牌极准', en: 'Card Counter' },
+    traitLabel: { zh: '记牌很准', en: 'Card Counter' },
     bio: {
-      zh: '极少多说半句废话，一旦开口掀牌，多半已经算准了你的底。',
+      zh: '话很少，一开口掀牌，多半已经摸清了你的底。',
       en: 'Rarely speaks; when she calls a bluff, she has already counted the deck.',
     },
     assetKey: 'models/chars/f1_base.glb',
@@ -100,7 +100,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
     propLabel: { zh: '威士忌水晶杯', en: 'Whiskey Tumbler' },
     traitLabel: { zh: '大手笔施压', en: 'Heavy Pressure' },
     bio: {
-      zh: '喜欢笑眯眯地一次推出三张牌，就赌你没胆子当面掀开。',
+      zh: '爱笑眯眯地一口气推出三张，赌你不敢当面掀。',
       en: 'Loves sliding three cards at once with a warm smile, daring you to call.',
     },
     assetKey: 'models/chars/m2_base.glb',
@@ -119,7 +119,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
     propLabel: { zh: '金属机械小键盘', en: 'Custom Keypad' },
     traitLabel: { zh: '专抓微表情', en: 'Tell Reader' },
     bio: {
-      zh: '习惯全程盯着对手的眼睛看，谁心虚低头一眼就会被他咬住。',
+      zh: '从头到尾盯着人的眼睛，谁心虚低一下头，就被他咬住。',
       en: 'Watches eyes instead of cards; flinch once and he locks onto you.',
     },
     assetKey: 'models/chars/m3_base.glb',
@@ -138,7 +138,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
     propLabel: { zh: '跑车钥匙', en: 'Roadster Keyfob' },
     traitLabel: { zh: '真牌假打', en: 'Reverse Baiter' },
     bio: {
-      zh: '哪怕手里捏着真牌也要故意演得像在偷鸡，专钓冲动的人开牌。',
+      zh: '捏着真牌也要演得像在偷鸡，专钓沉不住气的人来掀。',
       en: 'Acts guilty on purpose even with a pure hand just to bait a reckless call.',
     },
     assetKey: 'models/chars/m4_base.glb',
@@ -157,7 +157,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
     propLabel: { zh: '鎏金名片盒', en: 'Gold Card Case' },
     traitLabel: { zh: '气场控桌', en: 'Table Queen' },
     bio: {
-      zh: '慢条斯理地把假牌推到桌心，气场稳到没人敢轻易质疑她。',
+      zh: '慢慢把假牌推到桌子中间，稳得没人敢质疑。',
       en: 'Pushes bluffs to center felt with effortless poise nobody wants to test.',
     },
     assetKey: 'models/chars/f2_base.glb',
@@ -176,7 +176,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
     propLabel: { zh: '黄铜放大镜', en: 'Brass Loupe' },
     traitLabel: { zh: '有假必掀', en: 'Ruthless Caller' },
     bio: {
-      zh: '对桌上的张数与概率极其敏感，想从她眼皮底下混过去难如登天。',
+      zh: '桌上每张牌她都在数，想从她眼皮底下混过去，难。',
       en: 'Tracks every card count on the felt; slipping a lie past her is brutal.',
     },
     assetKey: 'models/chars/f3_base.glb',
@@ -195,7 +195,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
     propLabel: { zh: '复古随身听', en: 'Retro Walkman' },
     traitLabel: { zh: '冷不丁掀桌子', en: 'Chaos Spark' },
     bio: {
-      zh: '表面看起来最容易紧张，关键局却敢直接单出急件拉整桌人陪葬。',
+      zh: '看着最容易紧张，关键时候却敢单出急件，拉整桌陪葬。',
       en: 'Looks nervous until she drops a lone Trap card to drag the whole table down.',
     },
     assetKey: 'models/chars/f4_base.glb',

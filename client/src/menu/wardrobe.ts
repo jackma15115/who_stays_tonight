@@ -13,12 +13,12 @@ export const PEOPLE: Record<string, { she: boolean; job: Both; line: Both }> = {
   a_jie: {
     she: false,
     job: { zh: '后端程序员', en: 'Back-end developer' },
-    line: { zh: '三天没洗头，说是在等一个编译结果。', en: 'Has not washed his hair in three days. Says he is waiting for a build.' },
+    line: { zh: '三天没洗头，说是在等编译。', en: 'Has not washed his hair in three days. Says he is waiting for a build.' },
   },
   vivian: {
     she: true,
     job: { zh: '人事经理', en: 'HR manager' },
-    line: { zh: '笑得很标准。手边的文件夹上写着“优化名单”。', en: 'The smile is by the book. The folder beside her says “Redundancies”.' },
+    line: { zh: '笑得很标准，手边的文件夹写着“优化名单”。', en: 'The smile is by the book. The folder beside her says “Redundancies”.' },
   },
   lao_zhou: {
     she: false,
@@ -28,7 +28,7 @@ export const PEOPLE: Record<string, { she: boolean; job: Both; line: Both }> = {
   tony: {
     she: false,
     job: { zh: '外聘顾问', en: 'Outside consultant' },
-    line: { zh: '按小时收费。加班对他来说是好消息。', en: 'Bills by the hour. Overtime is good news.' },
+    line: { zh: '按小时收费，巴不得天天加班。', en: 'Bills by the hour. Overtime is good news.' },
   },
   qiang_ge: {
     she: false,
@@ -58,7 +58,7 @@ export const PEOPLE: Record<string, { she: boolean; job: Both; line: Both }> = {
  */
 const NAMES: Record<string, Record<string, { name: Both; line: Both }>> = {
   lao_zhou: {
-    cave: { name: { zh: '原始股东', en: 'Founding Shareholder' }, line: { zh: '公司还在山洞里的时候他就入股了。', en: 'He bought in when the company was still a cave.' } },
+    cave: { name: { zh: '原始股东', en: 'Founding Shareholder' }, line: { zh: '公司还在山洞里，他就入股了。', en: 'He bought in when the company was still a cave.' } },
     socialite: { name: { zh: '酒窖主人', en: 'Cellar Owner' }, line: { zh: '刚从自家酒窖上来，保温杯里据说换成了红酒。', en: 'Straight from his own cellar. The thermos is said to hold red.' } },
     cos: { name: { zh: '显卡管够', en: 'GPUs in Stock' }, line: { zh: '黑皮衣一穿，逢人就说下一代更强，货管够。', en: 'The next one is always faster, and he can get you as many as you like.' } },
   },
@@ -70,11 +70,11 @@ const NAMES: Record<string, Record<string, { name: Both; line: Both }>> = {
   a_jie: {
     cave: { name: { zh: '刀耕火种', en: 'Written by Hand' }, line: { zh: '没有框架，没有库，全靠手搓。', en: 'No framework, no libraries, all by hand.' } },
     socialite: { name: { zh: '期权兑现', en: 'Options Vested' }, line: { zh: '敲钟那天的行头，头发终于洗了。', en: 'What he wore the day they rang the bell. Hair finally washed.' } },
-    cos: { name: { zh: '二十件灰T', en: 'Twenty Grey Tees' }, line: { zh: '衣柜里二十件一模一样的，说是省下做决定的时间。', en: 'Twenty of the same shirt. Saves him a decision a day.' } },
+    cos: { name: { zh: '二十件灰T', en: 'Twenty Grey Tees' }, line: { zh: '衣柜里二十件一模一样，说是省得每天挑。', en: 'Twenty of the same shirt. Saves him a decision a day.' } },
   },
   wang_jie: {
     cave: { name: { zh: '母系社会', en: 'Matriarchy' }, line: { zh: '部落的账归她管，部落也归她管。', en: 'She keeps the tribe’s books. She also keeps the tribe.' } },
-    socialite: { name: { zh: '老钱', en: 'Old Money' }, line: { zh: '钱都是她一笔一笔管出来的。', en: 'Every bit of it went through her ledger.' } },
+    socialite: { name: { zh: '老钱', en: 'Old Money' }, line: { zh: '家底都是她一笔一笔算出来的。', en: 'Every bit of it went through her ledger.' } },
     cos: { name: { zh: '白金会员', en: 'Platinum Member' }, line: { zh: '有问必答，问深了就让你开会员。', en: 'Answers anything. For the good answers you subscribe.' } },
   },
   xiao_tang: {

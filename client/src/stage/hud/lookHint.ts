@@ -55,7 +55,7 @@ export function mountLookHint(root: HTMLElement, options: LookHintOptions = {}):
   const drag = make('span');
   drag.innerHTML = iconSvg('look');
   icons.append(mouse, drag);
-  el.append(icons, make('span', 'xb-hint__label', options.label ?? '拖动转视角，可低头看桌面'));
+  el.append(icons, make('span', 'xb-hint__label', options.label ?? '拖动转视角，低头能看桌面'));
   // above the action bar, whichever was mounted first
   layer.dock.prepend(el);
 

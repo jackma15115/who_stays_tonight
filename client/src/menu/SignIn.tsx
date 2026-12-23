@@ -151,7 +151,7 @@ const Form: React.FC<{ auth: Auth; t: Say; input: Input; onClose(): void }> = ({
     let field: HTMLInputElement | null = null;
     if (!user) [said, field] = [t('先填账号。', 'Enter your account name.'), name.current];
     else if (joining && !NAME.test(user)) [said, field] = [t('账号要 3 到 20 位，只能用字母、数字和下划线。', 'Account names are 3 to 20 letters, numbers or underscores.'), name.current];
-    else if (!auth.password) [said, field] = [t('再填密码。', 'Enter your password.'), secret.current];
+    else if (!auth.password) [said, field] = [t('还没填密码。', 'Enter your password.'), secret.current];
     else if (joining && auth.password.length < 6) [said, field] = [t('密码至少 6 位。', 'Passwords need at least 6 characters.'), secret.current];
     setWrong(said);
     if (field) field.focus();
@@ -291,7 +291,7 @@ const Form: React.FC<{ auth: Auth; t: Say; input: Input; onClose(): void }> = ({
               (joining ? (
                 // (two halves: a line breaks between them, not inside)
                 <>
-                  <span>{t('账号 3 到 20 位，字母、数字或下划线；', 'Account: 3 to 20 letters, numbers or underscores.')}</span>{' '}
+                  <span>{t('账号 3 到 20 位，字母、数字或下划线。', 'Account: 3 to 20 letters, numbers or underscores.')}</span>{' '}
                   <span>{t('密码至少 6 位。', 'Password: at least 6.')}</span>
                 </>
               ) : (

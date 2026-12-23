@@ -405,8 +405,8 @@ export class DiceGame {
     const { state } = this;
     if (!state || !this.myTurn) return '';
     if (this.asked + 1.5 >= this.host.now()) return '';
-    if (!this.looked) return this.t('轮到你了：先掀盅看看', 'Your turn: look under your cup');
-    return state.currentBid ? this.t('轮到你了：往上叫，或者开盅', 'Your turn: bid higher, or call') : this.t('你先叫：猜全桌一共有几个', 'You open: how many are on the table?');
+    if (!this.looked) return this.t('轮到你了，先掀盅看看', 'Your turn: look under your cup');
+    return state.currentBid ? this.t('轮到你了，往上叫或者开盅', 'Your turn: bid higher, or call') : this.t('你先叫，猜全桌一共有几个', 'You open: how many are on the table?');
   }
 
   // ------------------------------------------------------------------ what is shown
@@ -532,11 +532,11 @@ export class DiceGame {
     const drinker = reveal.punishedSeats[0];
     const words = spot
       ? actualCount === bid.quantity
-        ? this.t(`正好 ${actualCount} 个：除了${who(reveal.callerSeat)}，全桌喝`, `Exactly ${actualCount}: everyone drinks but ${who(reveal.callerSeat)}`)
-        : this.t(`是 ${actualCount} 个，没猜准：${who(reveal.callerSeat)}喝`, `It is ${actualCount}, not spot on: ${who(reveal.callerSeat)} drink${caller === 0 ? '' : 's'}`)
+        ? this.t(`正好 ${actualCount} 个，除了${who(reveal.callerSeat)}全桌都喝`, `Exactly ${actualCount}: everyone drinks but ${who(reveal.callerSeat)}`)
+        : this.t(`是 ${actualCount} 个，没猜准，${who(reveal.callerSeat)}喝`, `It is ${actualCount}, not spot on: ${who(reveal.callerSeat)} drink${caller === 0 ? '' : 's'}`)
       : actualCount >= bid.quantity
-        ? this.t(`有 ${actualCount} 个，够数：开错了，${who(drinker)}喝`, `There are ${actualCount}: a wrong call, ${who(drinker)} drink${host.at(drinker) === 0 ? '' : 's'}`)
-        : this.t(`只有 ${actualCount} 个：${who(bid.seat)}在吹牛，喝`, `Only ${actualCount}: ${who(bid.seat)} lied and drink${bidder === 0 ? '' : 's'}`);
+        ? this.t(`有 ${actualCount} 个，开错了，${who(drinker)}喝`, `There are ${actualCount}: a wrong call, ${who(drinker)} drink${host.at(drinker) === 0 ? '' : 's'}`)
+        : this.t(`只有 ${actualCount} 个，${who(bid.seat)}吹牛，得喝`, `Only ${actualCount}: ${who(bid.seat)} lied and drink${bidder === 0 ? '' : 's'}`);
     tableTalk.hold('count', VERDICT * 1000 + 300); // (nobody talks into the count)
     table.after(VERDICT, () => {
       plateOf(actualCount, asked, actualCount >= bid.quantity ? 'plain' : 'alert');
@@ -568,7 +568,7 @@ export class DiceGame {
       });
       table.after(at + 1.6, () => {
         this.cans[seat] = Math.min(DICE_MAX_DRINKS, (this.cans[seat] ?? 0) + 1);
-        if (out) host.say(k === 0 ? this.t('第二罐下肚：你今晚留下加班', 'Your second can: you stay tonight') : this.t(`${host.nameOf(seat)}第二罐下肚：今晚留下加班`, `${host.nameOf(seat)}: the second can, staying tonight`), 3.4);
+        if (out) host.say(k === 0 ? this.t('第二罐下肚，今晚走不了了', 'Your second can: you stay tonight') : this.t(`${host.nameOf(seat)}第二罐下肚，今晚留下加班`, `${host.nameOf(seat)}: the second can, staying tonight`), 3.4);
         else if (punished.length === 1) host.say(k === 0 ? this.t('喝了一罐，再喝一罐就得留下', 'One can down. One more and you stay') : this.t(`${host.nameOf(seat)}喝了一罐，还剩一次机会`, `${host.nameOf(seat)}: one can down, one chance left`), 2.4);
       });
       this.drinkingUntil[k] = host.now() + at + 4.6;

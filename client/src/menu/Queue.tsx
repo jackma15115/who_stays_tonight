@@ -78,7 +78,7 @@ export const Queue: React.FC<MenuProps & { waiting: Waiting; t: Say; input: 'key
     );
   }
 
-  const reach = { local: t('先找附近的人', 'looking for people nearby first'), nearby: t('附近地区也在找', 'nearby regions are looking too'), any: t('全国都在找', 'looking everywhere') }[waiting.reach];
+  const reach = { local: t('先找附近的人', 'looking for people nearby first'), nearby: t('附近地区也在找', 'nearby regions are looking too'), any: t('各地都在找', 'looking everywhere') }[waiting.reach];
   return (
     <div className="mn-queue xb-panel xb-glass" ref={box} onKeyDown={onKeyDown}>
       <footer>

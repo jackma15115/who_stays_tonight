@@ -57,7 +57,7 @@ const Entering: React.FC<EnteringProps> = ({ lang, connection, attempt, attempts
   });
   if (!canLeave && waited < QUICK) return <LostPicture picture={picture} lang={lang} />;
 
-  const words = trouble || (off ? t('这桌连不上。', 'Cannot reach this table.') : connection === 'reconnecting' ? t(`没连上，再试第 ${attempt} 次，最多 ${attempts} 次`, `No answer. Trying again, ${attempt} of ${attempts}`) : t('正在入座', 'Taking your seat'));
+  const words = trouble || (off ? t('这桌连不上。', 'Cannot reach this table.') : connection === 'reconnecting' ? t(`没连上，正在重试（${attempt}/${attempts}）`, `No answer. Trying again, ${attempt} of ${attempts}`) : t('正在入座', 'Taking your seat'));
   return (
     <div className="xb-ui mn" data-input={input} data-lang={lang} data-screen="entering">
       <LostPicture picture={picture} lang={lang} />

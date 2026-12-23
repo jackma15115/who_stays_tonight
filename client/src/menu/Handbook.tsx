@@ -25,29 +25,29 @@ interface Part {
  */
 const RULES: Record<GameMode, { lead: Both; parts: readonly Part[]; last: Both }> = {
   classic: {
-    lead: { zh: '四个人，只有一个能走。', en: 'Four people. One gets to leave.' },
+    lead: { zh: '四个人，只能走一个。', en: 'Four people. One gets to leave.' },
     parts: [
-      { picture: 'hand', head: { zh: '每人 5 张', en: 'Five cards each' }, text: { zh: '合同、账单、档案各 6 张，百搭 2 张。每轮亮一样，比如合同，这轮大家只能说自己出的是合同。', en: 'Six contracts (blue), six invoices (orange), six dossiers (brown), two wilds. Each round names one kind: all you play, you claim is that.' } },
+      { picture: 'hand', head: { zh: '每人 5 张', en: 'Five cards each' }, text: { zh: '合同、账单、档案各 6 张，百搭 2 张。每轮亮出一种，比如合同，这轮出的牌都得说是合同。', en: 'Six contracts (blue), six invoices (orange), six dossiers (brown), two wilds. Each round names a kind; every card played claims to be it.' } },
       { picture: 'down', head: { zh: '扣着出 1 到 3 张', en: 'Play 1 to 3 face down' }, text: { zh: '真的假的自己知道。百搭永远算真。', en: 'True or not, only you know. A wild is always true.' } },
       { picture: 'turned', head: { zh: '下家不信就质疑', en: 'The next may call it' }, text: { zh: '当场掀开。有一张假的，出牌的人受罚；全是真的，质疑的人受罚。', en: 'The cards are turned. One false card and whoever played them pays. All true, and the caller pays.' } },
-      { picture: 'phone', head: { zh: '受罚就点一条未读', en: 'Pay with a message' }, text: { zh: '7 条里藏着 1 条加班通知。点到就留下。没点到，这条就算看过，下次少一条。', en: 'One of seven is the overtime notice. Open it and you stay. Otherwise it is read, and next time there is one less.' } },
+      { picture: 'phone', head: { zh: '受罚就点一条未读', en: 'Pay with a message' }, text: { zh: '7 条里藏着 1 条加班通知，点到就留下。没点到的算看过，下次少一条。', en: 'One of seven is the overtime notice. Open it and you stay. Otherwise it is read, and next time there is one less.' } },
     ],
     last: { zh: '别人手里都没牌了，最后那手自动掀开。', en: 'When nobody else has cards left, the last play is turned by itself.' },
   },
   devil: {
     lead: { zh: '和经典牌局一样，只是混进一张急件。', en: 'Like Classic Bluff, with one trap in the deck.' },
     parts: [
-      { picture: 'devil', head: { zh: '急件只能单独出', en: 'The trap goes alone' }, text: { zh: '它顶掉一张百搭，全场只有这一张。扣在桌上，和别的牌没有两样。', en: 'It takes the place of one wild. There is only one, and face down it looks like any other card.' } },
-      { picture: 'phones', head: { zh: '掀到它，别人全受罚', en: 'Turn it and everyone else pays' }, text: { zh: '除了出急件的人，在场的一人点一条未读，一个一个来。', en: 'Everybody but its owner opens a message, one after the other.' } },
+      { picture: 'devil', head: { zh: '急件只能单独出', en: 'The trap goes alone' }, text: { zh: '它顶掉一张百搭，全场就这一张。扣在桌上，看着跟别的牌一样。', en: 'It takes the place of one wild. There is only one, and face down it looks like any other card.' } },
+      { picture: 'phones', head: { zh: '掀到它，别人全受罚', en: 'Turn it and everyone else pays' }, text: { zh: '除了出急件的人，其他人轮流点一条未读。', en: 'Everybody but its owner opens a message, one after the other.' } },
     ],
-    last: { zh: '有人只出一张的时候，先想想再质疑。没人质疑，急件就白出了。', en: 'Think twice before you call a single card. If nobody calls, the trap is wasted.' },
+    last: { zh: '有人只出一张，先想想再质疑。没人质疑，急件就白出了。', en: 'Think twice before you call a single card. If nobody calls, the trap is wasted.' },
   },
   chaos: {
-    lead: { zh: '牌少，一局很快。撒谎被抓，由质疑的人挑谁受罚。', en: 'Few cards, quick rounds. Catch a lie and you choose who pays.' },
+    lead: { zh: '牌少，一局很快。抓到撒谎，质疑的人挑谁受罚。', en: 'Few cards, quick rounds. Catch a lie and you choose who pays.' },
     parts: [
-      { picture: 'hand3', head: { zh: '每人 3 张，一次出 1 张', en: 'Three cards each, one at a time' }, text: { zh: '合同、账单各 5 张，加上点名和连坐。没有档案，没有百搭。', en: 'Five contracts (blue), five invoices (orange), and the two over there. No dossiers, no wilds.' } },
-      { picture: 'master', head: { zh: '点名', en: 'Pick' }, text: { zh: '被掀开时，出它的人挑一个人受罚。', en: 'Turned over, its owner picks who pays.' } },
-      { picture: 'chaos', head: { zh: '连坐', en: 'All-In' }, text: { zh: '被掀开时，在场的人全受罚，出它的人也跑不掉。', en: 'Turned over, everybody pays. Its owner too.' } },
+      { picture: 'hand3', head: { zh: '每人 3 张，一次出 1 张', en: 'Three cards each, one at a time' }, text: { zh: '合同、账单各 5 张，再加点名和连坐。没有档案和百搭。', en: 'Five contracts (blue), five invoices (orange), and the two over there. No dossiers, no wilds.' } },
+      { picture: 'master', head: { zh: '点名', en: 'Pick' }, text: { zh: '一掀开，出它的人挑一个人受罚。', en: 'Turned over, its owner picks who pays.' } },
+      { picture: 'chaos', head: { zh: '连坐', en: 'All-In' }, text: { zh: '一掀开，全桌都受罚，出它的人也跑不掉。', en: 'Turned over, everybody pays. Its owner too.' } },
     ],
     last: { zh: '点名和连坐都不算撒谎，谁质疑谁后悔。', en: 'Neither of the two counts as a lie. Whoever calls them will be sorry.' },
   },
@@ -55,14 +55,14 @@ const RULES: Record<GameMode, { lead: Both; parts: readonly Part[]; last: Both }
     lead: { zh: '不打牌，猜全桌一共有几个几。', en: 'No cards. Guess what lies under all the cups together.' },
     parts: [
       { picture: 'cup', head: { zh: '每人 5 颗，只看自己的', en: 'Five dice each, see only yours' }, text: { zh: '每轮重新摇。别人杯子里有什么，全靠猜。', en: 'Shaken anew every round. What the others have is a guess.' } },
-      { picture: 'bid', head: { zh: '轮流往上叫', en: 'Bid higher in turn' }, text: { zh: '「5 个 4」是说全桌至少有五颗 4 点。下一个要么数量更多，要么数量一样、点数更大。', en: 'A bid of 5 × 4 says there are at least five fours. The next needs more dice, or as many with a higher face.' } },
-      { picture: 'one', head: { zh: '1 点是百搭', en: 'Ones are wild' }, text: { zh: '叫别的点数时，1 点都跟着算。叫的就是 1 点，只数 1 点。', en: 'They count as whatever is bid. When ones are bid, only ones count.' } },
-      { picture: 'cans', head: { zh: '不信就开盅', en: 'Or call' }, text: { zh: '不够数，叫的人喝一罐；够数，开盅的人喝。喊「正好」，一颗不差别人全喝，差一颗自己喝。', en: 'Too few and the bidder drinks, enough and the caller does. Or say spot on: if it is, all the others drink. If not, you.' } },
+      { picture: 'bid', head: { zh: '轮流往上叫', en: 'Bid higher in turn' }, text: { zh: '「5 个 4」是说全桌至少五颗 4 点。下一个人要么多叫几颗，要么颗数不变、点数更大。', en: 'A bid of 5 × 4 says there are at least five fours. The next needs more dice, or as many with a higher face.' } },
+      { picture: 'one', head: { zh: '1 点是百搭', en: 'Ones are wild' }, text: { zh: '叫别的点数，1 点也算进去。直接叫 1 点，就只数 1 点。', en: 'They count as whatever is bid. When ones are bid, only ones count.' } },
+      { picture: 'cans', head: { zh: '不信就开盅', en: 'Or call' }, text: { zh: '不够数，叫的人喝一罐；够数，开盅的人喝。喊「正好」，一颗不差就别人全喝，不然自己喝。', en: 'Too few and the bidder drinks, enough and the caller does. Or say spot on: if it is, all the others drink. If not, you.' } },
     ],
     last: { zh: '喝到第 2 罐，今晚就留下。', en: 'The second can means you stay tonight.' },
   },
   items: {
-    lead: { zh: '牌照经典牌局打，每人手里多几样东西。', en: 'Classic Bluff, and you hold a few things.' },
+    lead: { zh: '照经典牌局打，每人手里多几样道具。', en: 'Classic Bluff, and you hold a few things.' },
     parts: [
       {
         picture: [
@@ -76,12 +76,12 @@ const RULES: Record<GameMode, { lead: Both; parts: readonly Part[]; last: Both }
       {
         picture: [{ item: 'stamp' }, { item: 'jammer' }, { item: 'urge', gone: true }],
         head: { zh: `手里最多 ${ITEM_HOLD_MAX} 个`, en: `No more than ${ITEM_HOLD_MAX} in hand` },
-        text: { zh: '你有几个，大家都看得见；是什么，只有你知道。发多了当场丢一个。', en: 'All can see how many, only you know what. One too many and one has to go.' },
+        text: { zh: '有几个大家都看得见，是什么只有自己知道。多出来的当场丢掉一个。', en: 'All can see how many, only you know what. One too many and one has to go.' },
       },
       {
         picture: [{ item: 'stamp', gone: true }, { item: 'jammer' }],
         head: { zh: '一轮只能用 1 个', en: 'Use one a round' },
-        text: { zh: '每样都有自己的时机，错过就等下一轮。用出来，全桌都看见。', en: 'Each has its moment. Miss it and wait a round. Used, the whole table sees it.' },
+        text: { zh: '每样都有自己的时机，错过就等下一轮。用了全桌都看得见。', en: 'Each has its moment. Miss it and wait a round. Used, the whole table sees it.' },
       },
     ],
     last: { zh: '这个玩法不算积分，加班费照发。', en: 'No ranking points here. The pay is the same.' },
@@ -107,15 +107,15 @@ type Key = { caps: readonly string[]; does: string };
 const keysOf = (t: Say, touch: boolean): { head: string; keys: Key[] }[] =>
   touch
     ? [
-        { head: t('打牌', 'Cards'), keys: [{ caps: [t('点牌', 'Tap a card')], does: t('选中，再点放回', 'Pick it, tap again to put it back') }, { caps: [t('点下面的按钮', 'Tap a button below')], does: t('出牌，质疑，查手机', 'Play, call, check the phone') }, { caps: [t('点道具', 'Tap an item')], does: t('用掉它', 'Use it') }] },
+        { head: t('打牌', 'Cards'), keys: [{ caps: [t('点牌', 'Tap a card')], does: t('选中，再点放回', 'Pick it, tap again to put it back') }, { caps: [t('点下面的按钮', 'Tap a button below')], does: t('出牌、质疑、查手机', 'Play, call, check the phone') }, { caps: [t('点道具', 'Tap an item')], does: t('用掉它', 'Use it') }] },
         { head: t('骰子', 'Dice'), keys: [{ caps: [t('加减和点数', 'Plus, minus, faces')], does: t('定好要叫什么', 'Set your bid') }] },
-        { head: t('随时', 'Any time'), keys: [{ caps: [t('拖动画面', 'Drag the picture')], does: t('转头看人', 'Look around') }, { caps: [t('点左下角', 'Tap the lower left')], does: t('说话，做动作', 'Talk and gesture') }] },
+        { head: t('随时', 'Any time'), keys: [{ caps: [t('拖动画面', 'Drag the picture')], does: t('转头看人', 'Look around') }, { caps: [t('点左下角', 'Tap the lower left')], does: t('说话、做动作', 'Talk and gesture') }] },
       ]
     : [
         {
           head: t('打牌', 'Cards'),
           keys: [
-            { caps: [t('空格', 'Space')], does: t('举牌，放牌', 'Raise and lay down the cards') },
+            { caps: [t('空格', 'Space')], does: t('举牌、放牌', 'Raise and lay down the cards') },
             { caps: [t('鼠标', 'Mouse')], does: t('点牌选中，点人点名', 'Pick cards, point at people') },
             { caps: ['1'], does: t('出牌', 'Play') },
             { caps: ['2'], does: t('质疑', 'Call it') },
@@ -127,14 +127,14 @@ const keysOf = (t: Say, touch: boolean): { head: string; keys: Key[] }[] =>
           head: t('菜单', 'Menus'),
           keys: [
             { caps: ['↑', '↓', '←', '→'], does: t('挑', 'Choose') },
-            { caps: ['Enter'], does: t('按亮着的那个按钮', 'Press the lit button') },
+            { caps: ['Enter'], does: t('按下亮着的按钮', 'Press the lit button') },
             { caps: ['Esc'], does: t('退回去，或者打开设置', 'Go back, or open the settings') },
           ],
         },
         {
           head: t('骰子', 'Dice'),
           keys: [
-            { caps: [t('空格', 'Space')], does: t('看骰子，盖上', 'Look at your dice, cover them') },
+            { caps: [t('空格', 'Space')], does: t('看骰子、盖回去', 'Look at your dice, cover them') },
             { caps: ['↑', '↓', '←', '→'], does: t('改数量和点数', 'Change number and face') },
             { caps: ['1'], does: t('叫点', 'Bid') },
             { caps: ['2'], does: t('开盅', 'Call') },
@@ -145,7 +145,7 @@ const keysOf = (t: Say, touch: boolean): { head: string; keys: Key[] }[] =>
           head: t('随时', 'Any time'),
           keys: [
             { caps: ['Tab'], does: t('看清谁是谁', 'See who is who') },
-            { caps: ['T'], does: t('说话，做动作', 'Talk and gesture') },
+            { caps: ['T'], does: t('说话、做动作', 'Talk and gesture') },
             { caps: [t('拖动', 'Drag')], does: t('转头看人', 'Look around') },
           ],
         },
@@ -237,7 +237,7 @@ export const Handbook: React.FC<HandbookProps> = ({ t, lang, input, paused, mode
                 {rules.last[lang]}
                 {spread === 'items' && (
                   <button type="button" className="mn-word" onClick={() => show('list')}>
-                    <b>{t('翻过来，看看都有什么', 'Turn over: what there is')}</b>
+                    <b>{t('翻过来看看有什么', 'Turn over to see them')}</b>
                     <Icon name="ahead" />
                   </button>
                 )}
@@ -263,7 +263,7 @@ export const Handbook: React.FC<HandbookProps> = ({ t, lang, input, paused, mode
               <p className="mn-book__last" data-turn="back">
                 <button type="button" className="mn-word" onClick={() => show('items')}>
                   <Icon name="back" />
-                  <b>{t('翻回去，看规则', 'Back to the rules')}</b>
+                  <b>{t('翻回去看规则', 'Back to the rules')}</b>
                 </button>
               </p>
             </>

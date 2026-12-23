@@ -163,7 +163,7 @@ export default function Menu(props: MenuProps): React.ReactElement {
     const words = {
       none: lang === 'en' ? { big: 'Who Stays Tonight', small: '下班别走' } : { big: '下班别走', small: 'Who Stays Tonight' },
       search: { big: t('审批中', 'Pending'), small: t('正在凑人', 'Finding people') },
-      short: { big: t('还差人', 'Short of people'), small: t('让 AI 补上空位？', 'Let the AI fill in?') },
+      short: { big: t('还差人', 'Short of people'), small: t('让 AI 补位？', 'Let the AI fill in?') },
       fill: { big: t('叫同事了', 'Colleagues called'), small: t('没人来，同事来补位', 'Nobody came, colleagues fill in') },
       sign: { big: t('人齐了', 'All here'), small: t('就差你签字', 'Only your signature is missing') },
       signed: { big: t('已签字', 'Signed'), small: t('等其他人', 'Waiting for the others') },
@@ -256,7 +256,7 @@ export default function Menu(props: MenuProps): React.ReactElement {
         {user && props.paid && (
           <button type="button" className="mn-notice xb-glass" data-paid onClick={props.onPaidSeen}>
             <span>
-              {t('上一局结完了：', 'Last match settled: ')}
+              {t('上一局结算：', 'Last match settled: ')}
               <b>{t(`加班费 ${signed(props.paid.coins)}`, `pay ${signed(props.paid.coins)}`)}</b>
               {t('，', ', ')}
               <b>{t(`积分 ${signed(props.paid.points)}`, `points ${signed(props.paid.points)}`)}</b>
@@ -414,7 +414,7 @@ const Settings: React.FC<MenuProps & { t: Say; input: 'keys' | 'touch' }> = ({ t
       {user && (
         <button type="button" className="mn-row mn-row--out" data-sure={sure || undefined} title={t('退出账号', 'Sign out')} onBlur={() => setSure(false)} onClick={() => (sure ? onSignOut() : setSure(true))}>
           <Icon name="leave" />
-          {sure ? t('再点一次', 'Press again') : t('下班', 'Clock out')}
+          {sure ? t('再点一下', 'Press again') : t('下班', 'Clock out')}
         </button>
       )}
     </div>

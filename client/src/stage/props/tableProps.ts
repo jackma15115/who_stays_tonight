@@ -306,7 +306,7 @@ const CARDS: Record<Exclude<CardName, 'back'>, CardDesign> = {
   devil: {
     ink: '#c8102e',
     wash: '#fde3e3',
-    motto: { zh: '只能单出', en: 'Goes alone' },
+    motto: { zh: '只能单出', en: 'Solo only' },
     art(c, ink, say) {
       c.save();
       c.rotate(-0.05);
@@ -712,7 +712,7 @@ function drawLockScreen(c: Ctx, width: number, height: number): void {
   const notes: [string, string, string][] = [
     ['#e5281f', '老板', '在吗？'],
     ['#2d6cdf', '项目群', '@所有人 今晚谁留一下'],
-    ['#1f7a45', '日程', '明早 8:00 终稿评审'],
+    ['#1f7a45', '日历', '明早 8:00 终稿评审'],
   ];
   notes.forEach(([color, from, words], i) => {
     const y = 210 + i * 78;

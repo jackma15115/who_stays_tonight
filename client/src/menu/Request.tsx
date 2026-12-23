@@ -158,10 +158,10 @@ export const Request: React.FC<MenuProps & { t: Say; input: 'keys' | 'touch'; pa
             ? plain(error, t)
             : company === 'friends'
               ? joining
-                ? t(code.length < 6 ? `房间号还差 ${6 - code.length} 位` : '玩什么由开房间的人定', code.length < 6 ? `${6 - code.length} more to go` : 'The host has chosen the mode')
+                ? t(code.length < 6 ? `房间号还差 ${6 - code.length} 位` : '玩法由开房的人定', code.length < 6 ? `${6 - code.length} more to go` : 'The host has chosen the mode')
                 : t('开了房间再叫人，人不够 AI 来凑', 'Open a room, then invite. AI fills the empty chairs.')
               : isRankedMode(mode)
-                ? t(`赢了加班费 ${pay.win}，积分 ${pay.points}；没赢也有 ${pay.play}`, `Win: ${pay.win} pay and ${pay.points} points. Otherwise ${pay.play} pay.`)
+                ? t(`赢了加班费 ${pay.win}、积分 ${pay.points}，没赢也有 ${pay.play}`, `Win: ${pay.win} pay and ${pay.points} points. Otherwise ${pay.play} pay.`)
                 : t(`赢了加班费 ${pay.win}，没赢也有 ${pay.play}`, `Win: ${pay.win} pay. Otherwise ${pay.play} pay.`)}
         </p>
         <Main onClick={go} busy={busy} disabled={joining && code.length < 6}>

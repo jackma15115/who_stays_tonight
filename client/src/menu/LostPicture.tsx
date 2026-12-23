@@ -162,7 +162,7 @@ export const LostPicture: React.FC<{ picture: Picture; lang: Lang; seat?: boolea
   }, [blocked]);
   if (picture === 'on' || picture === 'lost') return null;
 
-  const keeps = seat ? t('座位给你留着。', 'Your seat is kept.') : t('不会掉东西。', 'Nothing is lost.');
+  const keeps = seat ? t('座位给你留着。', 'Your seat is kept.') : t('不会丢东西。', 'Nothing is lost.');
   const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   const reload = picture === 'gone' || picture === 'broken';
   return (
@@ -172,7 +172,7 @@ export const LostPicture: React.FC<{ picture: Picture; lang: Lang; seat?: boolea
       {picture === 'none' && (
         <>
           <p>{t('这个浏览器画不出画面。', 'This browser cannot draw the picture.')}</p>
-          <p className="mn-lost__more">{PHONE ? t('换个浏览器试试，或者换台手机。', 'Try another browser, or another phone.') : t('多半是没开图形加速。到设置里打开，或者换个浏览器。', 'Turn on graphics acceleration in its settings, or use another browser.')}</p>
+          <p className="mn-lost__more">{PHONE ? t('换个浏览器试试，或者换台手机。', 'Try another browser, or another phone.') : t('多半是没开图形加速，去设置里打开，或者换个浏览器。', 'Turn on graphics acceleration in its settings, or use another browser.')}</p>
         </>
       )}
       {blocked && (
@@ -192,8 +192,8 @@ export const LostPicture: React.FC<{ picture: Picture; lang: Lang; seat?: boolea
           <p className="mn-lost__more" aria-live="off">
             {left > 0
               ? PHONE && !menu
-                ? t(`${clock} 后自己刷新，${keeps}`, `The page reloads by itself in ${clock}. ${keeps}`)
-                : t(`不动它也行，${clock} 后自己刷新。`, `Or wait: it reloads by itself in ${clock}.`)
+                ? t(`${clock} 后自动刷新，${keeps}`, `The page reloads by itself in ${clock}. ${keeps}`)
+                : t(`不管它也行，${clock} 后自动刷新。`, `Or wait: it reloads by itself in ${clock}.`)
               : t('马上就好。', 'Any moment now.')}
           </p>
         </>

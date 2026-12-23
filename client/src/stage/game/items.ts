@@ -11,23 +11,23 @@ import { make } from '../hud/layer.ts';
 type Words = { zh: string; en: string };
 
 export const ITEM_TEXT: Record<ItemId, Words & { line: Words; icon: IconName }> = {
-  fruit: { zh: '怪果', en: 'Odd Fruit', line: { zh: '偷看一个人的手牌。这轮你输了，得多开几条', en: 'See one hand. Lose this round and you open more' }, icon: 'fruit' },
+  fruit: { zh: '怪果', en: 'Odd Fruit', line: { zh: '偷看一个人的牌，这轮输了得多开几条', en: 'See one hand. Lose this round and you open more' }, icon: 'fruit' },
   tissue: { zh: '厕纸', en: 'Toilet Roll', line: { zh: '躲进洗手间，这一轮跟你没关系', en: 'Hide in the restroom and sit this round out' }, icon: 'tissue' },
   pot: { zh: '黑锅', en: 'The Buck', line: { zh: '这条消息甩给别人去开', en: 'Pass it: somebody else opens this message' }, icon: 'pot' },
   jammer: { zh: '信号屏蔽器', en: 'Signal Jammer', line: { zh: '这条消息不用开了', en: 'One message you do not have to open' }, icon: 'jammer' },
-  stamp: { zh: '公章', en: 'Company Seal', line: { zh: '盖在你出的这手牌上，下家不能质疑', en: 'Seal your play: the next one cannot call it' }, icon: 'stamp' },
+  stamp: { zh: '公章', en: 'Company Seal', line: { zh: '盖在这手牌上，下家就不能质疑', en: 'Seal your play: the next one cannot call it' }, icon: 'stamp' },
   change: { zh: '需求变更单', en: 'Change Request', line: { zh: '把这一轮的真牌改成另一种', en: 'Make another card the true one this round' }, icon: 'change' },
   shredder: { zh: '碎纸机', en: 'Shredder', line: { zh: '碎掉一张手牌，不用出，也不用报', en: 'Destroy one of your cards, no claim made' }, icon: 'shredder' },
   boss_call: { zh: '老板来电', en: 'Boss Calling', line: { zh: '让一个人手机上的两条安全消息变成已读', en: 'Two safe messages on somebody\'s phone get read' }, icon: 'bossCall' },
-  chair: { zh: '转椅', en: 'Swivel Chair', line: { zh: '这一轮剩下的，出牌顺序掉头', en: 'Play goes the other way for this round' }, icon: 'chair' },
-  urge: { zh: '催办单', en: 'Urgent Notice', line: { zh: '这轮谁输，谁多开一条', en: 'Whoever loses this round opens one more' }, icon: 'urge' },
+  chair: { zh: '转椅', en: 'Swivel Chair', line: { zh: '这一轮接下来倒着出牌', en: 'Play goes the other way for this round' }, icon: 'chair' },
+  urge: { zh: '催办单', en: 'Urgent Notice', line: { zh: '这轮谁输谁多开一条', en: 'Whoever loses this round opens one more' }, icon: 'urge' },
 };
 
 const WHEN: Record<ItemMoment, Words> = {
   before_deal: { zh: '发牌前用', en: 'Before the deal' },
   before_play: { zh: '轮到你时用', en: 'On your turn' },
   with_play: { zh: '出牌时用', en: 'With your play' },
-  before_phone: { zh: '该你开消息时用', en: 'Before you open one' },
+  before_phone: { zh: '查手机前用', en: 'Before you open one' },
 };
 
 export const momentOf = (item: ItemId): ItemMoment => ITEMS.find(({ id }) => id === item)!.moment;
@@ -91,17 +91,17 @@ export function eventLine(event: ItemEvent, say: { t(zh: string, en: string): st
     case 'stamp':
       return t('盖了公章，不能质疑', 'sealed: it cannot be called');
     case 'change':
-      return t(`${who}递了变更单：真牌改成${say.card(event.card!)}`, `${who} filed a change: it is ${say.card(event.card!)} now`);
+      return t(`${who}递了变更单，真牌改成${say.card(event.card!)}`, `${who} filed a change: it is ${say.card(event.card!)} now`);
     case 'shredder':
       return t(`${who}碎掉了一张手牌`, `${who} shredded a card`);
     case 'boss_call': {
       const apps = (event.apps ?? []).map(say.app).join(t('、', ', '));
-      return t(`老板打给了${whom}：${apps} 变成已读`, `The boss called ${whom}: ${apps} read`);
+      return t(`老板打给了${whom}，${apps} 变成已读`, `The boss called ${whom}: ${apps} read`);
     }
     case 'chair':
-      return t(`${who}转了椅子：出牌顺序掉头`, `${who} spun round: play goes the other way`);
+      return t(`${who}转了椅子，出牌顺序掉头`, `${who} spun round: play goes the other way`);
     case 'urge':
-      return t(`${who}发了催办单：这轮谁输谁多开一条`, `${mine ? 'Your' : `${who}'s`} urgent notice: the loser opens one more`);
+      return t(`${who}发了催办单，这轮谁输谁多开一条`, `${mine ? 'Your' : `${who}'s`} urgent notice: the loser opens one more`);
   }
 }
 

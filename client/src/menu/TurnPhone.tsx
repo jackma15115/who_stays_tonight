@@ -57,10 +57,10 @@ const TurnPhone: React.FC<{ lang: Lang; onTurn(): void }> = ({ lang, onTurn }) =
               setAsked(true);
             }}
           >
-            {t('替我横过来', 'Turn it for me')}
+            {t('帮我横过来', 'Turn it for me')}
           </button>
         )}
-        {phone && (asked || !canTurn()) && <p className="mn-turn__hint">{t('横过来没反应，就把手机的方向锁定关掉。', 'Nothing happens? Switch off the rotation lock.')}</p>}
+        {phone && (asked || !canTurn()) && <p className="mn-turn__hint">{t('没反应的话，关掉手机的方向锁定。', 'Nothing happens? Switch off the rotation lock.')}</p>}
       </div>
     </div>
   );

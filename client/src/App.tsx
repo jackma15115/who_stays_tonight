@@ -371,9 +371,12 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Global first/interactive click auto-fullscreen (skipped in headless WebDriver unless .fullscreen-toggle-btn clicked)
+  // Full screen at a tap on a button: phones and tablets only, where it also turns the picture sideways. A computer never goes
+  // full screen by itself (the user's call): the settings row or F11 does it. (Skipped in headless WebDriver too.)
   useEffect(() => {
+    const touchOnly = window.matchMedia?.('(hover: none) and (pointer: coarse)');
     const onInteractiveClick = (ev: MouseEvent) => {
+      if (!touchOnly?.matches) return;
       const target = ev.target as HTMLElement | null;
       if (!target) return;
       if (target.closest('.fullscreen-toggle-btn')) return;

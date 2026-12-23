@@ -21,7 +21,7 @@ interface HomeProps {
 export const Home: React.FC<HomeProps> = ({ t, input, news, paused, onStart, onLockers, onRanking, onRecord, onFriends, onHandbook }) => {
   const box = useRef<HTMLDivElement>(null);
   const items: { icon: MenuIcon; name: string; about: string; run(): void; news?: number }[] = [
-    { icon: 'hanger', name: t('更衣室', 'Locker room'), about: t('换角色，换衣服', 'Characters and outfits'), run: onLockers },
+    { icon: 'hanger', name: t('更衣室', 'Locker room'), about: t('换角色、换衣服', 'Characters and outfits'), run: onLockers },
     { icon: 'ranks', name: t('绩效排名', 'Rankings'), about: t('排行榜', 'Leaderboard'), run: onRanking },
     { icon: 'timecard', name: t('考勤记录', 'Time sheet'), about: t('战绩', 'Your record'), run: onRecord },
     { icon: 'contacts', name: t('通讯录', 'Contacts'), about: t('好友', 'Friends'), run: onFriends, news },

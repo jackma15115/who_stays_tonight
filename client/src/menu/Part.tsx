@@ -42,7 +42,7 @@ export class Part extends React.Component<{ lang: Lang; wait?: boolean; children
     if (this.state.broken) {
       return createPortal(
         <div style={LINE} role="alert" data-part="broken">
-          {lang === 'en' ? 'Part of the page did not load. Reload it. Nothing is lost.' : '有一部分没加载出来。刷新一下就好，不会掉东西。'}
+          {lang === 'en' ? 'Part of the page did not load. Reload it. Nothing is lost.' : '有一部分没加载出来。刷新一下就好，不会丢东西。'}
           <br />
           <button type="button" style={BUTTON} onClick={() => location.reload()}>
             {lang === 'en' ? 'Reload' : '刷新'}

@@ -62,7 +62,7 @@ export const Record: React.FC<RecordProps> = ({ user, t, lang, input, paused, on
         ? t('考勤机没反应。', 'The time clock does not answer.')
         : punches.length
           ? ''
-          : t('还没打过卡。玩一局，这里就有了。', 'No punches yet. Play a round and it shows up here.');
+          : t('还没打过卡，玩一局就有了。', 'No punches yet. Play a round and it shows up here.');
   return (
     <div className="mn-room mn-record">
       <Back t={t} input={input} onBack={onBack} />
@@ -102,7 +102,7 @@ export const Record: React.FC<RecordProps> = ({ user, t, lang, input, paused, on
               </li>
             ))}
           </ol>
-          <p>{t(`右边是最近 ${LINES} 次`, `On the right: the last ${LINES} nights`)}</p>
+          <p>{t(`右边是最近 ${LINES} 局`, `On the right: the last ${LINES} nights`)}</p>
         </div>
         <div className="mn-timecard__log">
           <table>

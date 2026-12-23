@@ -531,7 +531,7 @@ const SCREENS: Record<Exclude<ScreenKind, 'stream'>, (c: Ctx, random: Random) =>
   jobs(c) {
     fill(c, '#f4f6fa', 0, 0, W, H);
     fill(c, '#2d6cdf', 0, 0, W, 48);
-    text(c, '找个不加班的', 14, 33, 22, '#ffffff', 'bold');
+    text(c, '找份不加班的', 14, 33, 22, '#ffffff', 'bold');
     rounded(c, '#ffffff', 190, 10, 240, 28, 14);
     text(c, '双休 准点下班 离家近', 204, 30, 14, '#8a94a6');
     text(c, '简历', W - 14, 31, 15, '#ffffff', '', FONT, 'right');
@@ -604,7 +604,7 @@ const SCREENS: Record<Exclude<ScreenKind, 'stream'>, (c: Ctx, random: Random) =>
     c.lineTo(x + 352, y + 136);
     c.stroke();
     text(c, '第 37 / 86 页', x + width - 12, y + height - 10, 12, '#9aa4b5', '', FONT, 'right');
-    text(c, '点击此处添加备注', x, H - 12, 13, '#8c929c');
+    text(c, '单击此处添加备注', x, H - 12, 13, '#8c929c');
   },
 };
 
@@ -1060,8 +1060,8 @@ function drawWhiteboard(c: Ctx, width: number, height: number): void {
   text(c, '剩余需求 ↑', 834, 392, 30, ink, '', HAND);
   // notes stuck on, their colours gone grey in this light
   const notes: [string, string][] = [
-    ['#b7c2cd', '别擦！'],
-    ['#8fa3b5', '明早要'],
+    ['#b7c2cd', '勿擦'],
+    ['#8fa3b5', '明早交'],
     ['#cfcab2', '对齐'],
     ['#9fb1c2', '再议'],
   ];
@@ -1289,7 +1289,7 @@ export function createRoomContent(): RoomContent {
 
   const posters = (
     [
-      { paper: '#e4e7ea', ink: '#0d0f12', soft: '#6b7480', title: '结果导向', line: '结果：今晚加班', english: 'RESULTS FIRST', number: '01' },
+      { paper: '#e4e7ea', ink: '#0d0f12', soft: '#6b7480', title: '结果导向', line: '没结果别下班', english: 'RESULTS FIRST', number: '01' },
       { paper: '#0e1013', ink: '#e8ebee', soft: '#7f8894', title: '爱岗敬业', line: '人在工位在', english: 'LOVE YOUR DESK', number: '02' },
       { paper: '#e4e7ea', ink: '#0d0f12', soft: '#6b7480', title: '对齐', line: '拉通 · 闭环 · 颗粒度', english: 'ALIGN', number: '03' },
     ] satisfies PosterDesign[]

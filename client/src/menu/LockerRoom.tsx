@@ -185,19 +185,19 @@ export const LockerRoom: React.FC<LockerRoomProps> = ({ user, view, t, lang, inp
   const label = ((): string => {
     if (busy) return t('稍等', 'One moment');
     if (offer.kind === 'wear') return mine ? t('换上', 'Put it on') : t(he('今晚就他', '今晚就她'), he('Go as him', 'Go as her'));
-    if (offer.kind === 'hire') return sure ? t(`录用，花 ${offer.price}，确定`, `Yes, spend ${offer.price}`) : t(`录用，加班费 ${offer.price}`, `Hire for ${offer.price}`);
-    if (offer.kind === 'buy') return sure ? t(`买下，花 ${offer.price}，确定`, `Yes, spend ${offer.price}`) : t(`买下，加班费 ${offer.price}`, `Buy for ${offer.price}`);
+    if (offer.kind === 'hire') return sure ? t(`确定花 ${offer.price} 录用`, `Yes, spend ${offer.price}`) : t(`录用，加班费 ${offer.price}`, `Hire for ${offer.price}`);
+    if (offer.kind === 'buy') return sure ? t(`确定花 ${offer.price} 买下`, `Yes, spend ${offer.price}`) : t(`买下，加班费 ${offer.price}`, `Buy for ${offer.price}`);
     return '';
   })();
   /** (outfits bought in the old shop that nobody has sewn again yet) */
   const waiting = known ? user.inventory.filter((item) => item.startsWith(`outfit_${person.charId.slice(5)}_`) && !dresses.some((other) => other.outfitId === item)).length : 0;
   const said =
     here === 'missing'
-      ? t('人没叫来，网络可能断了。', 'They did not come. The network may be down.')
+      ? t('人没来，可能是断网了。', 'They did not come. The network may be down.')
       : error
         ? error
         : poor && 'short' in offer
-          ? t(`加班费还差 ${offer.short}。和真人赢 ${Math.ceil(offer.short / REWARD_COINS.onlineWin)} 局就够。`, `${offer.short} short. ${Math.ceil(offer.short / REWARD_COINS.onlineWin)} win${offer.short > REWARD_COINS.onlineWin ? 's' : ''} against real people would cover it.`)
+          ? t(`加班费还差 ${offer.short}，和真人赢 ${Math.ceil(offer.short / REWARD_COINS.onlineWin)} 局就够。`, `${offer.short} short. ${Math.ceil(offer.short / REWARD_COINS.onlineWin)} win${offer.short > REWARD_COINS.onlineWin ? 's' : ''} against real people would cover it.`)
           : !hired && dress.outfit !== null
             ? t(he('先录用他，这身才能买。', '先录用她，这身才能买。'), he('Hire him first, then buy this.', 'Hire her first, then buy this.'))
             : '';
@@ -226,7 +226,7 @@ export const LockerRoom: React.FC<LockerRoomProps> = ({ user, view, t, lang, inp
           {known === undefined && <p className="mn-quiet">{t('在翻柜子', 'Looking in the locker')}</p>}
           {known === null && here !== 'missing' && (
             <p className="mn-quiet">
-              {t('柜子没打开。', 'The locker is stuck.')}
+              {t('柜子打不开。', 'The locker is stuck.')}
               <button type="button" className="mn-word" onClick={() => setAgain(again + 1)}>
                 <b>{t('再试一次', 'Try again')}</b>
               </button>
@@ -234,7 +234,7 @@ export const LockerRoom: React.FC<LockerRoomProps> = ({ user, view, t, lang, inp
           )}
         </div>
         <p className="mn-card__dress">{dress.line[lang]}</p>
-        {waiting > 0 && <p className="mn-quiet">{t(`以前买的 ${waiting} 套还在改，改好会挂在这里。`, `${waiting} you bought before ${waiting > 1 ? 'are' : 'is'} being altered and will hang here.`)}</p>}
+        {waiting > 0 && <p className="mn-quiet">{t(`以前买的 ${waiting} 套还在改，改好就挂这儿。`, `${waiting} you bought before ${waiting > 1 ? 'are' : 'is'} being altered and will hang here.`)}</p>}
         <footer>
           {said && (
             <p data-bad={error || here === 'missing' ? true : undefined} role="status">
