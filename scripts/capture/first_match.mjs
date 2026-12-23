@@ -31,12 +31,14 @@ await page.locator('.mn-sign').waitFor({ state: 'visible', timeout: 60000 });
 await page.waitForTimeout(2500);
 say('SIGN IN', await text('.mn-sign'));
 await shot('signin');
-await page.locator('.mn-under .mn-word').first().click();
+// (the title screen has two buttons; the second, getting hired, opens the form over the scene)
+await page.locator('.mn-sign .mn-also').click();
+await page.locator('.mn-dialog').waitFor({ state: 'visible', timeout: 5000 });
 const name = 'n' + Math.random().toString(36).slice(2, 9);
-await page.locator('.mn-sign input').first().fill(name);
-await page.locator('.mn-sign input').nth(1).fill('pw_' + name);
+await page.locator('.mn-dialog input').first().fill(name);
+await page.locator('.mn-dialog input').nth(1).fill('pw_' + name);
 await shot('register');
-await page.locator('.mn-sign .mn-main').click();
+await page.locator('.mn-dialog .mn-main').click();
 await page.locator('.mn-prologue').waitFor({ state: 'attached', timeout: 8000 }).catch(() => say('no prologue'));
 if (await page.locator('.mn-prologue').count()) {
   say('PROLOGUE');

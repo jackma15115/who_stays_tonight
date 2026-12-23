@@ -281,7 +281,7 @@ export default function Menu(props: MenuProps): React.ReactElement {
       </div>
 
       <div className="mn-dock">
-        {screen === 'signin' && (props.restoring ? <p className="mn-quiet">{t('正在刷工牌', 'Reading your badge')}</p> : <SignIn auth={props.auth} t={t} lang={lang} input={input} />)}
+        {screen === 'signin' && (props.restoring ? <p className="mn-quiet">{t('正在刷工牌', 'Reading your badge')}</p> : <SignIn auth={props.auth} t={t} lang={lang} input={input} paused={settings} />)}
         {screen === 'home' && (
           <Home
             t={t}

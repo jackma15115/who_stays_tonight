@@ -296,6 +296,17 @@ between company and region, up and down scroll; in the handbook arrows and digit
 removing a colleague and signing out take a second press. A click must not leave the focus where Enter would then press
 again (`letGo` in `kit.tsx`): Enter is always the blue button's.
 
+Signing in (23 December, user: "账号登录/注册可以做二级弹窗"): the title screen has no fields. Under the plate stand the
+line about the game, 「打卡上班」 (blue, Enter) and 「办理入职」 (glass), and the server line (beside the buttons on a
+phone). Either opens the form (`Form` in `SignIn.tsx`, a portal into `.mn` so that it is not inside the dock): a dimmed
+backdrop, the two ways in as tabs that are the title, account and password, one line for the rules or the error, the
+blue button, × / Esc. It holds the keys with `alone`; Tab goes round inside, Enter sends, up and down move between the
+fields, left and right on the tabs switch. Keys: the account has the focus at once; touch: the form itself (no keyboard
+unasked). Busy: × and the tabs are off. It sits above `--mn-keyboard`; on a phone the fields stand in one row (form 178 px
+high at 844x390). Pictures and checks: `captures/wip/menu/signin_dialog/shots.mjs`. Scripts sign in by `.mn-sign .mn-also`
+(get hired) or Enter, then `.mn-dialog input` 0/1 and `.mn-dialog .mn-main`. (`captures/wip/menu/all.mjs` and the other
+older menu scripts there still look for the old strip.)
+
 `@media (max-height: 500px)` is the phone on its side: status in the corner beside the banner, one row at the lower
 edge, the form without its lines (the chosen mode's stands beside the button).
 

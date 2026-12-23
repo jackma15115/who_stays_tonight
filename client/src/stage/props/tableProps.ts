@@ -905,10 +905,11 @@ const aluminium = new THREE.MeshStandardMaterial({ color: 0x9ba1aa, roughness: 0
 export function createCan(character: string): THREE.Group {
   const { radius: r, height: h } = CAN;
   canBody ??= new THREE.CylinderGeometry(r, r, h - 0.022, 28, 1, true).translate(0, (h - 0.022) / 2 + 0.007, 0);
-  // foot, shoulder, rim and the sunk lid with its ring
+  // foot, shoulder, rim and the sunk lid with its ring; between foot and shoulder the metal runs half a millimetre inside the
+  // label, out of sight: at the label's own radius the two fought over every pixel and the can flickered in stripes
   canMetal ??= new THREE.LatheGeometry(
     [
-      [0, 0.003], [0.018, 0.003], [0.0205, 0], [0.0225, 0], [r, 0.007], [r, 0.0071], [r, h - 0.0151], [r, h - 0.015], [0.0242, h - 0.004], [0.0248, h - 0.001], [0.0242, h], [0.0232, h - 0.0008], [0.0222, h - 0.005], [0, h - 0.0045],
+      [0, 0.003], [0.018, 0.003], [0.0205, 0], [0.0225, 0], [r, 0.007], [r, 0.0071], [r - 0.0005, 0.0072], [r - 0.0005, h - 0.0152], [r, h - 0.0151], [r, h - 0.015], [0.0242, h - 0.004], [0.0248, h - 0.001], [0.0242, h], [0.0232, h - 0.0008], [0.0222, h - 0.005], [0, h - 0.0045],
     ].map(([x, y]) => new THREE.Vector2(x, y)),
     28,
   );
