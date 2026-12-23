@@ -343,25 +343,23 @@ node scripts/test_browser_e2e.mjs
 
 ## 10. Cloudflare 生产部署指南 / Cloudflare Production Deployment
 
-1. **创建线上 D1 数据库并填入 `wrangler.toml` / Create production D1 database**：
+线上：前端 Cloudflare Pages 项目 `office-cards`（https://office-cards.pages.dev），后端 Worker `office-cards-api` + D1 `office-cards-db`。全部用 wrangler 的标准命令，配置在 `wrangler.toml`（后端）和 `client/.env.live`（前端找后端的地址，只有部署时的 `vite build --mode live` 读它，本地构建和测试不受影响）。
+
+1. **账号和令牌 / Credentials**：把 `.env.example` 复制成 `.env`，填 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`（令牌权限：Workers 脚本、D1、Pages 都要 Edit）。wrangler 会自动读 `.env`，它不进 git。
+
+2. **第一次部署前 / Once**：
    ```bash
-   npx wrangler d1 create overtime-liars-db
-   # 将输出的 database_id 填入根目录 wrangler.toml 的 [[d1_databases]] database_id 字段
+   npx wrangler d1 create office-cards-db        # 把输出的 database_id 填进 wrangler.toml 顶部的 [[d1_databases]]
+   npx wrangler secret put GAME_SECRET           # 登录令牌的签名密钥，随机长串；之后别换，换了所有人都要重新登录
+   npx wrangler pages project create office-cards --production-branch main
    ```
 
-2. **设置生产密钥并执行远程 D1 迁移 / Set secrets & apply remote D1 migration**：
+3. **每次部署 / Every deploy**：
    ```bash
-   npx wrangler secret put GAME_SECRET
-   npx wrangler secret put CLUSTER_SECRET   # 若使用 GAME_MASTER / GAME_UNIT 分布式部署
-   npm run db:migrate:remote
+   npm run deploy            # = db:migrate:remote → deploy:api（wrangler deploy）→ deploy:web（vite build --mode live 到 dist/live，再 wrangler pages deploy；本地的 dist/client 不受影响）
    ```
 
-3. **部署后端 Worker 与前端 3D 客户端 / Deploy API & 3D Web Client**：
-   ```bash
-   ./scripts/deploy_check.sh --strict-prod
-   npm run deploy:api
-   VITE_API_BASE=https://overtime-liars-api.<your-subdomain>.workers.dev npm run deploy:web
-   ```
+分布式模式（`--env master` / `--env unit`）的配置也在 `wrangler.toml`，另需 `wrangler secret put CLUSTER_SECRET`。
 
 ## 11. REST、内部集群 RPC 与 WebSocket 协议手册 / Protocol Reference
 

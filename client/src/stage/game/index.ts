@@ -103,13 +103,17 @@ export class GameStage {
   private state: { state: PublicGameState | null; mySeat: number } | null = null;
   private player: PlayerSide | null = null;
   private said: TableTalk[] = [];
+  private lang: 'zh' | 'en' | null = null;
+  private cardLanguage: ((lang: 'zh' | 'en') => void) | null = null;
 
   constructor(container: HTMLElement) {
     missing = false;
     // (what is written in the room and on the cards is drawn once, so it waits for the letters)
-    Promise.all([import('./match.ts'), fontReady()])
-      .then(([{ Match: Loaded }]) => {
+    Promise.all([import('./match.ts'), import('../props/tableProps.ts'), fontReady()])
+      .then(([{ Match: Loaded }, { setCardLanguage }]) => {
         if (this.disposed) return;
+        this.cardLanguage = setCardLanguage;
+        if (this.lang) setCardLanguage(this.lang);
         this.match = new Loaded(container);
         if (this.player) this.match.setPlayer(this.player);
         if (this.state) this.match.syncState(this.state.state, this.state.mySeat);
@@ -122,6 +126,12 @@ export class GameStage {
         missing = true;
         absent.forEach((listener) => listener());
       });
+  }
+
+  /** The player's language: the card faces are printed in it, and change at once when it changes (the rest reads it as it goes). */
+  setLang(lang: 'zh' | 'en'): void {
+    this.lang = lang;
+    this.cardLanguage?.(lang);
   }
 
   /** The menus' way in; null while the stage is still loading. `onStage` tells when it is there. */

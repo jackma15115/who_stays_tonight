@@ -541,6 +541,11 @@ export const App: React.FC = () => {
     };
   }, []);
 
+  // The card faces are printed in the player's language
+  useEffect(() => {
+    sceneRef.current?.setLang(lang);
+  }, [lang]);
+
   // The stage shows the match, or the people behind the menus
   useEffect(() => {
     if (screen === 'game') {

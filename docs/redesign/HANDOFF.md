@@ -2,7 +2,7 @@
 
 用途：换会话或隔几天再做时，从这里接着做。先读本文件，再读 `docs/redesign/plan-v4.md`（总计划）和记忆目录里的各条约定。各条线自己写的细节在 `docs/redesign/handoff/<线名>.md`。
 
-- 分支 `frontend-overhaul`，**没有任何提交**，所有改动都在工作区。
+- 分支 `frontend-overhaul`：12 月 22 日晚用户让提交，第一个大提交 `f43c8eb`（没推送）。之后的改动照常在工作区，用户要时再提交。
 - 12 月 21 日用户先让停工存档，**当天又说"继续任务吧。继续持续打磨"，已复工**。新派了三条线（新的子代理，靠交接说明接手）：脸和装扮支持、头发、对局接入的其余模式；装扮这条线排在下一个空位。
 - 本文件 12 月 21 日整份重写过，旧的分轮记录已删（细节在各线的交接说明里）。
 
@@ -79,7 +79,7 @@
 - 还不够的：
   - 手机横屏（844x390）：结算单和聊天面板各挡住一个人。1366x768 时右边的人前倾会被结算单挡住下巴。正在改。
   - 牌桌上穿装扮：正在做。
-  - 英文界面下，牌面、标语、海报仍是中文（要问用户）。
+  - 英文界面下，标语、海报仍是中文；牌面 12 月 22 日晚已改成英文（用户定的）。
 - **对局界面重做（12 月 21 日，已验收）**：顶部中央空出来；左上角一行字（轮次、牌或叫点、桌上张数）；倒计时在操作栏旁；人名、手牌数、未读数在头顶小牌上（轮到谁、看着谁、按住 Tab 时出现）；右上角一个按钮收着声音、全屏、离开；聊天收成一个按钮，表情是自己画的图标；结算是「加班申请单」（盖"已批准"，"本单无需本人签字"）或「下班打卡记录」（时间取自墙上的钟）。总览图 `captures/wip/game/hud/overview_*.jpg`。名字全部换成新角色。骰子揭晓改到两个后端都停 7 秒。
   - 顺带修的错：结算单把积分算了两遍（-8 显示成 984，应为 992）；旧结算窗口有同样的错，正在改。
   - 显卡进程崩溃后灯光图案和海报会丢：画布改用 `client/src/stage/canvas.ts` 的 `KEPT`，`Room.ts` 四处我已改；复测脚本 `captures/wip/integration/dec21/lost.mjs`。
@@ -284,6 +284,14 @@
      - 检查（我自己复跑）：tsc 两边 0；最后一轮验收后 shared/worker/go-server 没有新改动。字体检查全有（做的人跑的）。
      - 图 `captures/wip/game/round_m/`（我看了 `paid_notice_menu_1366zh`、`paid_notice_menu_844en`、`out_choice_844zh_classic`、`watching_844zh_classic`、`plates_talk_open_before_844`、`plates_talk_open_after_844`）。
      - 还不够：没有脚本真正点关过到账提示（两次跑都没走到离场）；开聊天栏时台词有时被藏起来而不是显示；骰子那次没反应仍没解释；快进时配音叠不叠没人听过。
+   - **一局时长已验收（12 月 22 日晚，小代理约 11 分钟）**，两边服务端都改了，8787 已重启（任务 `b66fr8zyd`，存档不变）。
+     - AI 想的时间（下限到上限）：出牌 10–28 → 5–16 秒，质疑 3.5–22 → 2.5–12，查手机 4.5–20 → 3–11，选人 3–11 → 2–7，道具 4–13 → 2.5–8；超过下限的部分再乘 0.6。想多久仍是破绽：实习生说谎平均 10.7 秒、出真牌 6.1 秒（原来 19.8 和 12.1），最高档 6.7 和 6.6。动作的随机数按旧时间排好再压缩（`BOT_LAYOUT_LIMITS`），所以打法不变。
+     - 嘀咕、旁观者的话、小动作、“你好慢”都按比例提前；新一轮那句话的概率 0.38 → 0.3。
+     - 一局时长（模拟真实节奏，一个人约 8 秒一手加 3 个 AI，中位 / 九成分位，分钟）：经典 12.6/24.4 → 9.0/17.5，恶魔 13.2/23.2 → 9.4/16.1，混乱 12.7/22.1 → 9.0/15.4，道具 13.2/23.0 → 9.9/16.5，骰子 7.6/11.5 → 5.3/7.9；四个 AI 经典 18.1/29.1 → 11.0/17.5。九成分位仍超 15 分钟：剩下的是局数的波动、人自己的时间和翻牌（4.2 秒）、查手机结果（3–4.3 秒）、发牌（3.4 秒）这些停顿，它们跟客户端动画绑着，这次没动。人早早出局时最短 3–4 分钟（剩下的快进）。
+     - AI 行为对照文件：重新生成前 28 局每一步都一致，只有时间和嘀咕变了；另外 3000 局新旧代码对比也一致。
+     - 检查（我自己复跑）：tsc 两边 0，go vet、go test engine 通过，`test_bot_behaviour` 全过。
+     - 文件：`shared/botPersona.ts`、`shared/botBehavior.ts`、`go-server/internal/engine/bot_persona.go`、`bot_behavior.go`、`bot_behavior_test.go`、`testdata/bot_golden.json`、`scripts/test_bot_behaviour.mjs`、`docs/redesign/ai-behaviour.md`。
+   - **英文牌面已验收（12 月 22 日晚，小代理约 10 分钟）**：英文界面下牌面用界面里的叫法 CONTRACT / INVOICE / DOSSIER / WILD / TRAP / PICK / ALL-IN，角上竖排，画里的字和底部小句也是英文；中文牌面不变。切换语言只能在菜单里，切了桌上的 3D 牌立即重画，手机平铺手牌下一次发牌时更新。文件 `tableProps.ts`、`stage/game/fan.ts`、`stage/game/index.ts`（`setLang`）、`App.tsx`。图 `captures/wip/game/cards_en/`（我看了 1366 英文手牌和 844 平铺）。tsc client 0。还不够：手机平铺牌只有约 110 px 高，角上的字偏小；合同牌底部名字条压到笔尖一点；牌背两种语言都是「下班别走」。
    - **N 轮（12 月 22 日晚，对局）：用户嫌一个子代理跑了 2 小时 32 分钟、检查太重，提前收尾；之后按 `docs/redesign/dev-principles.md` 一件事一个小代理。** 只改客户端，服务端没动。
      - 到账提示：真实一局 `v2_match --lose --leave`（844 英文）离场 18 秒后到账，提示点一下就关（`round_n/paid_notice_before_tap_844en.jpg`、`paid_notice_after_tap_844en.jpg`，我看了）。
      - 快进时配音：1366 中文 78 秒 6 句、844 英文 70 秒 3 句，0 重叠、0 截断，一次只一个人说话本来就是这么设计的；`voices.ts` 加了每句的日志，`v2_match` 统计重叠。
@@ -312,16 +320,21 @@
 5. 用户同意后删掉旧画面和旧界面，清理中间文件，安静的机器上量帧时间。
 
 ## 等用户决定的
-- 能不能给 Playwright 装 Firefox 和 WebKit（`npx playwright install firefox webkit`），用来查别的浏览器。
+- **12 月 22 日晚用户已定：**
+  - 英文界面的牌面也改成英文（只改牌面，标语和海报不动）。
+  - 一局时长按 5 到 15 分钟来（用户参照同类游戏）：AI 出牌的下限 10 秒和上限 28 秒都要降。
+  - 装扮名字、角色戏仿名、七个软件的戏仿名就用现在游戏里的那套，定稿（`client/src/menu/wardrobe.ts` 和 `docs/redesign/outfits.md` 一致，我核对过）。
+  - 提交到 `frontend-overhaul`：已提交 `f43c8eb`（1899 个文件，只提交没推送；`.gitignore` 加了 `__pycache__/`、`*.pyc`）。
+  - 别的浏览器（Firefox、Safari）不单独测。
 - 八个人的配音选 A 还是 B，划掉不要的台词（`captures/review/lines.html`）。
 - 音效有没有要换的（`captures/review/sounds.html`）。
 - 旧版界面和旧模型能不能删（现在用 `?old` 还能进）。
-- 对局时长（经典模式约 19 分钟，AI 出牌 10 到 28 秒；可把上限降到约 18 秒）。
-- 装扮的名字（`docs/redesign/outfits.md` 里是建议）；角色的戏仿名；七个软件的戏仿名（现在用的是第一步笔记里的那套）。
 - 旧角色 ID 的映射，还是存档重置。
-- 要不要提交到 `frontend-overhaul`（现在什么都没提交）。
 
 ## 常用命令
+- **线上**：前端 https://office-cards.pages.dev （Pages 项目 `office-cards`），后端 https://office-cards-api.oc-d835e95c.workers.dev （Worker `office-cards-api`）。12 月 23 日第一次部署成功，当时账号存在 MasterStoreDO（里面只有 `live_*`、`probe_*`、`aff`、`afff` 这些测试账号，全是 1000 分 0 胜）。
+- **用户随后定：用 D1、按标准化部署。** 已改成 wrangler 标准做法：`wrangler.toml` 顶部就是线上 Worker（`office-cards-api`、D1 `office-cards-db`、`ALLOWED_ORIGINS` 含 `https://office-cards.pages.dev`）；前端找后端的地址在 `client/.env.live`（只有 `vite build --mode live` 读，本地构建和测试不受影响，我核对过）；`npm run deploy` = `db:migrate:remote` → `deploy:api`（`wrangler deploy`）→ `deploy:web`（`vite build --mode live` + `wrangler pages deploy dist/client --project-name office-cards --branch main`）。wrangler 自己读根目录 `.env`（`CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN`，git 忽略，我不读）。删了自写的 `scripts/deploy_cloudflare.mjs`、旧的 `scripts/deploy_office_cards_live.mjs`（伪装 Google 爬虫 UA、每次换 GAME_SECRET）和 `client/wrangler.toml`（Workers Assets 的旧前端配置）；`scripts/deploy_check.sh`、README 第 10 节已跟着改。
+- **D1 已启用并按标准方式部署（12 月 23 日）**：用户给令牌加了 D1 权限后，`wrangler d1 create office-cards-db`（APAC，id 已写进 `wrangler.toml`），`npm run deploy` 跑通（建表、`wrangler deploy`、`wrangler pages deploy`）。线上 Worker 版本绑定：DB = 新 D1、三个 Durable Object、AUTH_LIMITER、GAME_SECRET（保留原来的）；不再绑 MasterStoreDO（类还在代码里导出，旧测试账号留在里面不用）。部署后我查过：健康检查、跨域、D1 九张表、排行榜为空（新库，部署后约 1 分钟生效）；在线上注册 → 登录 → 读资料（300 加班费、1000 分）都正常，测试账号已从 D1 删掉（剩 0 个）。部署用的构建现在输出到 `dist/live`（`--outDir ../dist/live`），本地测试用的 `dist/client` 不会被换成连线上后端的版本。
 - **浏览器只通过 `scripts/capture/chrome.mjs` 的 `launchChrome()` 启动**（用户 12 月 22 日要求）：每次新建临时 Chrome 配置会在本机反复触发 LogonUser("")，所以所有脚本都连到一个常驻的无头 Chrome（每组启动参数一个，配置目录固定在 `.tools/chrome/<key>/profile`，Local State 保留）。`newContext()` 仍是全新的、互不相通，`browser.close()` 只关自己的页面。项目里 149 个脚本已全部换过。`node scripts/capture/chrome.mjs --list` 查看、`--stop` 停掉。
 - 开发服务器：`npx vite --config vite.config.ts --port 5173 --strictPort`（只开一个）。
 - 页面：`/?stage&cast=lao_zhou,vivian,a_jie,wang_jie`（加 `&dev`、`&legs=…`、`&heels=…`、`&nohud`、`&acts`），`/?studio&cast=…&light=soft|table|pool`，`/?content`。第二组角色：`tony,qiang_ge,keke,xiao_tang`。
@@ -338,4 +351,4 @@
 
 ## 本会话内的子代理编号（换会话后失效，届时按上面的状态重新派）
 在跑：无。
-已收工：弱机器阴影对比 `a20f565b4ef11eb1c`、对局接入 `a1a429baabdff4c15`（N 轮，提前收尾，已停）、装扮 `a175fac67154b1b25`（小修一轮＋老周 cos 中间文件收尾）、脸 `afddd2756807392d4`（老板来电二分：不是退步）、声音 `af00caa039b0aab8b`、头发 `a4008004422cf7507`。
+已收工：一局时长 `a3c8f4a4a50c3687d`、英文牌面 `a6acd17acad181e2b`、弱机器阴影对比 `a20f565b4ef11eb1c`、对局接入 `a1a429baabdff4c15`（N 轮，提前收尾，已停）、装扮 `a175fac67154b1b25`（小修一轮＋老周 cos 中间文件收尾）、脸 `afddd2756807392d4`（老板来电二分：不是退步）、声音 `af00caa039b0aab8b`、头发 `a4008004422cf7507`。

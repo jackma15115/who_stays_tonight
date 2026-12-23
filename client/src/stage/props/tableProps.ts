@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { CardType } from '../../../../shared/constants.ts';
+import { I18N } from '../../../../shared/i18n.ts';
 import { KEPT } from '../canvas.ts';
 import { SIT, lettering } from '../font.ts';
 import { phoneTime } from '../night.ts';
@@ -21,12 +23,30 @@ function canvasTexture(width: number, height: number, draw: (c: Ctx) => void): T
   return texture;
 }
 
-function label(c: Ctx, value: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = 'center', weight = 'bold'): void {
+/** `spacing`: pixels between letters (the canvas counts one after the last letter too, which the alignment here leaves out). */
+function label(c: Ctx, value: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = 'center', weight = 'bold', spacing = 0): void {
   c.font = lettering(size, weight);
+  c.letterSpacing = `${spacing}px`;
   c.fillStyle = color;
   c.textAlign = align;
   c.textBaseline = 'middle';
-  c.fillText(value, x, y + size * SIT.middle);
+  const shift = align === 'center' ? spacing / 2 : align === 'right' || align === 'end' ? spacing : 0;
+  c.fillText(value, x + shift, y + size * SIT.middle);
+  c.letterSpacing = '0px';
+}
+
+/** The size at which `value` is no wider than `width`, `size` at most: for English words, which run longer than the Chinese they replace. */
+function fitted(c: Ctx, value: string, size: number, width: number, weight = 'bold', spacing = 0): number {
+  c.font = lettering(size, weight);
+  c.letterSpacing = `${spacing}px`;
+  const measured = c.measureText(value).width - spacing;
+  c.letterSpacing = '0px';
+  return measured > width ? (size * width) / measured : size;
+}
+
+/** `label`, made smaller where the words would be wider than `width`. */
+function fitLabel(c: Ctx, value: string, x: number, y: number, size: number, width: number, color: string, align: CanvasTextAlign = 'center', weight = 'bold', spacing = 0): void {
+  label(c, value, x, y, fitted(c, value, size, width, weight, spacing), color, align, weight, spacing);
 }
 
 function roundRect(c: Ctx, x: number, y: number, width: number, height: number, radius: number): void {
@@ -43,17 +63,24 @@ export type CardName = 'prd' | 'ddl' | 'report' | 'joker' | 'devil' | 'master' |
 const CARD_W = 512;
 const CARD_H = 736;
 
+/** The language the faces are printed in: the player's (see `setCardLanguage`). */
+export type CardLanguage = 'zh' | 'en';
+
+/** Chinese and English: `say(zh, en)` gives the one the faces are printed in (words, or a size or spacing that goes with them). */
+type Say = <T>(zh: T, en: T) => T;
+
 interface CardDesign {
-  /** The two characters of the card's name. */
-  name: string;
   /** Colour of the frame, the corner marks and the title. */
   ink: string;
   /** Tint of the panel behind the picture. */
   wash: string;
   /** What the card says about itself, under the picture. */
-  motto: string;
-  /** Draws the picture, centred on 0,0, within about 300 by 300. */
-  art: (c: Ctx, ink: string) => void;
+  motto: { zh: string; en: string };
+  /**
+   * Draws the picture, centred on 0,0, within about 300 by 300. What is written in it comes in both languages; the English,
+   * longer, is fitted to the room the Chinese had (`fitLabel`).
+   */
+  art: (c: Ctx, ink: string, say: Say) => void;
 }
 
 /** A sheet of paper with lines of writing on it. */
@@ -81,7 +108,7 @@ function seal(c: Ctx, x: number, y: number, radius: number, word = ''): void {
   c.arc(0, 0, radius, 0, Math.PI * 2);
   c.stroke();
   if (word) {
-    label(c, word, 0, 2, radius * 0.78, 'rgba(214, 32, 40, 0.88)');
+    fitLabel(c, word, 0, 2, radius * 0.78, radius * 1.5, 'rgba(214, 32, 40, 0.88)');
   } else {
     c.beginPath();
     for (let i = 0; i < 10; i += 1) {
@@ -97,15 +124,14 @@ function seal(c: Ctx, x: number, y: number, radius: number, word = ''): void {
 const CARDS: Record<Exclude<CardName, 'back'>, CardDesign> = {
   // the contract: signed and sealed
   prd: {
-    name: '合同',
     ink: '#1f4e9c',
     wash: '#e3ecfb',
-    motto: '白纸黑字',
-    art(c, ink) {
+    motto: { zh: '白纸黑字', en: 'In black and white' },
+    art(c, ink, say) {
       c.save();
       c.rotate(-0.06);
       sheet(c, -112, -150, 224, 290, 6);
-      label(c, '合 同', 0, -108, 38, ink);
+      fitLabel(c, say('合 同', 'CONTRACT'), 0, -108, 38, 176, ink, 'center', 'bold', say(0, 3));
       // the signature and the line it sits on
       c.strokeStyle = '#1c1c1e';
       c.lineWidth = 4;
@@ -138,11 +164,10 @@ const CARDS: Record<Exclude<CardName, 'back'>, CardDesign> = {
   },
   // the bill: somebody has to pay it
   ddl: {
-    name: '账单',
     ink: '#b85a0a',
     wash: '#fdeeda',
-    motto: '欠的总要还',
-    art(c, ink) {
+    motto: { zh: '欠的总要还', en: 'Somebody pays' },
+    art(c, ink, say) {
       c.save();
       c.rotate(0.05);
       // a till receipt with a torn lower edge
@@ -161,7 +186,7 @@ const CARDS: Record<Exclude<CardName, 'back'>, CardDesign> = {
       c.lineTo(left, top + height);
       c.closePath();
       c.fill();
-      label(c, '账 单', 0, top + 38, 36, ink);
+      fitLabel(c, say('账 单', 'INVOICE'), 0, top + 38, 36, width - 40, ink, 'center', 'bold', say(0, 3));
       c.fillStyle = '#c5c9d2';
       for (let i = 0; i < 5; i += 1) {
         c.fillRect(left + 20, top + 80 + i * 26, 84, 8);
@@ -169,8 +194,8 @@ const CARDS: Record<Exclude<CardName, 'back'>, CardDesign> = {
       }
       c.fillStyle = '#1c1c1e';
       c.fillRect(left + 20, top + 214, width - 40, 3);
-      label(c, '合计', left + 18, top + 246, 24, '#1c1c1e', 'left');
-      label(c, '¥9,960', left + width - 16, top + 246, 30, '#d62028', 'right');
+      fitLabel(c, say('合计', 'TOTAL'), left + 18, top + 246, 24, 58, '#1c1c1e', 'left');
+      fitLabel(c, say('¥9,960', '$9,960'), left + width - 16, top + 246, 30, say(Infinity, 96), '#d62028', 'right');
       c.restore();
       // coins that will not cover it
       for (const [x, y, r] of [
@@ -185,17 +210,16 @@ const CARDS: Record<Exclude<CardName, 'back'>, CardDesign> = {
         c.beginPath();
         c.arc(x, y, r, 0, Math.PI * 2);
         c.fill();
-        label(c, '¥', x, y + 1, r * 1.1, '#9a6d08');
+        label(c, say('¥', '$'), x, y + 1, r * 1.1, '#9a6d08');
       }
     },
   },
   // the file: what the company knows about you
   report: {
-    name: '档案',
     ink: '#7a4a1c',
     wash: '#f4e7d2',
-    motto: '记你一笔',
-    art(c, ink) {
+    motto: { zh: '记你一笔', en: 'On your record' },
+    art(c, ink, say) {
       c.save();
       c.rotate(-0.04);
       // a paper sticking out of a manila folder
@@ -224,7 +248,7 @@ const CARDS: Record<Exclude<CardName, 'back'>, CardDesign> = {
       c.strokeStyle = ink;
       c.lineWidth = 3;
       c.strokeRect(-88, -40, 176, 64);
-      label(c, '档 案', 0, -7, 40, ink);
+      fitLabel(c, say('档 案', 'DOSSIER'), 0, -7, 40, 150, ink, 'center', 'bold', say(0, 3));
       c.fillStyle = '#8a5a2b';
       for (const y of [58, 108]) {
         c.beginPath();
@@ -239,17 +263,16 @@ const CARDS: Record<Exclude<CardName, 'back'>, CardDesign> = {
       c.moveTo(9, 58);
       c.lineTo(-9, 108);
       c.stroke();
-      seal(c, 82, 96, 34, '密');
+      seal(c, 82, 96, 34, say('密', 'SECRET'));
       c.restore();
     },
   },
   // the wild card: counts as whatever you say it is
   joker: {
-    name: '百搭',
     ink: '#6a35b8',
     wash: '#efe6fc',
-    motto: '说是什么就是什么',
-    art(c, ink) {
+    motto: { zh: '说是什么就是什么', en: 'Whatever you say' },
+    art(c, ink, say) {
       // a burst of rays behind a gold star
       c.save();
       for (let i = 0; i < 16; i += 1) {
@@ -276,16 +299,15 @@ const CARDS: Record<Exclude<CardName, 'back'>, CardDesign> = {
       star(8);
       c.fillStyle = '#f6cd4e';
       star(0);
-      label(c, '百搭', 0, 8, 58, ink);
+      fitLabel(c, say('百搭', 'WILD'), 0, 8, 58, say(Infinity, 124), ink);
     },
   },
   // the urgent one: can only be played alone
   devil: {
-    name: '急件',
     ink: '#c8102e',
     wash: '#fde3e3',
-    motto: '只能单出',
-    art(c, ink) {
+    motto: { zh: '只能单出', en: 'Goes alone' },
+    art(c, ink, say) {
       c.save();
       c.rotate(-0.05);
       // an envelope with its flap, and "urgent" stamped across it
@@ -313,7 +335,7 @@ const CARDS: Record<Exclude<CardName, 'back'>, CardDesign> = {
       c.lineWidth = 8;
       roundRect(c, -112, -52, 224, 104, 12);
       c.stroke();
-      label(c, '加 急', 0, 2, 70, ink);
+      fitLabel(c, say('加 急', 'URGENT'), 0, 2, 70, 192, ink, 'center', 'bold', say(0, 2));
       c.restore();
       // a bolt for good measure
       c.fillStyle = '#f6cd4e';
@@ -330,10 +352,9 @@ const CARDS: Record<Exclude<CardName, 'back'>, CardDesign> = {
   },
   // the call-out: pick who takes the punishment
   master: {
-    name: '点名',
     ink: '#0d7a80',
     wash: '#dcf3f3',
-    motto: '就你了',
+    motto: { zh: '就你了', en: 'You. Yes, you.' },
     art(c, ink) {
       // a megaphone and what comes out of it
       c.save();
@@ -366,10 +387,9 @@ const CARDS: Record<Exclude<CardName, 'back'>, CardDesign> = {
   },
   // collective punishment: everybody opens one
   chaos: {
-    name: '连坐',
     ink: '#30343f',
     wash: '#e7e9ee',
-    motto: '一个都别跑',
+    motto: { zh: '一个都别跑', en: 'Nobody gets away' },
     art(c, ink) {
       // three colleagues and the chain that joins them
       const people: [number, number][] = [
@@ -412,7 +432,8 @@ const CARDS: Record<Exclude<CardName, 'back'>, CardDesign> = {
   },
 };
 
-function drawCardFace(c: Ctx, design: CardDesign): void {
+function drawCardFace(c: Ctx, card: Exclude<CardName, 'back'>, language: CardLanguage): void {
+  const design = CARDS[card];
   const { ink } = design;
   c.fillStyle = '#faf6ec';
   c.fillRect(0, 0, CARD_W, CARD_H);
@@ -428,17 +449,37 @@ function drawCardFace(c: Ctx, design: CardDesign): void {
   c.fillStyle = design.wash;
   roundRect(c, 108, 150, CARD_W - 216, CARD_H - 300, 22);
   c.fill();
+  const en = language === 'en';
+  const say: Say = (zh, english) => (en ? english : zh);
   c.save();
   c.translate(CARD_W / 2, CARD_H / 2 - 8);
-  design.art(c, ink);
+  design.art(c, ink, say);
   c.restore();
-  // the name in two corners, readable when the cards are fanned
+  // the name in two corners, readable when the cards are fanned: the name the interface gives the card (`I18N`)
+  const name = I18N[language].cards[card.toUpperCase() as CardType];
   const corner = (): void => {
     c.fillStyle = '#faf6ec';
-    c.fillRect(40, 40, 92, 176);
-    [...design.name].forEach((character, i) => label(c, character, 84, 84 + i * 76, 72, ink));
-    c.fillStyle = ink;
-    c.fillRect(52, 200, 64, 6);
+    if (!en) {
+      c.fillRect(40, 40, 92, 176);
+      [...name].forEach((character, i) => label(c, character, 84, 84 + i * 76, 72, ink));
+      c.fillStyle = ink;
+      c.fillRect(52, 200, 64, 6);
+      return;
+    }
+    // English runs down the left edge, a book's spine, in the strip that the next card of a fan leaves free (no bar under it:
+    // across the word it reads as one more letter)
+    const word = name.toUpperCase();
+    const size = fitted(c, word, CORNER_EN.size, CORNER_EN.length, 'bold', CORNER_EN.spacing);
+    c.font = lettering(size, 'bold');
+    c.letterSpacing = `${CORNER_EN.spacing}px`;
+    const length = c.measureText(word).width - CORNER_EN.spacing;
+    c.letterSpacing = '0px';
+    c.fillRect(40, 40, 66, 16 + length + 16);
+    c.save();
+    c.translate(CORNER_EN.x, 56);
+    c.rotate(Math.PI / 2);
+    label(c, word, 0, 0, size, ink, 'left', 'bold', CORNER_EN.spacing);
+    c.restore();
   };
   corner();
   c.save();
@@ -447,8 +488,11 @@ function drawCardFace(c: Ctx, design: CardDesign): void {
   corner();
   c.restore();
   // what it says about itself
-  label(c, design.motto, CARD_W / 2, CARD_H - 106, 30, ink, 'center', '');
+  fitLabel(c, design.motto[language], CARD_W / 2, CARD_H - 106, 30, say(Infinity, 280), ink, 'center', '');
 }
+
+/** The English name in the corner: size, the longest it may run, letter spacing, and the middle of its column. */
+const CORNER_EN = { size: 64, length: 420, spacing: 3, x: 73 };
 
 function drawCardBack(c: Ctx): void {
   c.fillStyle = '#f4efe2';
@@ -529,38 +573,67 @@ function drawCardBack(c: Ctx): void {
 /** Tint multiplied over every card face: a warm grey, a third under white, so that a hand of cards under the lamp is not the brightest thing in the room. */
 const FACE_STOCK = '#d3cec5';
 
+/** The player's language, as the page keeps it, until the page says (`setCardLanguage`). */
+let cardLanguage: CardLanguage = (() => {
+  try {
+    return localStorage.getItem('ol_lang') === 'en' ? 'en' : 'zh';
+  } catch {
+    return 'zh';
+  }
+})();
+
+/**
+ * Print the faces in this language from now on. The table's faces are drawn again where they are, so the cards on the table and in
+ * the hands change at once; the flat hand's pictures are made anew when next asked for (`cardPicture`). The back has no words to change.
+ */
+export function setCardLanguage(language: CardLanguage): void {
+  if (language === cardLanguage) return;
+  cardLanguage = language;
+  for (const [name, texture] of cardTextures) {
+    if (name === 'back') continue;
+    printFace((texture.image as HTMLCanvasElement).getContext('2d', KEPT)!, name);
+    texture.needsUpdate = true;
+  }
+}
+
+/** A face as the table has it. */
+function printFace(c: Ctx, name: Exclude<CardName, 'back'>): void {
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = 'source-over';
+  drawCardFace(c, name, cardLanguage);
+  // Pale card stock burns out under the table lamp and the fill light,
+  // so the faces are printed a little under white.
+  c.globalCompositeOperation = 'multiply';
+  c.fillStyle = FACE_STOCK;
+  c.fillRect(0, 0, CARD_W, CARD_H);
+  c.globalCompositeOperation = 'source-over';
+}
+
 const cardTextures = new Map<CardName, THREE.Texture>();
 
-/** The picture for one side of a card; drawn once and shared. */
+/** The picture for one side of a card; drawn once and shared (the faces again on a change of language). */
 export function cardTexture(name: CardName): THREE.Texture {
   let texture = cardTextures.get(name);
   if (!texture) {
     texture = canvasTexture(CARD_W, CARD_H, (c) => {
-      if (name === 'back') {
-        drawCardBack(c);
-        return;
-      }
-      drawCardFace(c, CARDS[name]);
-      // Pale card stock burns out under the table lamp and the fill light,
-      // so the faces are printed a little under white.
-      c.globalCompositeOperation = 'multiply';
-      c.fillStyle = FACE_STOCK;
-      c.fillRect(0, 0, CARD_W, CARD_H);
-      c.globalCompositeOperation = 'source-over';
+      if (name === 'back') drawCardBack(c);
+      else printFace(c, name);
     });
     cardTextures.set(name, texture);
   }
   return texture;
 }
 
-const cardPictures = new Map<CardName, string>();
+/** by language and card ('back' for the back, the same in both) */
+const cardPictures = new Map<string, string>();
 
 /**
  * The same card as a picture for the page (the flat hand over the match): drawn as the table's, without the stock that is printed
- * under white for the lamp. Made once per card, at half the table's size.
+ * under white for the lamp. Made once per card and language, at half the table's size.
  */
 export function cardPicture(name: CardName): string {
-  let url = cardPictures.get(name);
+  const key = name === 'back' ? name : `${cardLanguage}:${name}`;
+  let url = cardPictures.get(key);
   if (!url) {
     const canvas = document.createElement('canvas');
     canvas.width = CARD_W / 2;
@@ -568,9 +641,9 @@ export function cardPicture(name: CardName): string {
     const c = canvas.getContext('2d')!;
     c.scale(0.5, 0.5);
     if (name === 'back') drawCardBack(c);
-    else drawCardFace(c, CARDS[name]);
+    else drawCardFace(c, name, cardLanguage);
     url = canvas.toDataURL('image/png');
-    cardPictures.set(name, url);
+    cardPictures.set(key, url);
   }
   return url;
 }

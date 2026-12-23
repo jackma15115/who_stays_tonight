@@ -630,8 +630,8 @@ func TestBotThinkTimesStayInRange(t *testing.T) {
 		check("phone", phones, ThinkPhone)
 		check("pick", targets, ThinkTarget)
 		if pace == 1 {
-			if lo, _ := minMax(plays); lo < 10_000 {
-				t.Errorf("a bot laid cards after %d ms; laying cards takes ten seconds or more", lo)
+			if lo, _ := minMax(plays); lo < 5_000 {
+				t.Errorf("a bot laid cards after %d ms; laying cards takes five seconds or more", lo)
 			}
 		}
 		if lo, _ := minMax(slack); lo < 2_000 {

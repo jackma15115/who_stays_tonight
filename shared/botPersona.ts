@@ -172,17 +172,38 @@ export function botLevel(difficulty: AiDifficulty | number | undefined): BotLeve
   return BOT_LEVELS[idx];
 }
 
+/** Limits of one kind of decision, in ms at pace 1. `extra`: the share of a level's typical extra (above) that is used. */
+export interface BotThinkLimit {
+  min: number;
+  max: number;
+  extra: number;
+}
+
 /**
  * Hard limits on think time in ms at pace 1, per kind of decision. `min` is the floor every
- * decision starts from: a bot never lays cards in under ten seconds.
+ * decision starts from: a bot never lays cards in under five seconds. Lowered on 22 December 2026
+ * (from 10 to 28 s for laying cards) so that a match takes about 5 to 15 minutes.
  */
 export const BOT_THINK_LIMITS = {
-  play: { min: 10_000, max: 28_000 },
-  call: { min: 3_500, max: 22_000 },
-  phone: { min: 4_500, max: 20_000 },
-  target: { min: 3_000, max: 11_000 },
-  item: { min: 4_000, max: 13_000 },
-} as const;
+  play: { min: 5_000, max: 16_000, extra: 0.6 },
+  call: { min: 2_500, max: 12_000, extra: 0.6 },
+  phone: { min: 3_000, max: 11_000, extra: 0.6 },
+  target: { min: 2_000, max: 7_000, extra: 0.6 },
+  item: { min: 2_500, max: 8_000, extra: 0.6 },
+} as const satisfies Record<string, BotThinkLimit>;
+
+/**
+ * The limits as they were before 22 December 2026. The acts of a decision are laid out on this
+ * clock and then pressed into the real think time, so every random number drawn stays as it was:
+ * the same seed plays the same moves whatever the limits above.
+ */
+export const BOT_LAYOUT_LIMITS = {
+  play: { min: 10_000, max: 28_000, extra: 1 },
+  call: { min: 3_500, max: 22_000, extra: 1 },
+  phone: { min: 4_500, max: 20_000, extra: 1 },
+  target: { min: 3_000, max: 11_000, extra: 1 },
+  item: { min: 4_000, max: 13_000, extra: 1 },
+} as const satisfies Record<string, BotThinkLimit>;
 
 /**
  * Character tilt. Every field is about -1..1 and moves a level's numbers by a few tenths at most,

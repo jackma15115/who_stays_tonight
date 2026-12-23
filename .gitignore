@@ -24,3 +24,9 @@ captures/
 # Python bytecode from the pipeline scripts
 __pycache__/
 *.pyc
+
+# Deploy credentials (fill in .env, never commit it)
+/.env
+/.env.*
+!/.env.example
+.dev.vars

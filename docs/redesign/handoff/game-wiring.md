@@ -159,6 +159,15 @@ Two halves, both on the kit (`hud/tokens.css`, `hud/hud.css`, icons only in `hud
   them; the own plate and what was said stand over it. The switch: a tile beside the corner's menu on a touch screen (not while a
   panel is open, not in dice), a row in the in-match menu (not in dice) and one in the menu's settings (`平铺手牌` / `Flat hand`).
   Switching keeps the choice. `probe().flat` says on, shown, down and whether the table's cards are drawn.
+- Card faces follow the player's language (22 December). `props/tableProps.ts` prints the corner name from `I18N[lang].cards`
+  (Contract, Invoice, Dossier, Wild, Trap, Pick, All-In, upper case), so face and interface always agree; in English the name runs
+  down the left edge like a book's spine (`CORNER_EN`: 64 px, 3 px spacing, fitted to 420 px), the Chinese keeps its two stacked
+  characters. The words in the pictures (CONTRACT, INVOICE / TOTAL / $, DOSSIER / SECRET, WILD, URGENT) and the mottos are fitted
+  (`fitLabel`) to the room the Chinese had; the Chinese is drawn as before. The back (下班别走) is the same in both. Where the
+  language comes from: `localStorage.ol_lang` at first, then `GameStage.setLang` (an effect on `lang` in `App.tsx`) calls
+  `setCardLanguage`, which draws the table's face textures again in place (cards on the table change at once); `cardPicture` is kept
+  per language, and `FlatFan` compares the picture, not only the face, so the flat hand is right at the next deal. The language can
+  only be changed in the menus, not during a match. Pictures: `captures/wip/game/cards_en/`.
 - A phone held sideways (at most 480 px high): the view stands lower and wider (`LOW` in `match.ts`), so that the tiles are clear of the
   cards at the table's edge; talk is one bar along the upper edge, what was said before a second tap; what a neighbour says stands
   beside their head when there is no room over it, and never over their own cards in the hand (`Plates` `held`; it happens with the
@@ -803,7 +812,8 @@ the row a reveal lays out. Before, every seat's cards went under its own phone b
 - The thumb on the phone (jammer, AI phone checks): 3.8 to 4.3 mm, under 5 but not under 4.
 - The desk chairs further back stay dark shapes (they read against the lit monitors); only the four at the table have the edge.
 
-- Card faces, slogans and posters are Chinese in the English game too.
+- Slogans and posters are Chinese in the English game too (the card faces follow the language since 22 December; the card back keeps
+  下班别走).
 - Outfits: the eight old slot 3 items (`outfit_<char>_3`) have no counterpart. Of the mapped ones ten are made (21 December, evening):
   `cos` for everyone but a_jie, `cave` for lao_zhou, qiang_ge and tony, `socialite` for wang_jie. All of them passed the contact checks.
 - lao_zhou in `cos`: the skin of the neck comes through the collar (seen from every seat; the outfit's file, not the table).

@@ -38,7 +38,7 @@ export class FlatFan {
   private readonly row = make('div', 'v2-fan__row');
   private readonly pile = make('button', 'v2-fan__pile');
   private readonly count = make('span', 'v2-fan__count');
-  private cards: { button: HTMLButtonElement; picture: HTMLImageElement; face: CardFace | '' }[] = [];
+  private cards: { button: HTMLButtonElement; picture: HTMLImageElement; face: CardFace | ''; shown: string }[] = [];
   private key = '';
 
   constructor(
@@ -95,9 +95,12 @@ export class FlatFan {
     while (this.cards.length > view.faces.length) this.cards.pop()?.button.remove();
     view.faces.forEach((face, i) => {
       const card = this.cards[i];
-      if (card.face !== face) {
+      // (by the picture, not the face alone: the same card in another language is another picture)
+      const picture = cardPicture(face === 'hidden' ? 'back' : face);
+      if (card.face !== face || card.shown !== picture) {
         card.face = face;
-        card.picture.src = cardPicture(face === 'hidden' ? 'back' : face);
+        card.shown = picture;
+        card.picture.src = picture;
         card.button.setAttribute('aria-label', face === 'hidden' ? t('牌', 'Card') : this.host.name(face));
       }
       card.button.toggleAttribute('data-chosen', view.chosen[i] === true);
@@ -118,7 +121,7 @@ export class FlatFan {
     button.addEventListener('mousedown', (event) => event.preventDefault());
     button.addEventListener('click', () => this.host.pick(index));
     this.row.append(button);
-    return { button, picture, face: '' };
+    return { button, picture, face: '', shown: '' };
   }
 
   /**

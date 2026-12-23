@@ -41,7 +41,7 @@ echo ""
 echo "--- [Step 1/5] Checking root wrangler.toml ---"
 [[ -f "wrangler.toml" ]] || fail "Missing root wrangler.toml"
 
-grep -Eq '^name\s*=\s*"overtime-liars-api"' wrangler.toml || fail "wrangler.toml missing name = \"overtime-liars-api\""
+grep -Eq '^name\s*=\s*"office-cards-api"' wrangler.toml || fail "wrangler.toml missing name = \"office-cards-api\""
 grep -Eq '^main\s*=\s*"worker/index\.ts"' wrangler.toml || fail "wrangler.toml missing main = \"worker/index.ts\""
 grep -Eq '^compatibility_date\s*=\s*"[0-9]{4}-[0-9]{2}-[0-9]{2}"' wrangler.toml || fail "wrangler.toml missing compatibility_date"
 grep -Eq 'binding\s*=\s*"DB"' wrangler.toml || fail "wrangler.toml missing D1 binding \"DB\""
@@ -56,21 +56,17 @@ if grep -Fq 'REPLACE_WITH_YOUR_D1_DATABASE_ID' wrangler.toml; then
   if [[ "${STRICT_PROD}" -eq 1 ]]; then
     fail "wrangler.toml still has placeholder database_id = \"REPLACE_WITH_YOUR_D1_DATABASE_ID\" (--strict-prod enabled)"
   else
-    warn "wrangler.toml has placeholder database_id (replace via 'npx wrangler d1 create overtime-liars-db' before 'npm run deploy:api')"
+    warn "wrangler.toml has placeholder database_id (replace via 'npx wrangler d1 create office-cards-db' before 'npm run deploy')"
   fi
 fi
 pass "wrangler.toml structure & bindings verified (DB, MatchmakerDO, GlobalMatchDO, RoomDO, AUTH_LIMITER)"
 
-# 2. Verify client/wrangler.toml (Frontend Workers Assets / SPA)
+# 2. Verify the page's production settings (Cloudflare Pages project office-cards)
 echo ""
-echo "--- [Step 2/5] Checking client/wrangler.toml ---"
-[[ -f "client/wrangler.toml" ]] || fail "Missing client/wrangler.toml"
-
-grep -Eq '^name\s*=\s*"overtime-liars-web"' client/wrangler.toml || fail "client/wrangler.toml missing name = \"overtime-liars-web\""
-grep -Eq '^\[assets\]' client/wrangler.toml || fail "client/wrangler.toml missing [assets] section"
-grep -Eq 'directory\s*=\s*"\.\./dist/client"' client/wrangler.toml || fail "client/wrangler.toml missing directory = \"../dist/client\""
-grep -Eq 'not_found_handling\s*=\s*"single-page-application"' client/wrangler.toml || fail "client/wrangler.toml missing SPA not_found_handling"
-pass "client/wrangler.toml SPA assets configuration verified"
+echo "--- [Step 2/5] Checking client/.env.live ---"
+[[ -f "client/.env.live" ]] || fail "Missing client/.env.live"
+grep -Eq '^VITE_API_BASE=https://' client/.env.live || fail "client/.env.live missing VITE_API_BASE=https://..."
+pass "client/.env.live points the page at the live API"
 
 # 3. Verify D1 SQL migration file presence & core DDL statements
 echo ""

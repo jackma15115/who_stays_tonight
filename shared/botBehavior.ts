@@ -13,6 +13,7 @@ import {
   type TableEngineState,
 } from './gameEngine.ts';
 import {
+  BOT_LAYOUT_LIMITS,
   BOT_THINK_LIMITS,
   botLevel,
   botPersona,
@@ -21,6 +22,7 @@ import {
   type BotIntent,
   type BotLevelProfile,
   type BotPersona,
+  type BotThinkLimit,
 } from './botPersona.ts';
 import { decideAiBreak, decideAiItem, decideAiSave } from './itemAi.ts';
 import { clampPoseLean, clampPosePitch, clampPoseYaw, seatRelativeLookYaw } from './poseBehaviorTree.ts';
@@ -263,7 +265,7 @@ export const BOT_EMOTES: Readonly<Record<BotEmoteEvent, { emoji: readonly string
  * this list: it depends on what was played, and comes as often as ever (see `maybeEmote`).
  */
 const LINE_CHANCE: Readonly<Partial<Record<BotEmoteEvent, number>>> = {
-  round_start: 0.38,
+  round_start: 0.3,
   right_call: 0.62,
   wrong_call: 0.62,
   caught: 0.66,
@@ -292,7 +294,7 @@ const TALK_CHANCE = {
   see_caught: 0.55,
   see_wrong: 0.55,
   see_safe: 0.4,
-  /** (a bot that is still thinking after a quarter of a minute: longer than most take) */
+  /** (a bot that is still thinking after eight seconds or so: longer than most take) */
   slow: 0.6,
   hour: 0.1,
   /** (an answer to the look of another bot; a stare counts for more) */
@@ -434,7 +436,7 @@ function pushAct(
  * A line under the breath in a long think (a turn) or over the phone before a message is opened: from this far in (ms, by the pace),
  * plus up to the spread, and only if the move is at least `clear` ms after it.
  */
-const MUTTER_CUE = { turn: [7000, 5000], phone: [2600, 1600], clear: 1500 } as const;
+const MUTTER_CUE = { turn: [3500, 3000], phone: [2000, 1200], clear: 1500 } as const;
 
 /** 0 to 1 from three counts, the same in both backends (`cueFraction` in bot_behavior.go). No random number is drawn for it. */
 export function cueFraction(a: number, b: number, c: number): number {
@@ -638,8 +640,10 @@ function thinkMsOf(
   confidence: number,
   factor: number,
   pace: number,
+  limits: Readonly<Record<BotThinkKind, BotThinkLimit>> = BOT_THINK_LIMITS,
 ): number {
   const [u1, u2, u3, rSnap, rTank, rCap] = draws;
+  const lim = limits[kind];
 
   const typical =
     kind === 'play'
@@ -655,13 +659,12 @@ function thinkMsOf(
   if (spread < 0.08) spread = 0.08;
   const conf = clampNum(confidence, 0, 1);
   const hard = 0.8 + 0.6 * (1 - conf);
-  let extra = typical * spread * hard * factor * (1 - 0.3 * persona.tempo);
+  let extra = typical * lim.extra * spread * hard * factor * (1 - 0.3 * persona.tempo);
   if (conf >= 0.85 && rSnap < 0.22) {
     extra *= 0.45; // now and then a quick, sure move
   } else if (rTank < 0.07) {
     extra *= 1.7; // now and then a long think
   }
-  const lim = BOT_THINK_LIMITS[kind];
   let ms = lim.min + extra;
   if (ms > lim.max) ms = lim.max - rCap * (lim.max - lim.min) * 0.06; // no pile-up on the exact maximum
   return Math.round(ms * pace);
@@ -980,7 +983,10 @@ function planTurn(state: TableEngineState, dir: BotDirector, seatIdx: number, no
   const draws = drawThink();
   const budget = turnBudgetMs(state, now, introMs);
   const think = Math.min(thinkMsOf(draws, kind, c.lv, c.persona, confidence, timingTellFactor(c.lv, intent, shown.display, shown.staged, !c.cards) * other, pace), budget);
-  const laidOut = Math.min(thinkMsOf(draws, kind, c.lv, c.persona, confidence, timingTellFactor(c.lv, intent, shown.display, shown.staged, true) * other, pace), budget);
+  const laidOut = Math.min(
+    thinkMsOf(draws, kind, c.lv, c.persona, confidence, timingTellFactor(c.lv, intent, shown.display, shown.staged, true) * other, pace, BOT_LAYOUT_LIMITS),
+    budget,
+  );
 
   state.botThinkDelayMs = introMs + think;
   dir.plan = {
@@ -1059,17 +1065,24 @@ function planPhone(state: TableEngineState, dir: BotDirector, seatIdx: number, n
   const app = decideAiPhoneApp(c.seat);
   const save = state.items ? decideAiSave(state, seatIdx) : null;
   // The fewer safe messages are left, the longer the finger hovers.
-  let think = sampleThinkMs('phone', c.lv, c.persona, 0.5, 1 + 0.9 * c.danger, pace);
-  think = Math.min(think, turnBudgetMs(state, now, 0));
+  const draws = drawThink();
+  const budget = turnBudgetMs(state, now, 0);
+  const think = Math.min(thinkMsOf(draws, 'phone', c.lv, c.persona, 0.5, 1 + 0.9 * c.danger, pace), budget);
+  // (the acts are laid out on the old clock and pressed into the real time, as on a turn)
+  const laidOut = Math.min(thinkMsOf(draws, 'phone', c.lv, c.persona, 0.5, 1 + 0.9 * c.danger, pace, BOT_LAYOUT_LIMITS), budget);
   state.botThinkDelayMs = think;
   const shown = chooseDisplay(c.lv, c.persona, 'call_gamble', Math.max(c.danger, 0.4));
   dir.plan = { gen: dir.gen, seat: seatIdx, kind: 'phone', app, save, thinkMs: think, display: shown.display, staged: false };
 
-  const endMs = now + think;
-  pushMutter(dir, seatIdx, state.round, now, endMs, MUTTER_CUE.phone, pace);
+  const realEnd = now + think;
+  pushMutter(dir, seatIdx, state.round, now, realEnd, MUTTER_CUE.phone, pace);
+  const endMs = now + laidOut;
+  const k = laidOut > 0 ? think / laidOut : 1;
+  const at = (t: number): number => now + (t - now) * k;
+  const short = Math.min(1, k);
   let t = now + (350 + 500 * rnd()) * pace;
   const first = actDurMs('look_phone', c.lv, pace);
-  pushAct(dir, seatIdx, t, 'look_phone', null, Math.min(first, Math.max(300 * pace, endMs - t)), 0.6);
+  pushAct(dir, seatIdx, at(t), 'look_phone', null, Math.min(first * short, Math.max(300 * pace, realEnd - at(t))), 0.6);
   t += first + 200 * pace;
   let count = 0;
   while (count < 5 && t < endMs - 700 * pace) {
@@ -1083,7 +1096,7 @@ function planPhone(state: TableEngineState, dir: BotDirector, seatIdx: number, n
     const opt = pickWeighted(opts);
     const dur = actDurMs(opt ? opt.act : 'phone_hover', c.lv, pace);
     const gap = (300 + 900 * rnd()) * pace;
-    if (opt) pushAct(dir, seatIdx, t, opt.act, null, Math.min(dur, endMs - t), showIntensity(c.lv, shown.display, false));
+    if (opt) pushAct(dir, seatIdx, at(t), opt.act, null, Math.min(dur * short, realEnd - at(t)), showIntensity(c.lv, shown.display, false));
     t += dur + gap;
     count += 1;
   }
@@ -1160,7 +1173,7 @@ function remarkOnPlay(state: TableEngineState, dir: BotDirector, actor: number, 
   if (!event) return;
   for (const s of onlookers(state, actor, state.turnSeat)) {
     const r = odds(now, s.seat);
-    offerTalk(dir, s.seat, event, now + (2_600 + 1_800 * again(r)) * tablePace(state), r);
+    offerTalk(dir, s.seat, event, now + (1_500 + 1_000 * again(r)) * tablePace(state), r);
   }
 }
 
@@ -1169,7 +1182,7 @@ function remarkOnItem(state: TableEngineState, dir: BotDirector, event: ItemEven
   if (event.target === null) return;
   for (const s of onlookers(state, event.target, ...event.seats, state.turnSeat)) {
     const r = odds(now, s.seat);
-    offerTalk(dir, s.seat, 'see_item', now + (2_800 + 1_500 * again(r)) * tablePace(state), r);
+    offerTalk(dir, s.seat, 'see_item', now + (1_500 + 1_000 * again(r)) * tablePace(state), r);
   }
 }
 
@@ -1194,13 +1207,13 @@ function scheduleBystanders(
     const rNag = rnd();
     const base = now + introMs;
     if (rFirst < clampNum(0.22 * lv.actRate, 0, 0.9)) {
-      scheduleIdleAct(state, dir, s.seat, turn, base + 1_500 * pace, base + 9_000 * pace);
+      scheduleIdleAct(state, dir, s.seat, turn, base + 1_200 * pace, base + 6_500 * pace);
     }
     if (rSecond < 0.35) {
-      scheduleIdleAct(state, dir, s.seat, turn, base + 9_000 * pace, base + 18_000 * pace);
+      scheduleIdleAct(state, dir, s.seat, turn, base + 6_500 * pace, base + 12_000 * pace);
     }
-    // Whoever is still thinking after a quarter of a minute may hear about it (a person later, and with a tap, see below).
-    if (!turnIsHuman) offerTalk(dir, s.seat, 'slow', base + (14_000 + 3_000 * rFirst) * pace, again(rNag), diceTalk(state));
+    // Whoever is still thinking after eight seconds or so may hear about it (a person later, and with a tap, see below).
+    if (!turnIsHuman) offerTalk(dir, s.seat, 'slow', base + (7_500 + 2_000 * rFirst) * pace, again(rNag), diceTalk(state));
     offerTalk(dir, s.seat, 'hour', base + (4_500 + 9_000 * rNag) * pace, again(rSecond), diceTalk(state));
     // A person who takes forever gets a tap on the table, once, from one coworker.
     if (turnIsHuman && !nagUsed && !dir.nagged[s.seat] && rNag < 0.3 * (1 + 0.5 * persona.tempo)) {

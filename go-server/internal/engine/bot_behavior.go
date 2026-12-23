@@ -219,7 +219,7 @@ var botEmotes = map[string]botEmoteSet{
 // after one's own play (nervous, bait, play_big) is not in this list: it depends on what was played,
 // and comes as often as ever (see maybeEmote).
 var botLineChance = map[string]float64{
-	"round_start":      0.38,
+	"round_start":      0.3,
 	"right_call":       0.62,
 	"wrong_call":       0.62,
 	"caught":           0.66,
@@ -247,7 +247,7 @@ var botTalkChance = map[string]float64{
 	"see_caught": 0.55,
 	"see_wrong":  0.55,
 	"see_safe":   0.4,
-	"slow":       0.6, // a bot that is still thinking after a quarter of a minute: longer than most take
+	"slow":       0.6, // a bot that is still thinking after eight seconds or so: longer than most take
 	"hour":       0.1,
 	"stared":     0.12, // an answer to the look of another bot; a stare counts for more
 }
@@ -496,8 +496,8 @@ func firstOtherAlive(st *TableState, seatIdx int) int {
 // A line under the breath in a long think (a turn) or over the phone before a message is opened: from this far in (ms, by the
 // pace), plus up to the spread, and only if the move is at least mutterClearMs after it. As MUTTER_CUE in botBehavior.ts.
 var (
-	mutterTurn  = [2]float64{7000, 5000}
-	mutterPhone = [2]float64{2600, 1600}
+	mutterTurn  = [2]float64{3500, 3000}
+	mutterPhone = [2]float64{2000, 1200}
 )
 
 const mutterClearMs = 1500
@@ -838,7 +838,7 @@ func botKinOf(key string) []string {
 // confidence is 0..1 (marginal decisions take longer); factor stretches the extra and carries
 // tells and special cases.
 func sampleThinkMs(kind BotThinkKind, lv *BotLevelProfile, persona *BotPersona, confidence, factor, pace float64) int64 {
-	return thinkMsOf(drawThink(), kind, lv, persona, confidence, factor, pace)
+	return thinkMsOf(drawThink(), kind, lv, persona, confidence, factor, pace, &BotThinkLimits)
 }
 
 // drawThink draws the six random numbers of one think time, so that one draw can give it with two factors.
@@ -846,8 +846,10 @@ func drawThink() [6]float64 {
 	return [6]float64{rnd(), rnd(), rnd(), rnd(), rnd(), rnd()}
 }
 
-func thinkMsOf(draws [6]float64, kind BotThinkKind, lv *BotLevelProfile, persona *BotPersona, confidence, factor, pace float64) int64 {
+// limits: BotThinkLimits for the real time, BotLayoutLimits for the clock the acts are laid out on.
+func thinkMsOf(draws [6]float64, kind BotThinkKind, lv *BotLevelProfile, persona *BotPersona, confidence, factor, pace float64, limits *[5]ThinkLimit) int64 {
 	u1, u2, u3, rSnap, rTank, rCap := draws[0], draws[1], draws[2], draws[3], draws[4], draws[5]
+	lim := limits[kind]
 
 	var typical float64
 	switch kind {
@@ -868,13 +870,12 @@ func thinkMsOf(draws [6]float64, kind BotThinkKind, lv *BotLevelProfile, persona
 	}
 	conf := clampNum(confidence, 0, 1)
 	hard := 0.8 + 0.6*(1-conf)
-	extra := typical * spread * hard * factor * (1 - 0.3*persona.Tempo)
+	extra := typical * lim.Extra * spread * hard * factor * (1 - 0.3*persona.Tempo)
 	if conf >= 0.85 && rSnap < 0.22 {
 		extra *= 0.45 // now and then a quick, sure move
 	} else if rTank < 0.07 {
 		extra *= 1.7 // now and then a long think
 	}
-	lim := BotThinkLimits[kind]
 	ms := lim.Min + extra
 	if ms > lim.Max {
 		ms = lim.Max - rCap*(lim.Max-lim.Min)*0.06 // no pile-up on the exact maximum
@@ -1257,11 +1258,11 @@ func planTurn(st *TableState, dir *BotDirector, seatIdx int, now, introMs int64)
 	}
 	draws := drawThink()
 	budget := turnBudgetMs(st, now, introMs)
-	think := thinkMsOf(draws, kind, c.lv, c.persona, confidence, timingTellFactor(c.lv, intent, display, staged, !c.cards)*other, pace)
+	think := thinkMsOf(draws, kind, c.lv, c.persona, confidence, timingTellFactor(c.lv, intent, display, staged, !c.cards)*other, pace, &BotThinkLimits)
 	if think > budget {
 		think = budget
 	}
-	laidOut := thinkMsOf(draws, kind, c.lv, c.persona, confidence, timingTellFactor(c.lv, intent, display, staged, true)*other, pace)
+	laidOut := thinkMsOf(draws, kind, c.lv, c.persona, confidence, timingTellFactor(c.lv, intent, display, staged, true)*other, pace, &BotLayoutLimits)
 	if laidOut > budget {
 		laidOut = budget
 	}
@@ -1362,20 +1363,34 @@ func planPhone(st *TableState, dir *BotDirector, seatIdx int, now int64) {
 		save = decideAiSave(st, seatIdx)
 	}
 	// The fewer safe messages are left, the longer the finger hovers.
-	think := sampleThinkMs(ThinkPhone, c.lv, c.persona, 0.5, 1+0.9*c.danger, pace)
-	if budget := turnBudgetMs(st, now, 0); think > budget {
+	draws := drawThink()
+	budget := turnBudgetMs(st, now, 0)
+	think := thinkMsOf(draws, ThinkPhone, c.lv, c.persona, 0.5, 1+0.9*c.danger, pace, &BotThinkLimits)
+	if think > budget {
 		think = budget
+	}
+	// (the acts are laid out on the old clock and pressed into the real time, as on a turn)
+	laidOut := thinkMsOf(draws, ThinkPhone, c.lv, c.persona, 0.5, 1+0.9*c.danger, pace, &BotLayoutLimits)
+	if laidOut > budget {
+		laidOut = budget
 	}
 	st.BotThinkDelayMs = think
 	display, _ := chooseDisplay(c.lv, c.persona, IntentCallGamble, math.Max(c.danger, 0.4))
 	dir.plan = &BotPlan{Gen: dir.gen, Seat: seatIdx, Kind: "phone", TargetSeat: -1, App: app, Save: save, ThinkMs: think, Display: display}
 
 	nowF := float64(now)
-	endMs := nowF + float64(think)
-	dir.pushMutter(seatIdx, st.Round, nowF, endMs, mutterPhone, pace)
+	realEnd := nowF + float64(think)
+	dir.pushMutter(seatIdx, st.Round, nowF, realEnd, mutterPhone, pace)
+	endMs := nowF + float64(laidOut)
+	k := 1.0
+	if laidOut > 0 {
+		k = float64(think) / float64(laidOut)
+	}
+	at := func(t float64) float64 { return nowF + (t-nowF)*k }
+	short := math.Min(1, k)
 	t := nowF + (350+500*rnd())*pace
 	first := actDurMs("look_phone", c.lv, pace)
-	dir.pushAct(seatIdx, t, "look_phone", -1, math.Min(first, math.Max(300*pace, endMs-t)), 0.6)
+	dir.pushAct(seatIdx, at(t), "look_phone", -1, math.Min(first*short, math.Max(300*pace, realEnd-at(t))), 0.6)
 	t += first + 200*pace
 	nervous := display == displayNervous
 	count := 0
@@ -1395,7 +1410,7 @@ func planPhone(st *TableState, dir *BotDirector, seatIdx int, now int64) {
 		dur := actDurMs(durAct, c.lv, pace)
 		gap := (300 + 900*rnd()) * pace
 		if opt != nil {
-			dir.pushAct(seatIdx, t, opt.act, -1, math.Min(dur, endMs-t), showIntensity(c.lv, display, false))
+			dir.pushAct(seatIdx, at(t), opt.act, -1, math.Min(dur*short, realEnd-at(t)), showIntensity(c.lv, display, false))
 		}
 		t += dur + gap
 		count++
@@ -1515,7 +1530,7 @@ func remarkOnPlay(st *TableState, dir *BotDirector, actor int, now int64) {
 	}
 	for _, i := range onlookers(st, actor, st.TurnSeat) {
 		r := odds(now, i)
-		offerTalk(dir, i, event, float64(now)+(2_600+1_800*again(r))*tablePace(st), r, 1)
+		offerTalk(dir, i, event, float64(now)+(1_500+1_000*again(r))*tablePace(st), r, 1)
 	}
 }
 
@@ -1526,7 +1541,7 @@ func remarkOnItem(st *TableState, dir *BotDirector, event *types.ItemEvent, now 
 	}
 	for _, i := range onlookers(st, append([]int{*event.Target, st.TurnSeat}, event.Seats...)...) {
 		r := odds(now, i)
-		offerTalk(dir, i, "see_item", float64(now)+(2_800+1_500*again(r))*tablePace(st), r, 1)
+		offerTalk(dir, i, "see_item", float64(now)+(1_500+1_000*again(r))*tablePace(st), r, 1)
 	}
 }
 
@@ -1547,14 +1562,14 @@ func scheduleBystanders(st *TableState, dir *BotDirector, turn, skip int, now, i
 		rNag := rnd()
 		base := float64(now + introMs)
 		if rFirst < clampNum(0.22*lv.ActRate, 0, 0.9) {
-			scheduleIdleAct(st, dir, i, turn, base+1_500*pace, base+9_000*pace)
+			scheduleIdleAct(st, dir, i, turn, base+1_200*pace, base+6_500*pace)
 		}
 		if rSecond < 0.35 {
-			scheduleIdleAct(st, dir, i, turn, base+9_000*pace, base+18_000*pace)
+			scheduleIdleAct(st, dir, i, turn, base+6_500*pace, base+12_000*pace)
 		}
-		// Whoever is still thinking after a quarter of a minute may hear about it (a person later, and with a tap, see below).
+		// Whoever is still thinking after eight seconds or so may hear about it (a person later, and with a tap, see below).
 		if !turnIsHuman {
-			offerTalk(dir, i, "slow", base+(14_000+3_000*rFirst)*pace, again(rNag), diceTalk(st))
+			offerTalk(dir, i, "slow", base+(7_500+2_000*rFirst)*pace, again(rNag), diceTalk(st))
 		}
 		offerTalk(dir, i, "hour", base+(4_500+9_000*rNag)*pace, again(rSecond), diceTalk(st))
 		// A person who takes forever gets a tap on the table, once, from one coworker.

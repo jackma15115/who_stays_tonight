@@ -3,8 +3,9 @@
 #   - ALL_IN_ONE  (default: auth + D1 + matchmaking + RoomDO tables in one Worker)
 #   - GAME_MASTER (`wrangler deploy --env master`: auth + D1 + matchmaking + unit health probing)
 #   - GAME_UNIT   (`wrangler deploy --env unit`: DB-free stateful RoomDO game servers)
-# The frontend (client/) is deployed separately to Cloudflare Pages / Workers Assets.
-name = "overtime-liars-api"
+# The frontend (client/) is deployed separately to Cloudflare Pages (project office-cards): see README §10.
+# Live: https://office-cards.pages.dev (page), https://office-cards-api.oc-d835e95c.workers.dev (this Worker).
+name = "office-cards-api"
 main = "worker/index.ts"
 compatibility_date = "2026-07-01"
 workers_dev = true
@@ -13,7 +14,7 @@ workers_dev = true
 ENVIRONMENT = "production"
 SERVER_MODE = "ALL_IN_ONE"
 # Comma-separated frontend origins allowed to call API & open WebSockets (use "*" only in local dev)
-ALLOWED_ORIGINS = "https://overtime-liars.pages.dev,http://127.0.0.1:5173,http://localhost:5173"
+ALLOWED_ORIGINS = "https://office-cards.pages.dev,http://127.0.0.1:5173,http://localhost:5173"
 # Speed factor of the AI seats. 1 (the default) is the human-like pace: ten seconds and more before
 # they lay cards. Local work and tests can turn it down, for example: wrangler dev --var AI_PACE:0.2
 # AI_PACE = "1"
@@ -23,8 +24,8 @@ ALLOWED_ORIGINS = "https://overtime-liars.pages.dev,http://127.0.0.1:5173,http:/
 
 [[d1_databases]]
 binding = "DB"
-database_name = "overtime-liars-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_name = "office-cards-db"
+database_id = "f93f8ae1-4811-4853-918f-0fa43216ca0b"
 migrations_dir = "migrations"
 
 [[durable_objects.bindings]]

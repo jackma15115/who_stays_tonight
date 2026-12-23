@@ -113,8 +113,9 @@ func botLevel(difficulty int) *BotLevelProfile {
 
 // ThinkLimit is the floor and the ceiling of one kind of decision, in ms at pace 1.
 type ThinkLimit struct {
-	Min float64
-	Max float64
+	Min   float64
+	Max   float64
+	Extra float64 // the share of a level's typical extra that is used
 }
 
 type BotThinkKind int
@@ -128,13 +129,25 @@ const (
 )
 
 // BotThinkLimits: Min is the floor every decision starts from. A bot never lays cards in under
-// ten seconds.
+// five seconds. Lowered on 22 December 2026 (from 10 to 28 s for laying cards) so that a match
+// takes about 5 to 15 minutes. As BOT_THINK_LIMITS in botPersona.ts.
 var BotThinkLimits = [5]ThinkLimit{
-	ThinkPlay:   {Min: 10_000, Max: 28_000},
-	ThinkCall:   {Min: 3_500, Max: 22_000},
-	ThinkPhone:  {Min: 4_500, Max: 20_000},
-	ThinkTarget: {Min: 3_000, Max: 11_000},
-	ThinkItem:   {Min: 4_000, Max: 13_000},
+	ThinkPlay:   {Min: 5_000, Max: 16_000, Extra: 0.6},
+	ThinkCall:   {Min: 2_500, Max: 12_000, Extra: 0.6},
+	ThinkPhone:  {Min: 3_000, Max: 11_000, Extra: 0.6},
+	ThinkTarget: {Min: 2_000, Max: 7_000, Extra: 0.6},
+	ThinkItem:   {Min: 2_500, Max: 8_000, Extra: 0.6},
+}
+
+// BotLayoutLimits are the limits as they were before 22 December 2026. The acts of a decision are
+// laid out on this clock and then pressed into the real think time, so every random number drawn
+// stays as it was: the same seed plays the same moves whatever the limits above.
+var BotLayoutLimits = [5]ThinkLimit{
+	ThinkPlay:   {Min: 10_000, Max: 28_000, Extra: 1},
+	ThinkCall:   {Min: 3_500, Max: 22_000, Extra: 1},
+	ThinkPhone:  {Min: 4_500, Max: 20_000, Extra: 1},
+	ThinkTarget: {Min: 3_000, Max: 11_000, Extra: 1},
+	ThinkItem:   {Min: 4_000, Max: 13_000, Extra: 1},
 }
 
 // BotPersona is the tilt of one character. Every field is about -1..1 and moves a level's numbers

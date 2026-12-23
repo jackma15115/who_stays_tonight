@@ -339,13 +339,13 @@ const full = collect(1, 60, false);
 const isCall = (m) => m.action === 'call_liar' || m.action === 'dice_call';
 const L = P.BOT_THINK_LIMITS;
 
-check('laying cards (or bidding) always takes ten seconds or more, and never more than the stated maximum', () => {
+check('laying cards (or bidding) always takes five seconds or more, and never more than the stated maximum', () => {
   const plays = full.moves.filter((m) => !isCall(m));
   assert.ok(plays.length > 3000, `too few plays: ${plays.length}`);
   const lo = Math.min(...plays.map((m) => m.thinkMs));
   const hi = Math.max(...plays.map((m) => m.thinkMs));
   assert.ok(lo >= L.play.min, `fastest play ${lo} ms is under ${L.play.min}`);
-  assert.ok(lo >= 10_000, `fastest play ${lo} ms is under ten seconds`);
+  assert.ok(lo >= 5_000, `fastest play ${lo} ms is under five seconds`);
   assert.ok(hi <= L.play.max, `slowest play ${hi} ms is over ${L.play.max}`);
 });
 
@@ -375,7 +375,7 @@ check('think time varies like a person: not constant, long right tail', () => {
     const p10 = t[Math.floor(t.length * 0.1)];
     const p50 = t[Math.floor(t.length * 0.5)];
     const p90 = t[Math.floor(t.length * 0.9)];
-    assert.ok(p90 - p10 >= 2_500, `level ${lv}: p10..p90 only ${p90 - p10} ms wide`);
+    assert.ok(p90 - p10 >= 0.3 * p50, `level ${lv}: p10..p90 only ${p90 - p10} ms wide around ${p50}`);
     assert.ok(p90 - p50 > p50 - p10, `level ${lv}: no right tail (p10 ${p10}, p50 ${p50}, p90 ${p90})`);
   }
 });
