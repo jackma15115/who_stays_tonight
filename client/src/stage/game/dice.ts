@@ -158,7 +158,8 @@ class BidPicker {
       button.disabled = leastOf(i + 1, this.bid) > this.most;
     });
     const en = this.host.english();
-    this.wild.textContent = face === 1 ? (en ? 'aces count as aces only' : '叫 1 点时，1 不当万能') : en ? 'aces are wild' : '1 点当万能用';
+    // (that ones are wild is said in the handbook; here only when a bid of ones makes them not)
+    this.wild.textContent = face === 1 ? (en ? 'ones bid: not wild' : '叫 1 点：1 不算百搭') : '';
     this.changed();
   }
 
@@ -405,8 +406,8 @@ export class DiceGame {
     const { state } = this;
     if (!state || !this.myTurn) return '';
     if (this.asked + 1.5 >= this.host.now()) return '';
-    if (!this.looked) return this.t('轮到你了，先看骰子', 'Your turn: look under your cup');
-    return state.currentBid ? this.t('轮到你了，往上叫或者开盅', 'Your turn: bid higher, or call') : this.t('你先叫，猜全桌一共有几个几点', 'You open: how many are on the table?');
+    if (!this.looked) return this.t('轮到你叫点：先看骰子', 'Your turn: look at your dice');
+    return state.currentBid ? this.t('轮到你：叫点或开盅', 'Your turn: bid or call') : this.t('轮到你开叫', 'Your turn: open the bidding');
   }
 
   // ------------------------------------------------------------------ what is shown
@@ -415,7 +416,7 @@ export class DiceGame {
     this.host.table.plate(
       bid
         ? { number: String(bid.quantity), unit: this.t('个', '×'), face: bid.face, note: this.t(`${this.host.nameOf(bid.seat)}叫的`, `${this.host.nameOf(bid.seat)} bid`) }
-        : { number: '', unit: this.t('等人开叫', 'No bid yet'), face: 0, note: this.t(`全桌 ${this.diceOnTable()} 颗骰子`, `${this.diceOnTable()} dice in play`), tone: 'quiet' },
+        : { number: '', unit: this.t('还没人叫点', 'No bid yet'), face: 0, note: this.t(`全桌 ${this.diceOnTable()} 颗骰子`, `${this.diceOnTable()} dice in play`), tone: 'quiet' },
     );
   }
 
@@ -473,8 +474,8 @@ export class DiceGame {
     host.lookFar();
     host.say(
       caller === 0
-        ? spot ? this.t('你喊正好', 'You say: spot on') : this.t('你要开盅', 'You call it')
-        : spot ? this.t(`${host.nameOf(reveal.callerSeat)}喊正好`, `${host.nameOf(reveal.callerSeat)} says: spot on`) : this.t(`${host.nameOf(reveal.callerSeat)}不信${bidder === 0 ? '你' : host.nameOf(bid.seat)}，开盅`, `${host.nameOf(reveal.callerSeat)} calls ${bidder === 0 ? 'you' : host.nameOf(bid.seat)}`),
+        ? spot ? this.t('你喊正好', 'You call spot on') : this.t(`你对${host.nameOf(bid.seat)}开盅`, `You call ${host.nameOf(bid.seat)}`)
+        : spot ? this.t(`${host.nameOf(reveal.callerSeat)} 喊正好`, `${host.nameOf(reveal.callerSeat)} calls spot on`) : this.t(`${host.nameOf(reveal.callerSeat)} 对${bidder === 0 ? '你' : host.nameOf(bid.seat)}开盅`, `${host.nameOf(reveal.callerSeat)} calls ${bidder === 0 ? 'you' : host.nameOf(bid.seat)}`),
       2,
     );
     if (spot) table.act(caller, 'knock');
@@ -532,11 +533,11 @@ export class DiceGame {
     const drinker = reveal.punishedSeats[0];
     const words = spot
       ? actualCount === bid.quantity
-        ? this.t(`正好 ${actualCount} 个，除了${who(reveal.callerSeat)}全桌都喝`, `Exactly ${actualCount}: everyone drinks but ${who(reveal.callerSeat)}`)
-        : this.t(`是 ${actualCount} 个，没猜准，${who(reveal.callerSeat)}喝`, `It is ${actualCount}, not spot on: ${who(reveal.callerSeat)} drink${caller === 0 ? '' : 's'}`)
+        ? this.t(`正好 ${actualCount} 个！除了${who(reveal.callerSeat)}，其他人各喝一罐`, `Exactly ${actualCount}: everyone drinks but ${who(reveal.callerSeat)}`)
+        : this.t(`共 ${actualCount} 个，不是正好，${who(reveal.callerSeat)}喝一罐`, `${actualCount} in all, not spot on: ${who(reveal.callerSeat)} drink${caller === 0 ? '' : 's'}`)
       : actualCount >= bid.quantity
-        ? this.t(`有 ${actualCount} 个，开错了，${who(drinker)}喝`, `There are ${actualCount}: a wrong call, ${who(drinker)} drink${host.at(drinker) === 0 ? '' : 's'}`)
-        : this.t(`只有 ${actualCount} 个，${who(bid.seat)}吹牛，得喝`, `Only ${actualCount}: ${who(bid.seat)} lied and drink${bidder === 0 ? '' : 's'}`);
+        ? this.t(`共 ${actualCount} 个，开盅失败，${who(drinker)}喝一罐`, `${actualCount} in all, a wrong call: ${who(drinker)} drink${host.at(drinker) === 0 ? '' : 's'}`)
+        : this.t(`只有 ${actualCount} 个，开盅成功，${who(bid.seat)}喝一罐`, `Only ${actualCount}: ${who(bid.seat)} lied and drink${bidder === 0 ? '' : 's'}`);
     tableTalk.hold('count', VERDICT * 1000 + 300); // (nobody talks into the count)
     table.after(VERDICT, () => {
       plateOf(actualCount, asked, actualCount >= bid.quantity ? 'plain' : 'alert');
@@ -568,8 +569,8 @@ export class DiceGame {
       });
       table.after(at + 1.6, () => {
         this.cans[seat] = Math.min(DICE_MAX_DRINKS, (this.cans[seat] ?? 0) + 1);
-        if (out) host.say(k === 0 ? this.t('第二罐下肚，今晚加班', 'Your second can: you stay tonight') : this.t(`${host.nameOf(seat)}第二罐下肚，今晚加班`, `${host.nameOf(seat)}: the second can, staying tonight`), 3.4);
-        else if (punished.length === 1) host.say(k === 0 ? this.t('喝了一罐，再喝一罐就得加班', 'One can down. One more and you stay') : this.t(`${host.nameOf(seat)}喝了一罐，再喝一罐就得加班`, `${host.nameOf(seat)}: one can down, one chance left`), 2.4);
+        if (out) host.say(k === 0 ? this.t('你喝到第 2 罐，今晚加班', 'Your second can: you stay tonight') : this.t(`${host.nameOf(seat)} 喝到第 2 罐，今晚加班`, `${host.nameOf(seat)}: the second can, staying tonight`), 3.4);
+        else if (punished.length === 1) host.say(k === 0 ? this.t('你喝了 1 罐，再喝 1 罐就加班', 'One can down. One more and you stay') : this.t(`${host.nameOf(seat)} 喝了 1 罐，再喝 1 罐就加班`, `${host.nameOf(seat)}: one can down, one more and they stay`), 2.4);
       });
       this.drinkingUntil[k] = host.now() + at + 4.6;
       if (out) {

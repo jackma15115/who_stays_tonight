@@ -5,6 +5,7 @@ import { foley } from '../audio/foley.ts';
 import { RECORDED } from '../audio/voiceFiles.ts';
 import { voices } from '../audio/voices.ts';
 import { CAST } from '../stage/game/names.ts';
+import { CHATTER, chatter, rankOf } from '../stage/game/chatter.ts';
 import WORDS from './words.json';
 
 /**
@@ -77,6 +78,7 @@ class TableTalk {
     this.first = '';
     this.holds.clear();
     this.used.clear();
+    chatter.reset();
   }
 
   /** The table is busy with something for that long: nobody speaks. (Again with the same name: from now.) */
@@ -156,11 +158,15 @@ class TableTalk {
     const line = this.waiting;
     if (!line) return;
     const now = performance.now();
-    const from = Math.max(this.until, ...this.holds.values());
+    // (one bubble of the others at a time, with a quiet between: stage/game/chatter.ts. Small talk does not wait for its turn there,
+    // a line that matters, or an answer, a little)
+    const rank = rankOf(line.message.key ?? '');
+    const turn = chatter.when(rank, now);
+    const from = Math.max(this.until, turn, ...this.holds.values());
     if (from > now) {
-      if (from - line.heard > PATIENCE) {
+      if (from - line.heard > PATIENCE || (turn > now && rank === CHATTER && !line.answer)) {
         this.waiting = null;
-        foley.tell(`line dropped ${line.voice} (${Math.round(from - line.heard)} ms late)`);
+        foley.tell(`line dropped ${line.voice} (${turn > now ? 'another bubble is up' : `${Math.round(from - line.heard)} ms late`})`);
       } else this.timer = window.setTimeout(() => this.next(), from - now + 20);
       return;
     }
@@ -170,9 +176,14 @@ class TableTalk {
       foley.tell(`line dropped ${line.voice} (has just spoken)`);
       return;
     }
+    // (what is not up is not heard either: the voice only with the bubble)
+    const message = this.told(line);
+    if (!chatter.claim(message.id, message.seat, rank, now, UP, message.text)) {
+      foley.tell(`line dropped ${line.voice} (another bubble is up)`);
+      return;
+    }
     this.until = now + UP + 200;
     this.last = line.message.seat;
-    const message = this.told(line);
     voices.say(message.seat, line.voice);
     this.show(message, true);
     if (!line.answer) this.answer(message);

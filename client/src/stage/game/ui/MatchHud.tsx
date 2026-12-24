@@ -182,7 +182,7 @@ export default function MatchHud(props: MatchHudProps): React.ReactElement {
             <Icon name={open === 'talk' ? 'close' : 'chat'} />
             <kbd className="xb-key">T</kbd>
           </button>
-          {input === 'touch' && state.phase !== 'lobby' && <People label={t('看大家的情况', 'Everyone')} onPlates={props.onPlates} />}
+          {input === 'touch' && state.phase !== 'lobby' && <People label={t('所有人的状态', 'Everyone')} onPlates={props.onPlates} />}
           </div>
         </div>
       )}
@@ -295,7 +295,7 @@ const Menu: React.FC<MatchHudProps & Say> = ({ t, state, mySeat, muted, full, on
           }}
         >
           <Icon name={copied ? 'done' : 'copy'} />
-          {copied ? t('房间号复制好了', 'Code copied') : t('房间号', 'Room code')}
+          {copied ? t('已复制房间号', 'Code copied') : t('房间号', 'Room code')}
           <em>{code}</em>
         </button>
       )}
@@ -303,12 +303,12 @@ const Menu: React.FC<MatchHudProps & Say> = ({ t, state, mySeat, muted, full, on
       {onInvite && state.phase === 'lobby' && (
         <button type="button" className="v2-row" onClick={onInvite}>
           <Icon name="invite" />
-          {t('叫人来', 'Invite')}
+          {t('邀请', 'Invite')}
         </button>
       )}
       <button type="button" className="v2-row v2-row--leave" data-sure={sure || undefined} onClick={() => (sure || !ongoing || out ? onLeave() : setSure(true))}>
         <Icon name={out ? 'laptop' : 'leave'} />
-        {out ? t('先去加班', 'Off to work') : sure ? t('这局还没完，再点一次离开', 'Mid-game. Again to go') : t('离开牌桌', 'Leave the table')}
+        {out ? t('先去加班', 'Off to work') : sure ? t('本局还没结束，再点一次离开', 'Mid-game. Tap again to leave') : t('离开牌桌', 'Leave the table')}
       </button>
     </div>
   );
@@ -320,12 +320,12 @@ const Notices: React.FC<MatchHudProps & Say> = ({ t, connection, attempt, attemp
     <div className="v2-notices" role="status">
       {connection === 'reconnecting' && (
         <div className="v2-notice xb-glass">
-          <span>{t(`断线了，正在连回来（${attempt}/${attempts}）`, `Connection lost, trying again (${attempt}/${attempts})`)}</span>
+          <span>{t(`连接断开，正在重连（${attempt}/${attempts}）`, `Connection lost, trying again (${attempt}/${attempts})`)}</span>
         </div>
       )}
       {connection === 'offline' && (
         <div className="v2-notice xb-glass" data-bad>
-          <span>{t('连不上了', 'No connection')}</span>
+          <span>{t('连接失败', 'No connection')}</span>
           <button type="button" className="xb-btn" onClick={onReconnect}>
             <Icon name="again" />
             {t('再试一次', 'Try again')}
@@ -398,15 +398,15 @@ const Talk: React.FC<MatchHudProps & Say & { onDone(): void }> = ({ t, lang, sta
           setText('');
         }}
       >
-        <input ref={field} value={text} maxLength={120} placeholder={t('说点什么，真假随你', 'Say something. True or not')} onChange={(event) => setText(event.target.value)} />
-        <button type="submit" aria-label={t('说', 'Say it')}>
+        <input ref={field} value={text} maxLength={120} placeholder={t('说点什么', 'Say something')} onChange={(event) => setText(event.target.value)} />
+        <button type="submit" aria-label={t('发送', 'Send')}>
           <Icon name="send" />
         </button>
       </form>
-      <button type="button" className="v2-talk__past" aria-label={t('前面说了什么', 'What was said')} aria-expanded={past} disabled={!lines.length} onClick={() => setPast(!past)}>
+      <button type="button" className="v2-talk__past" aria-label={t('聊天记录', 'What was said')} aria-expanded={past} disabled={!lines.length} onClick={() => setPast(!past)}>
         <Icon name="chat" />
       </button>
-      <button type="button" className="v2-talk__shut" aria-label={t('收起来', 'Close')} onClick={onDone}>
+      <button type="button" className="v2-talk__shut" aria-label={t('收起', 'Close')} onClick={onDone}>
         <Icon name="close" />
       </button>
     </div>
@@ -436,12 +436,12 @@ const Waiting: React.FC<MatchHudProps & Say> = ({ t, lang, state, mySeat, aiDiff
         {onInvite && (
           <button type="button" className="xb-btn" onClick={onInvite}>
             <Icon name="invite" />
-            {t('叫人来', 'Invite')}
+            {t('邀请', 'Invite')}
           </button>
         )}
         {host ? (
           <button type="button" className="xb-btn v2-btn--go" disabled={waiting} onClick={() => onStart(aiDifficulty)}>
-            {state.seats.length < 4 ? t('空位给 AI，开局', 'Fill with AI and start') : t('开局', 'Start')}
+            {state.seats.length < 4 ? t('AI 补位，开局', 'Fill with AI and start') : t('开局', 'Start')}
           </button>
         ) : (
           <span className="v2-waiting__wait">{t('等房主开局', 'The host starts the game')}</span>

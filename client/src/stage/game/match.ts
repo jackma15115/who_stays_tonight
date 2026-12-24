@@ -27,6 +27,7 @@ import { soundEngine } from '../../audio/SoundEngine.ts';
 import { voices } from '../../audio/voices.ts';
 import { mutterAloud, mutterEnd } from '../../talk/mutters.ts';
 import { tableTalk } from '../../talk/tableTalk.ts';
+import { chatter, CHATTER, MUTTER, MUTTER_MS, PERSON } from './chatter.ts';
 import { Hearing } from './hearing.ts';
 import { iconSvg } from '../hud/icons.ts';
 import { make, still } from '../hud/layer.ts';
@@ -39,6 +40,7 @@ import { firstMatch } from './firstMatch.ts';
 import { FlatFan } from './fan.ts';
 import { flatHand } from './flatHand.ts';
 import { Stuck } from './stuck.ts';
+import { TrueCard } from './trueCard.ts';
 import type { MenuStage, PlayerSide, SeatScreenPosition } from './index.ts';
 import './game.css';
 
@@ -203,6 +205,8 @@ export class Match {
   private readonly noteTime = make('span', 'v2-note__time');
   private readonly noteLeft = make('i', 'v2-note__left');
   private readonly status = make('div', 'v2-status xb-glass');
+  /** the round's true card over the middle of the table (computers; on a touch screen it is in the status line) */
+  private readonly trueCard: TrueCard;
   private statusKey = '';
   /** how far the status line reaches (pixels), read when it changes */
   private statusSize = { w: 0, h: 0 };
@@ -284,6 +288,9 @@ export class Match {
     this.glow.name = 'phone glow';
     this.stage.scene.add(this.glow);
     this.stuck = new Stuck({ table: () => this.table, now: () => this.serverNow() / 1000, speed: () => this.speedNow, scene: this.stage.scene });
+    // (with the table's things: made ready with them, and out of sight with them)
+    this.trueCard = new TrueCard(this.stage.tableSet);
+    this.release.push(() => this.trueCard.dispose());
     // what to do with the cards, said above the bar while it is the player's move
     const layer = useLayer(this.hudRoot);
     this.note = document.createElement('div');
@@ -498,14 +505,18 @@ export class Match {
       return true;
     },
     mutter: (k, seat, text, clip) => {
-      this.muttering = { k, seat, id: `mutter-${this.clock}`, text, until: this.clock + 2.8, think: this.thinking.current };
+      // (only where no other bubble is up or due, and never while the player decides: chatter.ts)
+      const id = `mutter-${this.clock}`;
+      if (!chatter.claim(id, seat, MUTTER, performance.now(), MUTTER_MS)) return false;
+      this.muttering = { k, seat, id, text, until: this.clock + MUTTER_MS / 1000, think: this.thinking.current };
       this.sayAll();
       // (heard quietly from the seat if it can begin into a silence; else the plate alone)
       if (clip) mutterAloud(seat, clip);
+      return true;
     },
     who: (seat) => this.table?.cast[this.at(seat)] ?? null,
     lang: () => this.lang,
-    talking: () => this.talking.length > 0 || this.muttering !== null,
+    talking: () => chatter.when(MUTTER, performance.now()) > performance.now(),
     said: (seat, since) => (this.saidAt[seat] ?? -1) >= since,
     t: (zh, en) => this.t(zh, en),
   });
@@ -551,10 +562,26 @@ export class Match {
     for (const talk of list) {
       if (this.heardLines.has(talk.id)) continue;
       this.heardLines.add(talk.id);
+      // (one bubble of the others at a time, chatter.ts: an AI line was let through already, with its voice (talk/tableTalk.ts); an
+      // AI reaction comes up only where nothing else is up or due, else never; what a person types or shows always does. The
+      // player's own is beside the button and not counted)
+      if (this.at(talk.seatIndex) !== 0) {
+        const now = performance.now();
+        const bot = this.state?.seats.find((other) => other.seat === talk.seatIndex)?.bot !== false;
+        if (talk.isEmoji && bot) {
+          if (!chatter.claim(talk.id, talk.seatIndex, CHATTER, now)) {
+            this.unsaid.add(talk.id);
+            continue;
+          }
+        } else if (talk.isEmoji || !chatter.saying(talk.seatIndex, talk.text, now)) chatter.claim(talk.id, talk.seatIndex, PERSON, now);
+      }
       this.saidAt[talk.seatIndex] = this.serverNow();
     }
     this.sayAll();
   }
+
+  /** AI reactions that came while another bubble was up: never shown */
+  private readonly unsaid = new Set<string>();
 
   private sayAll(): void {
     const list = this.talking;
@@ -563,7 +590,7 @@ export class Match {
       this.plates?.say(k, [
         ...list
           // (the player's own is said beside the button it comes from: MatchHud)
-          .filter((talk) => k !== 0 && this.at(talk.seatIndex) === k)
+          .filter((talk) => k !== 0 && this.at(talk.seatIndex) === k && !this.unsaid.has(talk.id))
           .map((talk) => {
             const reaction = reactionOf(talk.text);
             return { id: talk.id, icon: reaction?.icon ?? null, text: reaction ? this.t(reaction.zh, reaction.en) : plainLine(talk.text) };
@@ -662,7 +689,7 @@ export class Match {
         if (gone) this.absent.add(seat.seat);
         else this.absent.delete(seat.seat);
         const name = this.nameOf(seat.seat);
-        if (seat.alive) this.said = { text: gone ? this.t(`${name}掉线了，AI 先代打`, `${name} lost connection. AI fills in`) : this.t(`${name}回来了`, `${name} is back`), until: this.clock + 2.4 };
+        if (seat.alive) this.said = { text: gone ? this.t(`${name} 掉线了，AI 代打`, `${name} lost connection. AI plays for them`) : this.t(`${name} 回来了`, `${name} is back`), until: this.clock + 2.4 };
       }
       if (seat.alive && !this.away(k)) this.others.show(this.clock, table, k, seat.seat, gone, cards && checking !== seat.seat);
       else table.performers[k].attend(null);
@@ -691,6 +718,8 @@ export class Match {
     const mine = `${state?.phase === 'playing' && state.turnSeat === this.mySeat} ${this.timeLeft !== null}`;
     if (mine !== this.mine && mine.includes('true')) tableTalk.hold('turn', 1000);
     this.mine = mine;
+    // (while the player decides: one line of the others at most, and nothing under the breath: chatter.ts)
+    chatter.deciding(this.live && state && mine.includes('true') ? `${state.roomId} ${state.round} ${state.phase} ${state.deadlineMs}` : null);
     if (!this.live || !table || !state) {
       if (this.voicesFor) voices.stop();
       this.voicesFor = '';
@@ -1022,11 +1051,9 @@ export class Match {
         table.fans[0].choose([]);
       }
       table.playCards(k, state.lastPlay.count, picks?.length === state.lastPlay.count ? picks : undefined);
-      const [who, count, card] = [this.nameOf(state.lastPlay.seat), state.lastPlay.count, I18N[this.lang].cards[state.targetCard]];
-      if (k === 0 && !picks && this.clock - this.playedAt > 8) this.said = { text: this.t(`时间到，替你扣了 ${count} 张`, `Time's up. ${count} played for you`), until: this.clock + 2.4 };
-      if (k !== 0) {
-        this.said = { text: this.t(`${who}扣了 ${count} 张，说是${card}`, `${who} put down ${count}, claiming ${card}`), until: this.clock + 2.2 };
-      }
+      const count = state.lastPlay.count;
+      // (somebody else's play is not said over the bar: the mark over their head has it, see peopleFrame)
+      if (k === 0 && !picks && this.clock - this.playedAt > 8) this.said = { text: this.t(`超时，自动出了 ${count} 张`, `Time's up: ${count} played for you`), until: this.clock + 2.4 };
       this.log('play', k, String(state.lastPlay.count));
     }
 
@@ -1068,7 +1095,7 @@ export class Match {
         this.turnBack(by);
         this.log('pick', by, String(k));
         const [from, to] = [this.nameOf(chose), this.nameOf(punished)];
-        this.said = { text: by === 0 ? (chosenByMe ? this.t(`你点了${to}受罚`, `You picked ${to}`) : this.t(`时间到，替你点了${to}受罚`, `Time's up. ${to} was picked for you`)) : k === 0 ? this.t(`${from}点了你受罚`, `${from} picked you`) : this.t(`${from}点了${to}受罚`, `${from} picked ${to}`), until: this.clock + 2 };
+        this.said = { text: by === 0 ? (chosenByMe ? this.t(`你选了${to}受罚`, `You picked ${to}`) : this.t(`超时，自动选了${to}受罚`, `Time's up: ${to} picked for you`)) : k === 0 ? this.t(`${from} 选了你受罚`, `${from} picked you`) : this.t(`${from} 选了${to}受罚`, `${from} picked ${to}`), until: this.clock + 2 };
       }
     }
 
@@ -1215,7 +1242,7 @@ export class Match {
       table.performers.forEach((other, i) => i !== k && other.notice(table.eyesAt[k], 3.5));
       if (hit) {
         this.dipLamp();
-        if (!mine) this.said = { text: this.t(`${name}中招，今晚加班`, `${name} got it: overtime tonight`), until: this.clock + 3.2 };
+        if (!mine) this.said = { text: this.t(`${name} 中招了，今晚加班`, `${name} got it: overtime tonight`), until: this.clock + 3.2 };
         this.stage.shake(0.012);
       }
       // the body: the breath let out, or the swallow before it sinks in
@@ -1224,7 +1251,7 @@ export class Match {
     table.after(showAt + read, () => {
       table.putPhone(k);
       // (the player's own: the phone has said it; the line comes as it goes down and the body takes over)
-      if (hit && mine) this.said = { text: this.t('中招了，今晚加班', 'You got it: overtime tonight'), until: this.clock + 4 };
+      if (hit && mine) this.said = { text: this.t('你中招了，今晚加班', 'You got it: overtime tonight'), until: this.clock + 4 };
       table.after(0.75, () => {
         this.screens[k]?.show({ kind: 'idle' });
         if (this.glowSeat === k) this.glowSeat = -1;
@@ -1696,7 +1723,7 @@ export class Match {
     else if (!this.usable(item)) {
       const { zh, en, line } = ITEM_TEXT[item];
       const { state } = this;
-      const why = state?.items?.used[this.mySeat] ? { zh: '每轮只能用一个道具', en: 'One a round' } : state && isMoment(state, this.mySeat, item) ? { zh: '现在用不了', en: 'Not possible now' } : whenOf(item);
+      const why = state?.items?.used[this.mySeat] ? { zh: '每轮只能用 1 个道具', en: 'One item a round' } : state && isMoment(state, this.mySeat, item) ? { zh: '现在用不了', en: 'Not possible now' } : whenOf(item);
       this.said = { text: this.t(`${zh}：${line.zh}。${why.zh}`, `${en}: ${line.en}. ${why.en}`), until: this.clock + 4 };
     } else {
       this.arm = item;
@@ -1925,7 +1952,8 @@ export class Match {
       card: (card) => I18N[this.lang].cards[card],
       app: (app) => APP_NAMES[app as WorkAppId][this.lang],
     });
-    const before = event.item === 'stamp' && by !== 0 && this.said ? `${this.said.text}${this.t('，', ', ')}` : event.item === 'stamp' ? this.t('你这一手', 'Your play is ') : '';
+    // (a seal comes with a play, which is not said over the bar: the line says whose it is)
+    const before = event.item === 'stamp' && by !== 0 ? this.t(`${this.nameOf(event.seats[0])} `, `${this.nameOf(event.seats[0])}'s play is `) : event.item === 'stamp' ? this.t('你这一手', 'Your play is ') : '';
     this.said = { text: before + line, until: this.clock + (event.item === 'stamp' || target === 0 ? 3.6 : 3) };
     this.log('item', by, `${event.item}${target === null ? '' : ` on ${target}`}${event.void ? ' void' : ''}`);
     if (event.item === 'boss_call' && target !== null) {
@@ -1946,7 +1974,7 @@ export class Match {
       waits?.();
       if (event.item === 'change') this.said = { text: said!.text, until: this.clock + 3 };
     });
-    if (acted && event.item === 'change') this.said = { text: by === 0 ? this.t('递出一张需求变更单', 'You filed a change request') : this.t(`${this.nameOf(event.seats[0])}递来一张需求变更单`, `${this.nameOf(event.seats[0])} filed a change request`), until: this.clock + 4 };
+    if (acted && event.item === 'change') this.said = { text: by === 0 ? this.t('你用了需求变更单', 'You filed a change request') : this.t(`${this.nameOf(event.seats[0])} 用了需求变更单`, `${this.nameOf(event.seats[0])} filed a change request`), until: this.clock + 4 };
     if (event.item === 'fruit' && target !== null && !acted) table.aside(by, 'stare', { target, intensity: 1, seconds: 2.2 });
     if (event.item === 'jammer' && !acted) {
       this.layPhone(by);
@@ -2107,14 +2135,14 @@ export class Match {
     if (this.undealt || state.phase === 'item_shown') return [];
     const { arm } = this;
     if (!arm || arm === 'stamp' || !this.usable(arm)) return null;
-    const off: ActionPrompt = { id: 'item:off', label: this.t('先不用', 'Not now'), key: { code: 'Escape', cap: 'Esc' }, icon: 'close', thumb: 'left' };
+    const off: ActionPrompt = { id: 'item:off', label: this.t('取消', 'Cancel'), key: { code: 'Escape', cap: 'Esc' }, icon: 'close', thumb: 'left' };
     if (this.pointing && this.picker) return [...this.picker.prompts(), { ...off, thumb: undefined }];
     if (arm === 'change') {
       return [...otherCards(state.targetCard).map((card, i): ActionPrompt => ({ id: `item:card:${card}`, label: I18N[this.lang].cards[card], key: { code: `Digit${i + 1}`, cap: String(i + 1) }, icon: 'change' })), off];
     }
     const ready = arm !== 'shredder' || (this.picks.length === 1 && this.inSync());
     return [
-      { id: 'item:use', label: arm === 'shredder' ? this.t('碎掉', 'Shred it') : this.t('用掉', 'Use it'), key: { code: 'Space', cap: this.t('空格', 'Space') }, icon: ITEM_TEXT[arm].icon, state: ready ? 'primary' : 'dim' },
+      { id: 'item:use', label: arm === 'shredder' ? this.t('碎掉', 'Shred it') : this.t('使用', 'Use it'), key: { code: 'Space', cap: this.t('空格', 'Space') }, icon: ITEM_TEXT[arm].icon, state: ready ? 'primary' : 'dim' },
       off,
     ];
   }
@@ -2135,19 +2163,18 @@ export class Match {
   }
 
   /** What the line over the bar says in the item mode; null when it is the usual. */
-  private itemNote(touch: boolean): string | null {
+  private itemNote(): string | null {
     const { state, arm } = this;
     if (!state?.items) return null;
-    if (this.dropping) return this.t(`道具最多留 ${ITEM_HOLD_MAX} 个，丢掉哪个？`, `You can keep ${ITEM_HOLD_MAX}. Which one goes?`);
-    if (state.phase === 'item_discard') return this.t(`有人道具超过 ${ITEM_HOLD_MAX} 个，正在挑一个丢掉`, 'Somebody holds too many and drops one');
-    if (this.breaking) return this.player?.items?.onBreak ? this.t('选了躲一轮，等发牌', 'You sit this one out') : this.t('马上发牌，用厕纸躲一轮吗？', 'Cards are coming. Sit this one out?');
+    if (this.dropping) return this.t(`道具最多 ${ITEM_HOLD_MAX} 个：选 1 个丢掉`, `Keep ${ITEM_HOLD_MAX} at most: drop one`);
+    if (state.phase === 'item_discard') return this.t(`有人道具超过 ${ITEM_HOLD_MAX} 个，正在丢掉 1 个`, 'Somebody holds too many and drops one');
+    if (this.breaking) return this.player?.items?.onBreak ? this.t('已选躲一轮，等发牌', 'You sit this one out') : this.t('马上发牌：用厕纸躲一轮吗？', 'Cards are coming: sit this one out?');
     if (state.phase === 'item_break') return this.t('马上发牌', 'Cards are coming');
-    const choose = touch ? this.t('点一个人', 'Tap somebody') : this.t('看向谁，按空格就点谁', 'Look at somebody, Space to pick');
-    if (this.aiming) return { fruit: this.t(`偷看谁的牌？${choose}`, `Whose hand? ${choose}`), pot: this.t(`这次查手机甩给谁？${choose}`, `Who gets it? ${choose}`), boss_call: this.t(`让老板打给谁？${choose}`, `Who gets the call? ${choose}`) }[this.aiming as 'fruit' | 'pot' | 'boss_call'];
+    if (this.aiming) return { fruit: this.t('怪果：选一个人偷看手牌', 'Odd Fruit: whose hand?'), pot: this.t('黑锅：选一个人替你查手机', 'Pass the buck: who checks instead?'), boss_call: this.t('老板来电：选一个人', 'Boss call: who gets it?') }[this.aiming as 'fruit' | 'pot' | 'boss_call'];
     if (!arm || !this.usable(arm)) return null;
-    if (arm === 'change') return this.t('真牌改成哪种？', 'Which card is the true one now?');
-    if (arm === 'shredder') return this.picks.length ? this.t('碎掉这一张？', 'Shred this one?') : this.t('点一张要碎掉的牌', 'Choose the card to shred');
-    if (arm === 'stamp') return this.picks.length ? this.t(`已选 ${this.picks.length} 张，盖章打出去`, `${this.picks.length} chosen, sealed`) : this.t(`选 1 到 ${this.most} 张，盖章打出`, `Sealed play: choose 1 to ${this.most} cards`);
+    if (arm === 'change') return this.t('需求变更单：选新的真牌', 'Change Request: choose the true card');
+    if (arm === 'shredder') return this.picks.length ? this.t('碎纸机：碎掉这 1 张？', 'Shredder: shred this one?') : this.t('碎纸机：选 1 张手牌', 'Shredder: choose a card');
+    if (arm === 'stamp') return this.picks.length ? this.t(`已选 ${this.picks.length} 张，点「盖章出牌」`, `${this.picks.length} chosen`) : this.most === 1 ? this.t('盖章出牌：选 1 张', 'Sealed play: choose 1') : this.t(`盖章出牌：选 1～${this.most} 张`, `Sealed play: choose 1–${this.most}`);
     const { zh, en, line } = ITEM_TEXT[arm];
     return this.t(`${zh}：${line.zh}`, `${en}: ${line.en}`);
   }
@@ -2314,10 +2341,10 @@ export class Match {
     const card = I18N[this.lang].cards[reveal.specialTrigger];
     const text =
       reveal.specialTrigger === 'DEVIL'
-        ? this.t(`掀出【${card}】，除了${mine ? '你' : `出牌的${name}`}，全桌受罚`, `${card} turned up: everyone checks but ${mine ? 'you' : name}`)
+        ? this.t(`有「${card}」！除了${mine ? '你' : `出牌的${name}`}，全桌受罚`, `${card}! Everyone checks but ${mine ? 'you' : name}`)
         : reveal.specialTrigger === 'CHAOS'
-          ? this.t(`掀出【${card}】，全桌受罚，谁也跑不掉`, `${card} turned up: everyone checks, no exceptions`)
-          : this.t(`掀出【${card}】，${mine ? '你来' : `出牌的${name}`}点一个人受罚`, `${card} turned up: ${mine ? 'you pick' : `${name} picks`} who checks`);
+          ? this.t(`有「${card}」！全桌受罚`, `${card}! Everyone checks`)
+          : this.t(`有「${card}」！${mine ? '你' : `出牌的${name}`}选择谁受罚`, `${card}! ${mine ? 'You pick' : `${name} picks`} who checks`);
     this.said = { text, until: this.clock + 3.6 };
     this.log('special', by, reveal.specialTrigger);
     this.dipLamp();
@@ -2579,25 +2606,24 @@ export class Match {
     const mine = this.live && state?.phase === 'playing' && state.turnSeat === this.mySeat && table !== null && table.fans[0].cards.length > 0;
     if (this.said && this.clock > this.said.until) this.said = null;
     // (with the phone before the player's eyes the phone itself says what to do)
-    const phone = now.can.phone ? this.t('该你查手机了，点「查手机」拿起来', 'Your phone: pick it up and open one unread message') : '';
+    const phone = now.can.phone ? this.t('轮到你查手机', 'Your turn to check the phone') : '';
     const alone = this.picks.some((card) => card.userData.face === 'devil');
     const keys = this.hudRoot.querySelector('[data-input="keys"]') !== null;
     // (on a phone the line has two rows' room: it breaks where the sense does, not before the last word)
-    const turn = keys ? this.t('轮到你了，', 'Your turn: ') : this.t('轮到你了\n', 'Your turn:\n');
-    const pick = turn + (this.most === 1 ? this.t('选 1 张牌', 'choose a card') : this.t(`选 1 到 ${this.most} 张牌`, `choose 1 to ${this.most} cards`)) + (keys ? this.t('（方向键也行）', ' (arrow keys work too)') : '');
+    const turn = keys ? this.t('轮到你出牌：', 'Your turn: ') : this.t('轮到你出牌：\n', 'Your turn:\n');
+    const pick = turn + (this.most === 1 ? this.t('选 1 张', 'choose 1') : this.t(`选 1～${this.most} 张`, `choose 1–${this.most}`));
     // (chosen in somebody else's turn: kept for the player's own)
-    const ahead = this.picks.length && state?.phase === 'playing' && table?.performers[0].holdingCards ? this.t(`已选 ${this.picks.length} 张，轮到你再出`, `${this.picks.length} chosen. Play them on your turn`) : '';
-    const chosen = alone ? I18N[this.lang].devilSoloHint : this.t(`已选 ${this.picks.length} 张，点「出牌」扣下`, `${this.picks.length} chosen`);
-    const touch = this.hudRoot.querySelector('[data-input="touch"]') !== null;
+    const ahead = this.picks.length && state?.phase === 'playing' && table?.performers[0].holdingCards ? this.t(`已选 ${this.picks.length} 张，轮到你时出牌`, `${this.picks.length} chosen. Play them on your turn`) : '';
+    const chosen = alone ? I18N[this.lang].devilSoloHint : this.t(`已选 ${this.picks.length} 张，点「出牌」`, `${this.picks.length} chosen`);
     const choose = this.pointing
-      ? `${touch ? this.t('点一个人去查手机', 'Tap the one who checks') : this.t('看向谁，按空格就点谁去查手机', 'Look at the one who checks, Space to pick')}`
-      : this.live && state?.phase === 'choose_target' && state.chooserSeat !== null && state.chooserSeat !== this.mySeat ? this.t(`${this.nameOf(state.chooserSeat)}在挑谁受罚`, `${this.nameOf(state.chooserSeat)} is choosing`) : '';
-    const itemNote = this.live ? this.itemNote(touch) : null;
+      ? this.t('选一个人查手机', 'Choose who checks')
+      : this.live && state?.phase === 'choose_target' && state.chooserSeat !== null && state.chooserSeat !== this.mySeat ? this.t(`${this.nameOf(state.chooserSeat)} 正在选谁受罚`, `${this.nameOf(state.chooserSeat)} is choosing`) : '';
+    const itemNote = this.live ? this.itemNote() : null;
     // (a choice about an item that is the player's to make goes before what has just been said)
     const deciding = this.live && (this.dropping || this.breaking);
     const sealed = mine && state?.items?.stamped === true && state.lastPlay?.seat !== this.mySeat;
-    const outAsk = this.outStage() === 'ask' ? this.t('多看一会，还是先去加班？加班费照发，这局打完到账', 'Watch a bit, or off to work? Pay comes when the match ends') : '';
-    const text = outAsk ? outAsk : itemNote && (deciding || this.arm) ? itemNote : this.pointing ? choose : this.said ? this.said.text : itemNote ? itemNote : this.dice ? this.dice.note() : choose ? choose : phone ? phone : this.live && state?.phase !== 'ended' && this.away(0) ? this.t('你躲在洗手间，这轮不出牌也不受罚', 'You are in the restroom. Not your round') : this.sent ? '' : !mine ? ahead : !now.holdingCards && !this.table?.performers[0].holdingCards ? this.t('轮到你了，先举牌', 'Your turn: pick up your cards') : this.picks.length ? chosen : sealed ? this.t('上一手盖了公章，不能质疑，只能接着出', 'Sealed: you can only play on') : pick;
+    const outAsk = this.outStage() === 'ask' ? this.t('多看一会，还是先去加班？加班费在本局结束后结算', 'Watch a bit, or off to work? Pay comes when the match ends') : '';
+    const text = outAsk ? outAsk : itemNote && (deciding || this.arm) ? itemNote : this.pointing ? choose : this.said ? this.said.text : itemNote ? itemNote : this.dice ? this.dice.note() : choose ? choose : phone ? phone : this.live && state?.phase !== 'ended' && this.away(0) ? this.t('你在洗手间，本轮不出牌，也不受罚', 'You are in the restroom this round') : this.sent ? '' : !mine ? ahead : !now.holdingCards && !this.table?.performers[0].holdingCards ? this.t('轮到你出牌：先举牌', 'Your turn: pick up your cards') : this.picks.length ? chosen : sealed ? this.t('上家盖了公章：不能质疑，只能出牌', 'Sealed: no call, play on') : pick;
     if (this.noteText.textContent !== text) this.noteText.textContent = text;
     // (with the player's head back the faces are low in the picture: the line goes up to the dark over them)
     this.note.toggleAttribute('data-high', this.stage.lookGoal.pitch < -0.2);
@@ -2660,10 +2686,12 @@ export class Match {
         this.noticeDown();
         this.notice = null;
       } else if (this.notice?.up && this.clock - this.notice.at >= NOTICE_HOLD) this.noticeDown();
-      // (it ends with the think it was said in)
-      if (this.muttering && (this.clock >= this.muttering.until || !this.live || this.thinking.current !== this.muttering.think)) {
-        // (the think is over: what is still heard of it fades out too)
-        if (!this.live || this.thinking.current !== this.muttering.think) mutterEnd(this.muttering.seat);
+      // (it ends with the think it was said in, or gives way at once to anything else that is said: chatter.ts)
+      const cut = this.muttering !== null && !chatter.isUp(this.muttering.id, performance.now()) && this.clock < this.muttering.until - 0.3;
+      if (this.muttering && (this.clock >= this.muttering.until || !this.live || this.thinking.current !== this.muttering.think || cut)) {
+        // (the think is over, or it was cut short: what is still heard of it fades out too)
+        if (!this.live || this.thinking.current !== this.muttering.think || cut) mutterEnd(this.muttering.seat);
+        chatter.end(this.muttering.id, performance.now());
         this.muttering = null;
         this.sayAll();
       }
@@ -2673,6 +2701,7 @@ export class Match {
       this.speedNow = this.quickFrame();
       table.quicken(this.speedNow);
       table.step(dt);
+      this.trueCardFrame(dt, table);
       this.stage.render(dt, this.menuFrame?.(dt) ?? table.eye, 0);
     } else {
       this.stage.render(dt, this.menuFrame?.(dt) ?? this.idleEye, 0);
@@ -2770,6 +2799,30 @@ export class Match {
   }
 
   /**
+   * The round's true card, over the middle of the table, on a computer (keys and pointer): said there and not in the status line.
+   * On a touch screen it stays in the status line, where small letters can be read. It is there from the deal on, while the
+   * round is played; it goes up out of the way when the cards are turned over, a phone is checked, the phone is before the
+   * player's eyes, and when the match is over. In the dice game there is none.
+   */
+  private trueCardFrame(dt: number, table: Table): void {
+    const { state } = this;
+    const desk = this.live && state !== null && state.gameMode !== 'dice' && !this.dice && this.hudRoot.querySelector('[data-input="keys"]') !== null;
+    if (desk !== this.status.hasAttribute('data-desk')) {
+      this.status.toggleAttribute('data-desk', desk);
+      // (the line is measured again without it, or with it)
+      this.statusKey = '';
+    }
+    const card = desk && this.shown?.dealt && !this.undealt && state.round > 0 ? (this.ruled.card ?? state.targetCard) : null;
+    const wanted = card !== null && state?.phase === 'playing' && this.lookBefore === null && !this.notice?.up;
+    this.trueCard.update(dt, card, this.lang === 'en', wanted, table.feltTop, table.eye);
+  }
+
+  /** For checks: the true card over the table, and where it is on the screen (CSS pixels). */
+  trueCardOnScreen(): { shown: number; card: string | null; box: { left: number; top: number; right: number; bottom: number } | null } {
+    return { ...this.trueCard.state, box: this.trueCard.box(this.stage.camera, this.stage.renderer.domElement.getBoundingClientRect()) };
+  }
+
+  /**
    * The status line and the people's plates, every frame. They say what the scene has shown, never what the match
    * already knows: a check that is still being read, a count that is still running.
    */
@@ -2810,7 +2863,10 @@ export class Match {
     const quick = people.length > 0 && people.every((seat) => (dice ? dice.gone[seat.seat] : this.gone[seat.seat]));
     const { items } = state ?? {};
     const undealt = this.undealt;
-    const key = on ? `${this.lang}|${quick}|${undealt}|${items ? `${ruled.way}${ruled.urges}` : ''}|${round}|${card}|${this.pile}|${bid ? `${bid.quantity}x${bid.face}x${bid.seat}` : ''}|${dice?.dice ?? ''}` : '';
+    // (the last play is not said here: it is the mark over the head of whoever made it, below. Nor what lies on the table: the
+    // cards lie there, and how many does not decide anything)
+    const truth = live ? (ruled.card ?? state.targetCard) : null;
+    const key = on ? `${this.lang}|${quick}|${undealt}|${items ? `${ruled.way}${ruled.urges}` : ''}|${round}|${card}|${truth}|${bid ? `${bid.quantity}x${bid.face}x${bid.seat}` : ''}|${dice?.dice ?? ''}` : '';
     if (key !== this.statusKey) {
       this.statusKey = key;
       this.status.hidden = !on;
@@ -2818,20 +2874,26 @@ export class Match {
       if (on) {
         const what = make('span', 'v2-status__what');
         if (undealt) what.append(make('em', '', this.t('还没发牌', 'not dealt yet')));
-        else if (!dice) what.append(...(this.lang === 'zh' ? [make('em', '', '真牌')] : []), card);
-        else if (bid) {
+        else if (!dice) {
+          // (the true card as a little card of its own colours, under the name it has on the cards)
+          const face = make('b', 'v2-status__card', card);
+          face.dataset.card = truth ?? '';
+          what.append(make('em', '', this.t('本轮真牌', 'True card')), face);
+        } else if (bid) {
           what.append(this.t(`${bid.quantity} 个`, `${bid.quantity} ×`));
           what.insertAdjacentHTML('beforeend', dieSvg(bid.face));
           what.append(make('em', '', this.at(bid.seat) === 0 ? this.t('你叫的', 'your bid') : this.t(`${this.nameOf(bid.seat)}叫的`, this.nameOf(bid.seat))));
-        } else what.append(make('em', '', this.t('还没人叫', 'no bid yet')));
-        this.status.replaceChildren(
+        } else what.append(make('em', '', this.t('还没人叫点', 'no bid yet')));
+        const row = make('div', 'v2-status__row');
+        row.append(
           make('span', 'v2-status__round', this.t(`第 ${round} 轮`, `Round ${round}`)),
           what,
-          make('span', 'v2-status__pile', dice ? this.t(`全桌 ${dice.dice} 颗骰子`, `${dice.dice} dice`) : this.t(`桌上 ${this.pile} 张`, `${this.pile} on the table`)),
-          ...(items && ruled.way === -1 && !undealt ? [make('span', 'v2-status__pile', this.t('出牌顺序掉头', 'reversed'))] : []),
+          ...(dice ? [make('span', 'v2-status__pile v2-status__count', this.t(`全桌 ${dice.dice} 颗骰子`, `${dice.dice} dice`))] : []),
+          ...(items && ruled.way === -1 && !undealt ? [make('span', 'v2-status__pile', this.t('出牌顺序反转', 'reversed'))] : []),
           ...(items && ruled.urges ? [make('span', 'v2-status__pile', this.t(`受罚多点开 ${ruled.urges} 条`, `urgent +${ruled.urges}`))] : []),
-          ...(quick ? [make('span', 'v2-status__quick', this.t('剩下的都是 AI，快进中', 'Only AI left, playing it fast'))] : []),
+          ...(quick ? [make('span', 'v2-status__quick', this.t('只剩 AI，快进中', 'Only AI left: fast forward'))] : []),
         );
+        this.status.replaceChildren(row);
         document.documentElement.style.setProperty('--v2-status-end', `${this.status.offsetLeft + this.status.offsetWidth}px`);
         this.statusSize = { w: this.status.offsetLeft + this.status.offsetWidth, h: this.status.offsetTop + this.status.offsetHeight + 6 };
       } else this.statusSize = { w: 0, h: 0 };
@@ -2843,25 +2905,43 @@ export class Match {
     const looked = this.hovered ?? (this.clock - this.turnedAt < 2.5 ? (this.picker?.inView() ?? null) : null);
     // (somebody else's time is only spoken of when there is little of it; an AI player has none)
     const rest = live && state.deadlineMs > 0 ? Math.ceil((state.deadlineMs - Date.now() - (this.player?.offsetMs ?? 0)) / 1000) : 99;
+    // (cards: the last play of the round stays over whoever made it until the next one, or until it is called; lit while it is the
+    // player's to answer. Seen once all of it lies on the table)
+    const playing = live && !dice && !undealt && (state.phase === 'playing' || state.phase.startsWith('item_'));
+    const last = playing && state.lastPlay && this.shown?.round === state.round ? state.lastPlay : null;
+    const answer = playing && last !== null && last.seat !== this.mySeat && state.phase === 'playing' && state.turnSeat === this.mySeat && !state.items?.stamped;
     this.seatsInOrder().forEach((seat, k) => {
       const mine = k === 0;
       const off = seat !== undefined && !seat.bot && !mine && this.absent.has(seat.seat) && seat.alive;
-      const up = live && seat !== undefined && state.phase !== 'ended' && (this.all || off || (!mine && (marked !== null ? marked === k : (turn !== null && this.at(turn) === k) || looked === k)));
+      const theirs = turn !== null && this.at(turn) === k;
+      // (the whole plate only when it is asked for: Tab or the button, the pointer on somebody, the view just turned to them, whom the
+      // player chooses; and whoever is offline. In the dice game also whose turn it is)
+      const up = live && seat !== undefined && state.phase !== 'ended' && (this.all || off || (!mine && (marked !== null ? marked === k : (dice !== null && theirs) || looked === k)));
+      const hand = table?.fans[k].cards.length ?? 0;
       let facts: PersonFacts | null = null;
       if (up && seat) {
         const out = dice ? dice.gone[seat.seat] : this.gone[seat.seat];
         facts = {
           name: mine ? this.t('你', 'You') : this.nameOf(seat.seat),
-          cards: dice ? null : (table?.fans[k].cards.length ?? 0),
+          cards: dice ? null : this.lang === 'zh' ? ['手牌 ', hand, ' 张'] : ['', hand, ' in hand'],
           unread: dice ? null : (this.unread[seat.seat] ?? APPS.length),
           cans: dice ? (dice.cans[seat.seat] ?? 0) : null,
           items: items ? (items.counts[seat.seat] ?? 0) : null,
           off: off ? this.t('掉线', 'offline') : '',
-          left: !mine && !seat.bot && !off && turn !== null && this.at(turn) === k && rest <= 15 ? Math.max(0, rest) : null,
+          left: dice && !mine && !seat.bot && !off && theirs && rest <= 15 ? Math.max(0, rest) : null,
           out: out ? this.t('留下加班', 'staying') : this.away(k) ? this.t('在洗手间', 'in the restroom') : '',
         };
       }
       plates.show(k, facts, marked === k);
+      // the two marks over a head, cards only: the last play (how many, how many are left), and whose turn it is
+      const there = live && !dice && !mine && seat !== undefined && state.phase !== 'ended';
+      plates.mark(k, {
+        play:
+          there && last !== null && this.at(last.seat) === k && !table!.playing(k)
+            ? { played: this.lang === 'zh' ? ['出 ', last.count, ''] : ['', last.count, ' played'], left: this.lang === 'zh' ? ['剩 ', hand, ''] : ['', hand, ' left'], lit: answer }
+            : null,
+        turn: there && !undealt && theirs ? { left: !seat.bot && !off && rest <= 15 ? Math.max(0, rest) : null } : null,
+      });
     });
     if (this.clock - this.cornerAt > 0.25) {
       // (the page's own buttons, top right)
@@ -2905,6 +2985,7 @@ export class Match {
       help: this.help.said,
       at: this.clock,
       plates: this.plates?.read() ?? [],
+      marks: this.plates?.marks() ?? [],
       status: this.status.hidden ? '' : this.status.innerText.replace(/\s+/g, ' '),
       time: this.note.hidden || this.noteTime.hidden ? '' : this.noteTime.textContent,
       pointing: this.pointing ? (this.picker?.current?.k ?? 0) : null,
@@ -2998,6 +3079,12 @@ export class Match {
       table.diceSets.forEach((set, k) => add(`cup ${k}`, set.cup.getWorldPosition(at)));
       add('bid', at.set(0, table.feltTop + 0.03, 0));
     }
+    // (the true card over the table, while it is up: its words and its middle)
+    const held = this.trueCard.box(camera, box);
+    if (held) {
+      const x = Math.round((held.left + held.right) / 2);
+      for (const y of [held.top + 6, (held.top + held.bottom) / 2 + 6]) if (x > 0 && x < box.width && y > 0 && y < box.height) list.push({ what: 'true card', x, y: Math.round(y) });
+    }
     return list;
   }
 
@@ -3036,6 +3123,8 @@ export class Match {
       if (one) list.push(one);
     }
     for (const { left, top, right, bottom } of this.flat?.boxes() ?? []) list.push({ left, top, right, bottom });
+    const held = this.trueCard.box(camera, screen);
+    if (held) list.push(held);
     return list;
   }
 

@@ -10,18 +10,24 @@
   pointer-events: none;
 }
 
-/* ---- top left: round, the card or bid that counts, what lies on the table ---- */
+/* ---- top left: round, the card or bid that counts, the item mode's state (the last play is the mark over a head) ---- */
 .v2-status {
   position: absolute;
   top: calc(var(--xb-s3) + var(--xb-safe-t));
   left: calc(var(--xb-s3) + var(--xb-safe-l));
   display: flex;
-  align-items: center;
-  height: calc(26 * var(--xb-u));
-  padding: 0 calc(10 * var(--xb-u));
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(4 * var(--xb-u));
+  padding: calc(5 * var(--xb-u)) calc(10 * var(--xb-u));
   border-radius: var(--xb-r-chip);
   font-size: var(--xb-fs-small);
   white-space: nowrap;
+}
+.v2-status__row {
+  display: flex;
+  align-items: center;
+  min-height: calc(24 * var(--xb-u));
 }
 .v2-status[hidden] {
   display: none;
@@ -36,7 +42,7 @@ body:has(.v2-hud[data-slump]) .v2-corner {
   opacity: 0;
   pointer-events: none;
 }
-.v2-status > * + * {
+.v2-status__row > * + * {
   margin-left: var(--xb-s2);
   padding-left: var(--xb-s2);
   border-left: 1px solid var(--xb-line);
@@ -66,6 +72,32 @@ body:has(.v2-hud[data-slump]) .v2-corner {
   color: var(--xb-text-dim);
   font-style: normal;
   font-weight: var(--xb-fw);
+}
+/* (the true card, as a little card in the colours of the real one) */
+.v2-status__card {
+  display: inline-flex;
+  align-items: center;
+  height: calc(22 * var(--xb-u));
+  padding: 0 calc(8 * var(--xb-u));
+  border-radius: calc(3 * var(--xb-u));
+  background: #f4e7d2;
+  color: #7a4a1c;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.5);
+  font-size: calc(15 * var(--xb-u));
+  font-weight: var(--xb-fw-strong);
+  letter-spacing: 0.08em;
+}
+.v2-status__card[data-card='PRD'] {
+  background: #e3ecfb;
+  color: #1f4e9c;
+}
+.v2-status__card[data-card='DDL'] {
+  background: #fdeeda;
+  color: #b85a0a;
+}
+/* (on a computer the true card hangs over the middle of the table, trueCard.ts: it is said there, not here) */
+.v2-status[data-desk] .v2-status__what:has(.v2-status__card) {
+  display: none;
 }
 
 /* ---- the stage's one line over the action bar, with the player's own time ---- */
@@ -175,17 +207,42 @@ body:has(.v2-hud[data-slump]) .v2-corner {
   .v2-hud .xb-ui[data-input='touch']:has(.v2-mark:not([hidden])) .xb-chip {
     order: 0;
   }
-  /* in the dice game that row is for the bid (put together there, and on its plate behind): the line goes up over the tiles */
+  /* in the dice game that row is for the bid (put together there, and on its plate behind): the line goes up over the tiles.
+     The bid keeps to the left of the middle, the number over the faces, so that the player's own cup, low in the middle,
+     stays in view (all in one row it lay over it) */
   .v2-hud .xb-ui[data-input='touch'] .v2-bid {
     display: flex;
     position: absolute;
-    right: var(--v2-tiles);
     bottom: calc(var(--xb-s4) + var(--xb-safe-b));
     left: calc(var(--xb-s4) + var(--xb-safe-l) + 64 * var(--xb-u) + var(--xb-s2));
     box-sizing: border-box;
-    justify-content: center;
-    gap: var(--xb-s1);
+    flex-direction: column;
+    align-items: center;
+    gap: var(--xb-s2);
+    height: auto;
     padding: 0;
+    border: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  /* (each row a glass of its own: the number's, narrower, stays clear of the talk buttons on its left) */
+  .v2-hud .xb-ui[data-input='touch'] .v2-bid__number,
+  .v2-hud .xb-ui[data-input='touch'] .v2-bid__faces {
+    box-sizing: border-box;
+    align-items: center;
+    height: max(48px, calc(46 * var(--xb-u)));
+    padding: 0 var(--xb-s1);
+    border: 1px solid var(--xb-line);
+    border-radius: var(--xb-r-chip);
+    background: var(--xb-glass);
+    -webkit-backdrop-filter: var(--xb-blur);
+    backdrop-filter: var(--xb-blur);
+    box-shadow: var(--xb-shade);
+  }
+  .v2-hud .xb-ui[data-input='touch'] .v2-bid__faces {
+    gap: calc(3 * var(--xb-u));
   }
   .v2-hud .xb-ui[data-input='touch'] .v2-bid[hidden],
   .v2-hud .xb-ui[data-input='touch'] .v2-bid__foot {
@@ -201,14 +258,38 @@ body:has(.v2-hud[data-slump]) .v2-corner {
   /* (small enough to leave the banner over the room its first word) */
   .v2-status {
     top: calc(5px + var(--xb-safe-t));
-    height: calc(20 * var(--xb-u));
-    padding: 0 var(--xb-inset);
+    gap: calc(3 * var(--xb-u));
+    padding: calc(3 * var(--xb-u)) var(--xb-inset);
     font-size: calc(10.5 * var(--xb-u));
     letter-spacing: 0.02em;
   }
-  .v2-status > * + * {
+  .v2-status__row {
+    min-height: calc(20 * var(--xb-u));
+  }
+  .v2-status__row > * + * {
     margin-left: var(--xb-inset);
     padding-left: var(--xb-inset);
+  }
+  .v2-status__card {
+    height: calc(18 * var(--xb-u));
+    padding: 0 calc(6 * var(--xb-u));
+    font-size: calc(12.5 * var(--xb-u));
+  }
+  /* (one row: a second one would come down over the face of whoever sits high on the left) */
+  .v2-status {
+    flex-direction: row;
+    align-items: center;
+  }
+  /* (the plates say what they count in words: as small as the line of the round, so that three fit over the heads) */
+  .v2-who__plate {
+    gap: calc(5 * var(--xb-u));
+    height: calc(20 * var(--xb-u));
+    padding: 0 calc(6 * var(--xb-u));
+    font-size: calc(10.5 * var(--xb-u));
+  }
+  .v2-who__fact .xb-icon {
+    width: calc(12 * var(--xb-u));
+    height: calc(12 * var(--xb-u));
   }
   .v2-status[data-dice] .v2-status__pile {
     display: none;
@@ -324,6 +405,13 @@ body:has(.v2-hud[data-slump]) .v2-corner {
   width: calc(14 * var(--xb-u));
   height: calc(14 * var(--xb-u));
 }
+.v2-who__fact--words {
+  gap: 0;
+  white-space: pre;
+}
+.v2-who__fact--words b {
+  font-weight: var(--xb-fw-strong);
+}
 .v2-who__out {
   color: var(--xb-text-dim);
 }
@@ -372,6 +460,128 @@ body:has(.v2-hud[data-slump]) .v2-corner {
 .v2-who__line--icon .xb-icon {
   width: calc(24 * var(--xb-u));
   height: calc(24 * var(--xb-u));
+}
+
+/* ---- the two marks right over a head (docs/redesign/ui-principles.md): the last play of the round, and whose turn it is. No
+   name and no card: where it stands says whose it is, the table says what. Up fast, gone slowly (Plates OUT_MS) ---- */
+.v2-who__tags {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--xb-s2);
+}
+.v2-who__tags:empty {
+  display: none;
+}
+.v2-who__said:not(:empty) ~ .v2-who__tags,
+.v2-who__plate:not([hidden]) + .v2-who__tags {
+  margin-top: var(--xb-s1);
+}
+/* (played, left in the hand: the numbers stand out of their words) */
+.v2-last {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(7 * var(--xb-u));
+  height: calc(22 * var(--xb-u));
+  padding: 0 calc(8 * var(--xb-u));
+  border-radius: var(--xb-r-chip);
+  color: var(--xb-text-dim);
+  font-size: calc(11 * var(--xb-u));
+  line-height: 1;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+  animation: v2-last-in 120ms var(--xb-ease) backwards;
+  transition: opacity 500ms ease-out, border-color var(--xb-t-fast) linear, box-shadow var(--xb-t-fast) linear;
+}
+.v2-last__count b {
+  color: var(--xb-text);
+  font-size: calc(14 * var(--xb-u));
+  font-weight: var(--xb-fw-strong);
+}
+.v2-last__dot {
+  width: 1px;
+  height: calc(10 * var(--xb-u));
+  background: var(--xb-line-strong);
+}
+/* (it is the player's to answer: this is what they decide on) */
+.v2-last[data-lit] {
+  border-color: var(--xb-accent-line);
+  box-shadow: var(--xb-shade), 0 0 calc(12 * var(--xb-u)) var(--xb-accent-wash);
+}
+.v2-last[data-lit] .v2-last__count b {
+  color: var(--xb-accent);
+}
+/* (whose turn it is: a point down at the head, nothing written; the seconds over it near the end of a person's time) */
+.v2-turn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(2 * var(--xb-u));
+  padding-bottom: calc(2 * var(--xb-u));
+  animation: v2-last-in 120ms var(--xb-ease) backwards;
+  transition: opacity 500ms ease-out;
+}
+.v2-turn__point {
+  width: 0;
+  height: 0;
+  border-top: calc(12.2 * var(--xb-u)) solid var(--xb-text);
+  border-right: calc(9.6 * var(--xb-u)) solid transparent;
+  border-left: calc(9.6 * var(--xb-u)) solid transparent;
+  opacity: 0.9;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75));
+  animation: v2-turn-bob 1.6s ease-in-out infinite;
+}
+.v2-turn__left {
+  color: var(--xb-alert);
+  font-size: calc(12 * var(--xb-u));
+  font-weight: var(--xb-fw-strong);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+.v2-last[data-gone],
+.v2-turn[data-gone] {
+  opacity: 0;
+}
+@keyframes v2-last-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(3 * var(--xb-u)));
+  }
+}
+@keyframes v2-turn-bob {
+  50% {
+    transform: translateY(calc(2 * var(--xb-u)));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2-last,
+  .v2-turn,
+  .v2-turn__point {
+    animation: none;
+  }
+}
+@media (max-height: 480px) {
+  .v2-last {
+    gap: calc(5 * var(--xb-u));
+    height: calc(18 * var(--xb-u));
+    padding: 0 calc(6 * var(--xb-u));
+    font-size: calc(10 * var(--xb-u));
+  }
+  .v2-last__count b {
+    font-size: calc(12 * var(--xb-u));
+  }
+  .v2-last__dot {
+    height: calc(8 * var(--xb-u));
+  }
+  .v2-turn__point {
+    border-top-width: calc(10.4 * var(--xb-u));
+    border-right-width: calc(7.8 * var(--xb-u));
+    border-left-width: calc(7.8 * var(--xb-u));
+  }
+  /* (the one across, fitted in between the others' words: the words alone, the marks are back when they are gone) */
+  .v2-who[data-tight] .v2-who__said:not(:empty) ~ .v2-who__tags {
+    display: none;
+  }
 }
 
 /* (the player's own, asked for with the others: beside the talk button, over it on a touch screen) */

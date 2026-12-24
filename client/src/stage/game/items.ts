@@ -11,23 +11,23 @@ import { make } from '../hud/layer.ts';
 type Words = { zh: string; en: string };
 
 export const ITEM_TEXT: Record<ItemId, Words & { line: Words; icon: IconName }> = {
-  fruit: { zh: '怪果', en: 'Odd Fruit', line: { zh: '偷看一个人的牌。这轮你受罚，至少点开 2 条未读', en: 'See one hand. Lose this round and you open more' }, icon: 'fruit' },
-  tissue: { zh: '厕纸', en: 'Toilet Roll', line: { zh: '躲进洗手间，这一轮不发牌也不受罚', en: 'Hide in the restroom and sit this round out' }, icon: 'tissue' },
+  fruit: { zh: '怪果', en: 'Odd Fruit', line: { zh: '偷看一个人的手牌。本轮受罚时至少点开 2 条未读', en: 'See one hand. Lose this round and you open more' }, icon: 'fruit' },
+  tissue: { zh: '厕纸', en: 'Toilet Roll', line: { zh: '躲进洗手间，本轮不发牌，也不受罚', en: 'Hide in the restroom and sit this round out' }, icon: 'tissue' },
   pot: { zh: '黑锅', en: 'The Buck', line: { zh: '这次查手机甩给另一个人', en: 'Pass it: somebody else opens this message' }, icon: 'pot' },
   jammer: { zh: '信号屏蔽器', en: 'Signal Jammer', line: { zh: '查手机时少点开一条未读', en: 'One message you do not have to open' }, icon: 'jammer' },
-  stamp: { zh: '公章', en: 'Company Seal', line: { zh: '盖章出牌，下家就不能质疑', en: 'Seal your play: the next one cannot call it' }, icon: 'stamp' },
-  change: { zh: '需求变更单', en: 'Change Request', line: { zh: '把这一轮的真牌改成另一种', en: 'Make another card the true one this round' }, icon: 'change' },
-  shredder: { zh: '碎纸机', en: 'Shredder', line: { zh: '碎掉一张手牌，不用出，也不用报', en: 'Destroy one of your cards, no claim made' }, icon: 'shredder' },
-  boss_call: { zh: '老板来电', en: 'Boss Calling', line: { zh: '让一个人手机上两条安全的未读变成已读', en: 'Two safe messages on somebody\'s phone get read' }, icon: 'bossCall' },
-  chair: { zh: '转椅', en: 'Swivel Chair', line: { zh: '这一轮接下来倒着出牌', en: 'Play goes the other way for this round' }, icon: 'chair' },
-  urge: { zh: '催办单', en: 'Urgent Notice', line: { zh: '这轮受罚的人多点开一条未读', en: 'Whoever loses this round opens one more' }, icon: 'urge' },
+  stamp: { zh: '公章', en: 'Company Seal', line: { zh: '盖章出牌，下家不能质疑', en: 'Seal your play: the next one cannot call it' }, icon: 'stamp' },
+  change: { zh: '需求变更单', en: 'Change Request', line: { zh: '把本轮真牌改成另一种', en: 'Make another card the true one this round' }, icon: 'change' },
+  shredder: { zh: '碎纸机', en: 'Shredder', line: { zh: '碎掉 1 张手牌，不算出牌', en: 'Destroy one of your cards, no claim made' }, icon: 'shredder' },
+  boss_call: { zh: '老板来电', en: 'Boss Calling', line: { zh: '把一个人手机上 2 条安全的未读变成已读', en: 'Two safe messages on somebody\'s phone get read' }, icon: 'bossCall' },
+  chair: { zh: '转椅', en: 'Swivel Chair', line: { zh: '本轮出牌顺序反转', en: 'Play goes the other way for this round' }, icon: 'chair' },
+  urge: { zh: '催办单', en: 'Urgent Notice', line: { zh: '本轮受罚的人多点开一条未读', en: 'Whoever loses this round opens one more' }, icon: 'urge' },
 };
 
 const WHEN: Record<ItemMoment, Words> = {
   before_deal: { zh: '发牌前用', en: 'Before the deal' },
-  before_play: { zh: '轮到你出牌前用', en: 'On your turn' },
-  with_play: { zh: '出牌时用', en: 'With your play' },
-  before_phone: { zh: '轮到你查手机时用', en: 'Before you open one' },
+  before_play: { zh: '你出牌前用', en: 'On your turn' },
+  with_play: { zh: '你出牌时用', en: 'With your play' },
+  before_phone: { zh: '你查手机前用', en: 'Before you open one' },
 };
 
 export const momentOf = (item: ItemId): ItemMoment => ITEMS.find(({ id }) => id === item)!.moment;
@@ -74,34 +74,36 @@ export function eventLine(event: ItemEvent, say: { t(zh: string, en: string): st
   const [by] = event.seats;
   const mine = by === me;
   const who = mine ? t('你', 'You') : name(by);
+  // (a name that starts the line stands apart from what follows, as in the lines of the plays)
+  const lead = mine ? '你' : `${name(by)} `;
   const { target } = event;
   const whom = target === null ? '' : target === me ? t('你', 'you') : name(target);
   switch (event.item) {
     case 'fruit':
-      return t(`${who}吃下怪果，看光了${whom}的牌`, `${who} ate the Odd Fruit and saw ${target === me ? 'your' : `${whom}'s`} hand`);
+      return t(`${lead}用怪果偷看了${whom}的手牌`, `${who} ate the Odd Fruit and saw ${target === me ? 'your' : `${whom}'s`} hand`);
     case 'tissue': {
-      if (event.void) return t('想躲洗手间的人太多，谁也没躲成', 'Too many wanted out. Nobody got away');
+      if (event.void) return t('用厕纸的人太多，本轮厕纸全部失效', 'Too many wanted out. Nobody got away');
       const all = event.seats.map((seat) => (seat === me ? t('你', 'You') : name(seat)));
-      return t(`${all.join('、')}躲进了洗手间，这一轮不发牌也不受罚`, `${all.join(' and ')} ${all.length > 1 || mine ? 'are' : 'is'} in the restroom this round`);
+      return t(`${all.length === 1 && mine ? '你' : `${all.join('、')} `}躲进洗手间，本轮不发牌，也不受罚`, `${all.join(' and ')} ${all.length > 1 || mine ? 'are' : 'is'} in the restroom this round`);
     }
     case 'pot':
-      return t(`${who}甩出黑锅，改由${whom}查手机`, `${who} passed the buck to ${whom}`);
+      return t(`${lead}用了黑锅，改由${whom}查手机`, `${who} passed the buck to ${whom}`);
     case 'jammer':
-      return t(`${who}开了信号屏蔽器，少点开一条未读`, `${who} jammed it: this one stays unread`);
+      return t(`${lead}用了信号屏蔽器，少点开一条未读`, `${who} jammed it: this one stays unread`);
     case 'stamp':
       return t('盖了公章，下家不能质疑', 'sealed: it cannot be called');
     case 'change':
-      return t(`${who}递了变更单，真牌改成${say.card(event.card!)}`, `${who} filed a change: it is ${say.card(event.card!)} now`);
+      return t(`${lead}用了需求变更单，真牌改成「${say.card(event.card!)}」`, `${who} filed a change: it is ${say.card(event.card!)} now`);
     case 'shredder':
-      return t(`${who}碎掉了一张手牌`, `${who} shredded a card`);
+      return t(`${lead}用碎纸机碎掉了 1 张手牌`, `${who} shredded a card`);
     case 'boss_call': {
       const apps = (event.apps ?? []).map(say.app).join(t('、', ', '));
-      return t(`${who}让老板打给${whom}，${whom}的 ${apps} 变成已读`, `The boss called ${whom}: ${apps} read`);
+      return t(`${lead}用了老板来电，${whom}的 ${apps} 变成已读`, `The boss called ${whom}: ${apps} read`);
     }
     case 'chair':
-      return t(`${who}转了椅子，出牌顺序掉头`, `${who} spun round: play goes the other way`);
+      return t(`${lead}用了转椅，出牌顺序反转`, `${who} spun round: play goes the other way`);
     case 'urge':
-      return t(`${who}发了催办单，这轮受罚的人多点开一条未读`, `${mine ? 'Your' : `${who}'s`} urgent notice: the loser opens one more`);
+      return t(`${lead}用了催办单，本轮受罚的人多点开一条未读`, `${mine ? 'Your' : `${who}'s`} urgent notice: the loser opens one more`);
   }
 }
 

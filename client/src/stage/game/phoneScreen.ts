@@ -205,7 +205,7 @@ export class PhoneScreen {
     this.status(c, '#ffffff');
     const unread = APPS.length - view.checked.length;
     text(c, zh ? '点开一条未读' : 'Open one unread', W / 2, 112, 42, '#ffffff', 'center', '800');
-    text(c, zh ? `${unread} 个红点里藏着 1 条加班通知` : `1 of these ${unread} is the overtime notice`, W / 2, 162, 23, 'rgba(255,255,255,0.68)');
+    text(c, zh ? `${unread} 条未读里有 1 条加班通知` : `1 of these ${unread} is the overtime notice`, W / 2, 162, 23, 'rgba(255,255,255,0.68)');
     if (view.left !== null) {
       // the rule's timer: a bar that runs out, and the seconds
       const share = Math.max(0, Math.min(1, view.left / view.total));

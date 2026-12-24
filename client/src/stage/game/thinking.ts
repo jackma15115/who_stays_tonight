@@ -13,12 +13,12 @@ export interface ThinkingHost {
   aside(k: number, act: Aside, seconds: number, target: number | null): boolean;
   /** the thumb over the messages on the phone that seat `k` holds up: the one it is over (null: lifted), the list pulled by so much */
   thumb(k: number, app: WorkAppId | null, drag: number): boolean;
-  /** a few words under the breath by match seat `seat` (table seat `k`), with its recording if there is one */
-  mutter(k: number, seat: number, text: string, clip: string | null): void;
+  /** a few words under the breath by match seat `seat` (table seat `k`), with its recording if there is one; whether it came up (not when another bubble is up or due) */
+  mutter(k: number, seat: number, text: string, clip: string | null): boolean;
   /** the character at a match seat (its id), and the player's language */
   who(seat: number): string | null;
   lang(): 'zh' | 'en';
-  /** whether anybody is saying something now, or this seat has said something since then (server time) */
+  /** whether a line under the breath may not come up now (somebody is saying something, a bubble is due, the player decides), or this seat has said something since then (server time) */
   talking(): boolean;
   said(seat: number, since: number): boolean;
   t(zh: string, en: string): string;
@@ -106,15 +106,16 @@ export class Thinking {
   private say(k: number, seat: number, kind: MutterKind, key: string, cards: boolean): void {
     const own = mutterLines(this.host.who(seat), this.host.lang(), kind);
     const pick = this.roll(key, 0, 92);
+    let said = false;
     if (own.length) {
       const line = own[Math.floor(pick * own.length)];
-      this.host.mutter(k, seat, line.text, line.clip);
+      said = this.host.mutter(k, seat, line.text, line.clip);
     } else if (kind === 'think') {
       const lines = cards ? [...MUTTER, ...MUTTER_CARDS] : MUTTER;
       const [zh, en] = lines[Math.floor(pick * lines.length)];
-      this.host.mutter(k, seat, this.host.t(zh, en), null);
-    } else return;
-    this.count.mutters += 1;
+      said = this.host.mutter(k, seat, this.host.t(zh, en), null);
+    }
+    if (said) this.count.mutters += 1;
   }
 
   match(name: string): void {

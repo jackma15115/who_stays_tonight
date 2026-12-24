@@ -67,7 +67,7 @@ const shot = async (name) => {
   await page.screenshot({ path: `${out}/${name}.png` });
   shots.push(name);
   // whatever can be pressed or read has to be on the picture
-  const off = await page.evaluate(() => [...document.querySelectorAll('.v2-ui button, .v2-ui .xb-panel, .v2-paper, .v2-status, .v2-note, .v2-bid, .v2-hud .xb-chip, .v2-who__plate, .v2-who__line, .v2-notice')]
+  const off = await page.evaluate(() => [...document.querySelectorAll('.v2-ui button, .v2-ui .xb-panel, .v2-paper, .v2-status, .v2-note, .v2-bid, .v2-hud .xb-chip, .v2-who__plate, .v2-who__line, .v2-last, .v2-turn, .v2-notice')]
     .filter((el) => el.checkVisibility({ opacityProperty: true }))
     .map((el) => ({ el, box: el.getBoundingClientRect() }))
     .filter(({ box }) => box.width && (box.left < -1 || box.top < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1))
@@ -76,7 +76,7 @@ const shot = async (name) => {
   // and nothing of it over what is played with
   const over = await page.evaluate(() => {
     const spots = window.__match?.spots?.() ?? [];
-    const parts = [...document.querySelectorAll('.v2-hud .xb-chip, .v2-note, .v2-bid, .xb-hint, .v2-who__plate, .v2-who__line, .v2-status, .v2-tool, .v2-notice, .v2-ui .xb-panel, .v2-talk__list, .v2-paper, .v2-end__do')].filter((el) => el.checkVisibility({ opacityProperty: true }));
+    const parts = [...document.querySelectorAll('.v2-hud .xb-chip, .v2-note, .v2-bid, .xb-hint, .v2-who__plate, .v2-who__line, .v2-last, .v2-turn, .v2-status, .v2-tool, .v2-notice, .v2-ui .xb-panel, .v2-talk__list, .v2-paper, .v2-end__do')].filter((el) => el.checkVisibility({ opacityProperty: true }));
     const found = new Map();
     for (const el of parts) {
       const box = el.getBoundingClientRect();
@@ -116,15 +116,51 @@ if (has('room')) {
 // ---- the match
 await until('the match', (now) => now.live && now.status !== '', 90);
 // (another's turn, or the player's own where they begin)
-await until('the first turn', (now) => now.time !== '' || now.plates.some((plate, k) => k > 0 && plate !== ''), 20);
+// (nobody's plate is up by itself: whose turn it is says that the first turn has come)
+await until('the first turn', (now) => now.time !== '' || (now.turn > 0 && now.phase === 'playing'), 20);
 await page.waitForTimeout(1300);
 await shot('01_rest');
+{
+  // the true card: on a computer over the middle of the table (in the picture, clear of faces and cards) and not in the status line;
+  // on a touch screen in the status line only; none in the dice game (trueCard.ts)
+  const held = await page.evaluate(() => ({ ...window.__match.trueCardOnScreen(), tag: document.querySelector('.v2-status__card')?.checkVisibility() ?? false, spots: window.__match.spots() }));
+  const desk = !touch && !has('dice');
+  const box = held.box;
+  if (desk && (!box || held.shown < 1)) problems.push('01_rest: the true card is not over the table');
+  if (desk && box && (box.left < 0 || box.top < 0 || box.right > width || box.bottom > height)) problems.push(`01_rest: the true card leaves the picture ${[box.left, box.top, box.right, box.bottom].map(Math.round)}`);
+  const under = box ? held.spots.filter(({ what, x, y }) => what !== 'true card' && what !== 'wall clock' && x > box.left && x < box.right && y > box.top && y < box.bottom).map(({ what }) => what) : [];
+  if (under.length) problems.push(`01_rest: the true card over ${[...new Set(under)].join(', ')}`);
+  if (!desk && box) problems.push('01_rest: a true card over the table ' + (touch ? 'on a touch screen' : 'in the dice game'));
+  if (desk && held.tag) problems.push('01_rest: the true card is in the status line too');
+  if (touch && !has('dice') && !held.tag) problems.push('01_rest: no true card in the status line on a touch screen');
+}
 await until("the player's turn", (now) => now.turn === 0 && now.time !== '' && (now.dice ? now.dice.ready : now.can.raise || now.holding[0]), 60);
 // (no more news from the server: the match stands still for the pictures)
 line.held = true;
 if (!has('dice') && !(await probe()).holding[0]) await page.keyboard.press('Space');
 await page.waitForTimeout(2200);
 await shot('02_my_turn');
+if (!has('dice')) {
+  // the one before the player has just played: once both cards lie on the table, the mark over their head says how many and how
+  // many are left, lit as it is the player's to answer. Not said over the bar, not in the status line, and no plate stays up
+  tell((state, me) => {
+    const seat = (me + 3) % 4;
+    Object.assign(state, { lastPlay: { seat, count: 2 }, pileCount: state.pileCount + 2, turnSeat: me, deadlineMs: Date.now() + 45000 });
+    const who = state.seats.find((one) => one.seat === seat);
+    who.handCount = Math.max(0, who.handCount - 2);
+  });
+  const marked = await until('the mark of the last play, lit', (now) => /^(出 2 剩 \d+|2 played \d+ left)$/.test(now.marks[3]?.play ?? '') && now.marks[3].lit, 8);
+  await page.waitForTimeout(150);
+  await shot('02c_just_played');
+  await page.waitForTimeout(1200);
+  await shot('02d_answer_it');
+  const now = await probe();
+  if (/上家|桌上|出了|on the table|played/.test(now.status)) problems.push(`02d: the status line says the last play: ${now.status}`);
+  if (/出了 2|played 2/.test(now.note)) problems.push(`02d: the last play is said over the bar: ${now.note}`);
+  if (marked && now.marks.some((mark, k) => k !== 3 && mark.play)) problems.push(`02d: more than one mark of a play: ${JSON.stringify(now.marks)}`);
+  const plates = await page.evaluate(() => [...document.querySelectorAll('.v2-who:not(.v2-who--me) .v2-who__plate')].filter((el) => el.checkVisibility()).length);
+  if (plates) problems.push(`02d: ${plates} plates up that nobody asked for`);
+}
 if (has('dice')) {
   await page.keyboard.press('Space');
   await page.waitForTimeout(1500);
@@ -140,6 +176,9 @@ if (touch) {
 } else await page.keyboard.down('Tab');
 await page.waitForTimeout(400);
 await shot('03_plates');
+// (asked for: everybody's plate is up)
+const asked = await page.evaluate(() => [...document.querySelectorAll('.v2-who:not(.v2-who--me) .v2-who__plate')].filter((el) => el.checkVisibility()).length);
+if (asked < 3) problems.push(`03_plates: ${asked} of the others' plates up when they are asked for`);
 if (touch) await page.mouse.up();
 else await page.keyboard.up('Tab');
 if (has('dice')) {
@@ -157,13 +196,17 @@ await press(page.locator('.v2-corner .v2-tool[aria-expanded]'));
 
 // ---- talk: from the others at their heads, then the player's own
 const seatOf = (k) => (line.last.mySeat + k) % 4;
+// (words without a key are what a person types: they always come up, however many at once. An AI line has a key, and an AI reaction
+// comes as an emoji: of those one at a time, chatter.ts)
 const said = (k, words) => line.page.send(JSON.stringify({ t: 'chat', msg: { id: 'x' + k + Math.random(), seat: seatOf(k), name: line.last.state.seats[seatOf(k)].name, text: words, ts: Date.now() } }));
+const spoken = (k, key) => line.page.send(JSON.stringify({ t: 'chat', msg: { id: 'k' + k + Math.random(), seat: seatOf(k), name: line.last.state.seats[seatOf(k)].name, text: '……', key, ts: Date.now() } }));
 said(1, lang === 'en' ? 'You keep looking at your phone. Nervous?' : '你老看手机干什么，心虚？');
 said(2, lang === 'en' ? 'Mine were real.' : '我那张是真的。');
+// (an AI reaction beside two people's lines: it does not come up)
 line.page.send(JSON.stringify({ t: 'emoji', seatIndex: seatOf(3), emoji: '\u{1F921}', username: 'x', ts: Date.now() }));
 await page.waitForTimeout(500);
 await shot('05_said');
-// (the longest the AI players say, by all three at once; then as long as a person can type)
+// (as long as people type, by all three at once; then as long as a person can type)
 await page.waitForTimeout(5200);
 const LONG = lang === 'en' ? ['Not many messages left on that phone, are there?', 'Decided yet? I have a last train to catch.', 'Want me to order you a late snack?'] : ['你手机里没点开的，可没剩几条了。', '想好没有？我还赶末班车呢。', '要不要顺便帮你点份夜宵？'];
 LONG.forEach((words, i) => said(i + 1, words));
@@ -181,9 +224,13 @@ await page.waitForTimeout(6500);
 await press(page.locator('.v2-talk__row .v2-tool').first());
 await page.waitForTimeout(300);
 await page.locator('.v2-talk__say input').fill(lang === 'en' ? 'Two of those were real, promise' : '这两张真是真的，骗你干嘛');
-LONG.forEach((words, i) => said(i + 1, words));
+// (all three AI players at once, and a reaction: one bubble comes up, the rest is dropped, voice and all)
+['wrong_call_1', 'round_1', 'hour_1'].forEach((key, i) => spoken(i + 1, key));
+line.page.send(JSON.stringify({ t: 'emoji', seatIndex: seatOf(2), emoji: '\u{1F440}', username: 'x', ts: Date.now() }));
 await page.waitForTimeout(400);
 await shot('06_talk');
+const bubbles = await page.locator('.v2-who:not(.v2-who--me) .v2-who__line').count();
+if (bubbles !== 1) problems.push(`06_talk: ${bubbles} bubbles of the others at once (one wanted: chatter.ts)`);
 await page.keyboard.press('Enter');
 await press(page.locator('.v2-talk__icons button').nth(4));
 // (a phone's bar has a button of its own for what was said, and one to close it)

@@ -57,7 +57,7 @@ export const I18N = {
     callLiar: '不信，开牌！',
     selectHint: '扣 1 到 3 张牌上桌，或者掀上家的牌',
     chaosOneCardHint: '短局乱斗每次只出 1 张',
-    devilSoloHint: '【急件】只能单张出',
+    devilSoloHint: '「急件」只能单张出',
     chooseTargetTitle: '点名受罚',
     chooseTargetDesc: '挑一个人，让他当场点开一条未读：',
     cards: {
