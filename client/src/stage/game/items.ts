@@ -11,23 +11,23 @@ import { make } from '../hud/layer.ts';
 type Words = { zh: string; en: string };
 
 export const ITEM_TEXT: Record<ItemId, Words & { line: Words; icon: IconName }> = {
-  fruit: { zh: '怪果', en: 'Odd Fruit', line: { zh: '偷看一个人的手牌。本轮受罚时至少点开 2 条未读', en: 'See one hand. Lose this round and you open more' }, icon: 'fruit' },
-  tissue: { zh: '厕纸', en: 'Toilet Roll', line: { zh: '躲进洗手间，本轮不发牌，也不受罚', en: 'Hide in the restroom and sit this round out' }, icon: 'tissue' },
-  pot: { zh: '黑锅', en: 'The Buck', line: { zh: '这次查手机甩给另一个人', en: 'Pass it: somebody else opens this message' }, icon: 'pot' },
-  jammer: { zh: '信号屏蔽器', en: 'Signal Jammer', line: { zh: '查手机时少点开一条未读', en: 'One message you do not have to open' }, icon: 'jammer' },
-  stamp: { zh: '公章', en: 'Company Seal', line: { zh: '盖章出牌，下家不能质疑', en: 'Seal your play: the next one cannot call it' }, icon: 'stamp' },
-  change: { zh: '需求变更单', en: 'Change Request', line: { zh: '把本轮真牌改成另一种', en: 'Make another card the true one this round' }, icon: 'change' },
-  shredder: { zh: '碎纸机', en: 'Shredder', line: { zh: '碎掉 1 张手牌，不算出牌', en: 'Destroy one of your cards, no claim made' }, icon: 'shredder' },
-  boss_call: { zh: '老板来电', en: 'Boss Calling', line: { zh: '把一个人手机上 2 条安全的未读变成已读', en: 'Two safe messages on somebody\'s phone get read' }, icon: 'bossCall' },
-  chair: { zh: '转椅', en: 'Swivel Chair', line: { zh: '本轮出牌顺序反转', en: 'Play goes the other way for this round' }, icon: 'chair' },
-  urge: { zh: '催办单', en: 'Urgent Notice', line: { zh: '本轮受罚的人多点开一条未读', en: 'Whoever loses this round opens one more' }, icon: 'urge' },
+  fruit: { zh: '怪果', en: 'Odd Fruit', line: { zh: '偷看一个人的手牌。但如果本轮你受罚，至少要点开 2 条未读消息', en: 'See one hand. If you pay this round, you open 2 or more' }, icon: 'fruit' },
+  tissue: { zh: '厕纸', en: 'Toilet Roll', line: { zh: '躲进洗手间。这一轮不给你发牌，你也不会受罚', en: 'Hide in the restroom and sit this round out. You cannot pay' }, icon: 'tissue' },
+  pot: { zh: '黑锅', en: 'The Buck', line: { zh: '让另一个人替你查这次手机', en: 'Somebody else checks the phone instead of you' }, icon: 'pot' },
+  jammer: { zh: '信号屏蔽器', en: 'Signal Jammer', line: { zh: '你这次查手机可以少点开一条未读消息', en: 'You open one message fewer on this phone check' }, icon: 'jammer' },
+  stamp: { zh: '公章', en: 'Company Seal', line: { zh: '出牌时盖上公章，你的下家就不能质疑这次出的牌', en: 'Seal your play. The next player cannot call it' }, icon: 'stamp' },
+  change: { zh: '需求变更单', en: 'Change Request', line: { zh: '把本轮真牌换成另一种。上一个人出的牌还按原来的真牌算', en: 'Pick another true card. The last play keeps the old one' }, icon: 'change' },
+  shredder: { zh: '碎纸机', en: 'Shredder', line: { zh: '把 1 张手牌碎掉。这不算出牌，别人也看不到碎的是什么', en: 'Shred one card unseen. It does not count as a play' }, icon: 'shredder' },
+  boss_call: { zh: '老板来电', en: 'Boss Calling', line: { zh: '选一个人，把他最多 2 条未读消息变成已读，但不会是加班通知', en: 'Up to 2 safe messages on somebody\'s phone become read' }, icon: 'bossCall' },
+  chair: { zh: '转椅', en: 'Swivel Chair', line: { zh: '这一轮接下来的出牌顺序反过来，下一轮恢复原样', en: 'Play goes the other way until this round ends' }, icon: 'chair' },
+  urge: { zh: '催办单', en: 'Urgent Notice', line: { zh: '这一轮受罚的人要多点开一条未读消息', en: 'Whoever pays this round opens one more message' }, icon: 'urge' },
 };
 
 const WHEN: Record<ItemMoment, Words> = {
-  before_deal: { zh: '发牌前用', en: 'Before the deal' },
-  before_play: { zh: '你出牌前用', en: 'On your turn' },
-  with_play: { zh: '你出牌时用', en: 'With your play' },
-  before_phone: { zh: '你查手机前用', en: 'Before you open one' },
+  before_deal: { zh: '发牌之前用', en: 'Before the deal' },
+  before_play: { zh: '轮到你出牌时用', en: 'On your turn' },
+  with_play: { zh: '出牌时一起用', en: 'With your play' },
+  before_phone: { zh: '轮到你查手机时用', en: 'When you check your phone' },
 };
 
 export const momentOf = (item: ItemId): ItemMoment => ITEMS.find(({ id }) => id === item)!.moment;

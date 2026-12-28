@@ -44,6 +44,17 @@ interface Offer {
 
 /** between two lines (seconds) */
 const PAUSE = 0.7;
+/** Lines about what is happening at the table right now: each comes up within this many seconds of it or not this time, and is not
+ * told then, so the next time it happens it is offered again (seconds). The bubble that keeps it waiting counts too. */
+const EVENT_WAIT = 2;
+const EVENTS: readonly Line[] = ['lie', 'truth', 'forced', 'phone', 'closer', 'out', 'last'];
+/** Lines about the player's own move */
+const MOVE: readonly Line[] = ['doubt', 'choose', 'wild'];
+/** A line that is up gives way to a newer one (an event, or the player's move after a word about the past) once it has been up for
+ * half its reading time, within these (seconds) */
+const FLOOR = { least: 2.5, most: 3.5 };
+/** between a line and the newer one that takes its place (seconds) */
+const SWAP = 0.2;
 
 /**
  * A word of help in the first match: one line at a time, when it matters, and each only once. It says what the picture does not: what
@@ -55,7 +66,7 @@ export class Help {
   private readonly cap = make('kbd', 'xb-key');
   private readonly text = make('span', 'v2-help__text');
   /** (`bound`: it is about what the player may do now, and goes when that is over) */
-  private up: { line: Line; from: number; until: number; at: { x: number; y: number }; bound: boolean } | null = null;
+  private up: { line: Line; from: number; until: number; floor: number; at: { x: number; y: number }; bound: boolean } | null = null;
   private free = 0;
   private lookedAt = -1;
   /** a line is due but somebody's bubble is up: it waits for that to go (and none comes meanwhile: chatter.ts); since when it was seen waiting */
@@ -103,16 +114,24 @@ export class Help {
     // (nobody but the one who laid them has a card left: the last play is turned without a word from anybody)
     const forced = state.seats.every((seat) => !seat.alive || seat.seat === reveal.targetSeat || seat.handCount === 0);
     const lie =
-      chosen ? (reveal.accuserSeat === me ? t('有假牌！选一个人受罚', 'A false card! Choose who pays') : t(`有假牌！${caller}选择谁受罚`, `A false card! ${caller} chooses who pays`))
-      : reveal.targetSeat === me ? t('有假牌，你受罚', 'A false card: you pay')
-      : reveal.accuserSeat === me && !forced ? t(`有假牌，质疑成功，${liar}受罚`, `A false card: ${liar} pays`)
-      : t(`有假牌，${liar}受罚`, `A false card: ${liar} pays`);
+      chosen
+        ? reveal.accuserSeat === me
+          ? t('有假牌。这个玩法由质疑的人选谁受罚，你来选。', 'There is a false card. In this mode the caller chooses who pays: you choose.')
+          : t(`有假牌。这个玩法由质疑的人选谁受罚，${caller}来选。`, `There is a false card. In this mode the caller chooses who pays: ${caller} chooses.`)
+      : reveal.targetSeat === me ? t('你出的牌里有假牌，你受罚。', 'One of your cards is false. You pay.')
+      : reveal.accuserSeat === me && !forced ? t(`有假牌，你质疑成功了，${liar}受罚。`, `There is a false card. Your call was right and ${liar} pays.`)
+      : t(`有假牌，${liar}受罚。`, `There is a false card. ${liar} pays.`);
     const truth =
-      (wild ? t('百搭可以作为任何牌。', 'A wild counts as any card. ') : '') +
-      (reveal.accuserSeat === me ? t('全是真牌，质疑失败，你受罚', 'All true: you pay') : forced ? t(`全是真牌，下家${caller}受罚`, `All true: the next one, ${caller}, pays`) : t(`全是真牌，质疑失败，${caller}受罚`, `All true: ${caller} called it and pays`));
+      (reveal.accuserSeat === me
+        ? forced
+          ? t('全是真牌。你是下家，所以你受罚。', 'All true. You are the next player, so you pay.')
+          : t('全是真牌，你质疑失败，要受罚。', 'All true. Your call was wrong and you pay.')
+        : forced ? t(`全是真牌，下家${caller}受罚。`, `All true. The next player, ${caller}, pays.`)
+        : t(`全是真牌，质疑的${caller}受罚。`, `All true. ${caller} called it and pays.`)) +
+      (wild ? t('百搭可以作为任何牌。', ' A wild counts as any card.') : '');
     const what = reveal.wasLie ? lie : truth;
-    if (forced && !firstMatch.had('forced')) this.offer('forced', t('只剩一人有牌，最后一手自动算下家质疑。', 'Nobody else has cards: the last play is called for them. ') + what, after, 7);
-    else this.offer(reveal.wasLie ? 'lie' : 'truth', what, after, 5);
+    if (forced && !firstMatch.had('forced')) this.offer('forced', t('其他人手里都没牌了，所以刚出的牌会直接翻开，就当是下家质疑了。', 'Nobody else has any cards left, so the last play is turned over at once, as if the next player had called it. ') + what, after, EVENT_WAIT);
+    else this.offer(reveal.wasLie ? 'lie' : 'truth', what, after, EVENT_WAIT);
     if (!reveal.wasLie && wild) firstMatch.told('wild');
   }
 
@@ -122,7 +141,15 @@ export class Help {
     if (seat === this.host.mySeat()) firstMatch.told('phone');
     else {
       const who = this.host.nameOf(seat);
-      this.offer('phone', this.host.t(`${who} 查手机：${unread} 条未读里有 1 条加班通知，点到就中招`, `${who} checks the phone: 1 of ${unread} unread is the overtime notice`), 0.6, 9);
+      this.offer(
+        'phone',
+        this.host.t(
+          `${who}要查手机，从 ${unread} 条未读消息里点开一条。其中有一条是加班通知，点到它就中招出局。`,
+          `${who} has to check the phone and open one of ${unread} unread messages. One of them is the overtime notice, and opening it means ${who} is out.`,
+        ),
+        0.6,
+        EVENT_WAIT,
+      );
     }
   }
 
@@ -130,17 +157,42 @@ export class Help {
   opened(seat: number, hit: boolean, left: number, people: number, after: number): void {
     const { t } = this.host;
     const mine = seat === this.host.mySeat();
-    if (!hit) this.offer('closer', mine ? t(`你没中招。未读剩 ${left} 条，下次更危险`, `Safe. ${left} unread left: next time is riskier`) : t(`${this.host.nameOf(seat)} 没中招。未读剩 ${left} 条，下次更危险`, `Safe. ${left} unread left: next time is riskier`), after, 6);
-    else if (mine) this.offer('out', t('你出局了。加班费在本局结束后结算', "You're out. Pay comes when the match ends"), after + 1, 5);
-    else if (people > 1) this.offer('last', t('最后一个没中招的人获胜', 'The last one without the notice wins'), after + 2, 9);
+    const name = this.host.nameOf(seat);
+    if (!hit)
+      this.offer(
+        'closer',
+        mine
+          ? t(`你没中招。还剩 ${left} 条未读消息，下次更容易点到加班通知。`, `Safe. ${left} unread messages left, so next time the notice is more likely.`)
+          : t(`${name}没中招。还剩 ${left} 条未读消息，下次更容易点到加班通知。`, `${name} is safe. ${left} unread messages left, so next time the notice is more likely.`),
+        after,
+        EVENT_WAIT,
+      );
+    else if (mine) this.offer('out', t('你点到了加班通知，出局了。加班费在这一局结束后结算。', 'You opened the overtime notice and are out. Your pay is settled when the match ends.'), after + 1, EVENT_WAIT);
+    else if (people > 1) this.offer('last', t(`${name}中招出局了。最后一个没中招的人获胜。`, `${name} is out. The last one who has not opened the notice wins.`), after + 2, EVENT_WAIT);
   }
 
   dealt(state: PublicGameState, before: string | null, after: number): void {
     const card = this.card(state);
     const { t } = this.host;
     // (the card itself is in sight: over the middle of the table on a computer, top left on a touch screen; the line points at it)
-    if (before === null) this.offer('claim', this.host.touch() ? t('左上角是本轮真牌，出的牌都要当作它', 'Top left is the true card. Every card you play counts as it') : t('桌子中间是本轮真牌，出的牌都要当作它', 'The card over the table is the true card. Every card you play counts as it'), after, 9);
-    else this.offer('again', before === state.targetCard ? t(`受罚后重新发牌，本轮真牌还是「${card}」`, `New deal. True card: ${card} again`) : t(`受罚后重新发牌，本轮真牌换成「${card}」`, `New deal. True card: ${card}`), after, 8);
+    if (before === null)
+      this.offer(
+        'claim',
+        this.host.touch()
+          ? t(`左上角的「${card}」是本轮真牌。这一轮每个人出牌，都等于在说自己出的是「${card}」。`, `The ${card} at the top left is this round's true card. Whenever anyone plays cards this round, they are saying the cards are ${card}.`)
+          : t(`桌子中间浮着的「${card}」是本轮真牌。这一轮每个人出牌，都等于在说自己出的是「${card}」。`, `The ${card} floating over the middle of the table is this round's true card. Whenever anyone plays cards this round, they are saying the cards are ${card}.`),
+        after,
+        9,
+      );
+    else
+      this.offer(
+        'again',
+        before === state.targetCard
+          ? t(`重新发牌，本轮真牌还是「${card}」。`, `New deal. The true card is still ${card}.`)
+          : t(`重新发牌，本轮真牌换成了「${card}」。`, `New deal. The true card is now ${card}.`),
+        after,
+        8,
+      );
   }
 
   // ------------------------------------------------------------------ what is so now
@@ -158,16 +210,23 @@ export class Help {
     if (mine) {
       if (last && this.host.mayCall()) {
         const who = this.host.nameOf(last.seat);
-        list.push({ line: 'doubt', text: state.gameMode === 'chaos' ? t('质疑：有假牌，你选择谁受罚；全是真牌，你受罚', 'Call it: a false card and you choose who pays; all true and you pay') : t(`质疑：有假牌，${who}受罚；全是真牌，你受罚`, `Call it: a false card and ${who} pays; all true and you pay`) });
+        list.push({
+          line: 'doubt',
+          text:
+            state.gameMode === 'chaos'
+              ? t('觉得刚出的牌里有假牌，就质疑。只要有一张是假牌，你就可以选一个人受罚。如果全是真牌，受罚的是你。', 'If you think the last play has a false card, call it. If even one is false, you choose who pays. If they are all true, you pay.')
+              : t(`觉得${who}出了假牌，就质疑。只要有一张是假牌，${who}受罚。如果全是真牌，受罚的是你。`, `If you think ${who} played a false card, call it. If even one is false, ${who} pays. If they are all true, you pay.`),
+        });
       }
       if (this.host.holding()) {
-        list.push({ line: 'choose', text: t('可以出假牌，别人是否质疑就看你表演', 'You may play false cards. Whether anyone calls it is down to your acting') });
-        if (firstMatch.had('choose') && this.hand().includes('JOKER')) list.push({ line: 'wild', text: t('百搭可以作为任何牌', 'A wild counts as any card') });
+        const card = this.card(state);
+        list.push({ line: 'choose', text: t('可以出假牌，别人是否质疑就看你表演。', 'You may play false cards. Whether anyone calls it is down to your acting.') });
+        if (firstMatch.had('choose') && this.hand().includes('JOKER')) list.push({ line: 'wild', text: t('百搭可以作为任何牌。', 'A wild counts as any card.') });
       }
     } else {
-      if (me.handCount === 0) list.push({ line: 'empty', text: t('你的牌出完了，等下一轮发牌', 'Out of cards: wait for the next deal') });
-      else if (!this.host.holding() && firstMatch.had('claim')) list.push({ line: 'raise', cap: this.host.touch() ? '' : t('空格', 'Space'), text: this.host.touch() ? t('点左下角「举牌」查看手牌', 'Tap "Pick up", lower left, to see your hand') : t('举牌查看手牌', 'Pick up your cards to see them') });
-      if (last && last.seat !== me.seat) list.push({ line: 'others', text: t('轮到你时才能质疑上家', 'You can call the last play on your turn') });
+      if (me.handCount === 0) list.push({ line: 'empty', text: t('你的牌出完了，等下一轮重新发牌。', 'You are out of cards. Wait for the next deal.') });
+      else if (!this.host.holding() && firstMatch.had('claim')) list.push({ line: 'raise', cap: this.host.touch() ? '' : t('空格', 'Space'), text: this.host.touch() ? t('点左下角的「举牌」，看看手牌。', 'Tap "Pick up" at the lower left to see your cards.') : t('举起手牌看看。', 'Pick up your cards to look at them.') });
+      if (last && last.seat !== me.seat) list.push({ line: 'others', text: t('轮到你出牌时，才能质疑上一个人出的牌。', 'You can only call the last play when it is your turn.') });
     }
     return list;
   }
@@ -185,9 +244,10 @@ export class Help {
       this.hide();
       return;
     }
-    // (what has happened keeps while it waits for somebody's bubble to go: it is said only once)
+    // (what has happened keeps while it waits for somebody's bubble to go: it is said only once. Not a word about what is happening
+    // now: that comes in time or waits for the next time)
     if (this.waits) {
-      for (const offer of this.happened) offer.until += now - this.heldAt;
+      for (const offer of this.happened) if (!EVENTS.includes(offer.line)) offer.until += now - this.heldAt;
       this.heldAt = now;
     }
     for (let i = this.happened.length - 1; i >= 0; i -= 1) if (now > this.happened[i].until || firstMatch.had(this.happened[i].line)) this.happened.splice(i, 1);
@@ -195,11 +255,17 @@ export class Help {
     const present = this.now(state);
     if (this.up) {
       // (it stays until it has been read, wherever the match goes meanwhile, and no longer; about a move, as long as the move is there)
-      const { line } = this.up;
-      const gone = this.up.bound && now - this.up.from > 1.6 && !present.some((offer) => offer.line === line);
-      const at = now < this.up.until && !gone ? this.place(this.up.at) : null;
+      const { line, from, bound } = this.up;
+      const gone = bound && now - from > 1.6 && !present.some((offer) => offer.line === line);
+      // (something newer is there once it has been up for a while: what has happened since, or, after a word about the past, the
+      // player's own move. That takes its place)
+      const newer =
+        now - from >= this.up.floor &&
+        (this.happened.some((offer) => offer.from <= now && offer.from > from && offer.line !== line && !firstMatch.had(offer.line)) ||
+          (!bound && present.some((offer) => MOVE.includes(offer.line) && !firstMatch.had(offer.line))));
+      const at = now < this.up.until && !gone && !newer ? this.place(this.up.at) : null;
       if (!at) {
-        this.hide();
+        this.hide(newer ? SWAP : PAUSE);
         return;
       }
       chatter.tip('up');
@@ -216,7 +282,9 @@ export class Help {
     const waits = next !== undefined && chatter.busy(performance.now());
     if (waits && !this.waits) this.heldAt = now;
     this.waits = waits;
-    chatter.tip(waits ? 'waiting' : 'none');
+    // (a word about what is happening is due in a moment: no new bubble comes up before it, or that would keep it from its time)
+    const coming = this.happened.some((offer) => offer.from > now && EVENTS.includes(offer.line));
+    chatter.tip(waits || coming ? 'waiting' : 'none');
     if (!next || waits) return;
     this.cap.hidden = !next.cap;
     this.cap.textContent = next.cap ?? '';
@@ -239,17 +307,17 @@ export class Help {
     this.put(at);
     this.el.style.visibility = '';
     const read = this.host.lang() === 'en' ? 1.8 + 0.055 * next.text.length : 1.8 + 0.17 * next.text.length;
-    this.up = { line: next.line, from: now, until: now + read, at, bound: 'bound' in next };
+    this.up = { line: next.line, from: now, until: now + read, floor: Math.min(FLOOR.most, Math.max(FLOOR.least, read / 2)), at, bound: 'bound' in next };
     chatter.tip('up');
   }
 
-  private hide(): void {
+  private hide(pause = PAUSE): void {
     this.waits = false;
     chatter.tip('none');
     if (!this.up && this.el.hidden) return;
     this.up = null;
     this.el.hidden = true;
-    this.free = this.host.now() + PAUSE;
+    this.free = this.host.now() + pause;
   }
 
   // ------------------------------------------------------------------ where it goes

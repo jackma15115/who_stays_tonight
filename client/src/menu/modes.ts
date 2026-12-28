@@ -9,11 +9,11 @@ type Both = { zh: string; en: string };
  * nowhere. Five is what there is room for, with an English name no wider than "Classic Bluff".
  */
 export const MODES: readonly { id: GameMode; icon: MenuIcon; name: Both; short: Both; line: Both }[] = [
-  { id: 'classic', icon: 'classic', name: { zh: '经典牌局', en: 'Classic Bluff' }, short: { zh: '经典', en: 'Classic' }, line: { zh: '扣着出 1 到 3 张，真假自己知道，下家不信就掀。', en: 'Play 1 to 3 face down, true or not. The next one may call it.' } },
-  { id: 'devil', icon: 'devil', name: { zh: '单张急件', en: 'Trap Card' }, short: { zh: '急件', en: 'Trap' }, line: { zh: '混进一张急件，被掀开时，除了出急件的人全受罚。', en: 'One card is a trap. Turn it over and everyone else pays.' } },
-  { id: 'chaos', icon: 'chaos', name: { zh: '短局乱斗', en: 'Quick Brawl' }, short: { zh: '乱斗', en: 'Brawl' }, line: { zh: '一次只出一张，还能点名拉人下水。', en: 'Fewer cards, one at a time, and two that name who suffers.' } },
-  { id: 'dice', icon: 'dice', name: { zh: '吹牛骰子', en: 'Bluff Dice' }, short: { zh: '骰子', en: 'Dice' }, line: { zh: '不打牌，摇骰子往上叫，输两次出局。', en: 'No cards. Shake, bid higher, lose twice and you are out.' } },
-  { id: 'items', icon: 'perks', name: { zh: '道具赛', en: 'Office Perks' }, short: { zh: '道具', en: 'Perks' }, line: { zh: '经典打法，手里多几样道具，看准时机再用。', en: 'Classic, plus a few things you hold back for the right moment.' } },
+  { id: 'classic', icon: 'classic', name: { zh: '经典牌局', en: 'Classic Bluff' }, short: { zh: '经典', en: 'Classic' }, line: { zh: '每次牌面朝下出 1 到 3 张。可以出假牌，别人是否质疑就看你表演。', en: 'Play 1 to 3 cards face down. They may be false, and the next player may call it.' } },
+  { id: 'devil', icon: 'devil', name: { zh: '单张急件', en: 'Trap Card' }, short: { zh: '急件', en: 'Trap' }, line: { zh: '牌里混进了一张急件。急件被翻开时，除了出急件的人，其他人都要受罚。', en: 'One card is a trap. When it is turned over, everyone but its owner pays.' } },
+  { id: 'chaos', icon: 'chaos', name: { zh: '短局乱斗', en: 'Quick Brawl' }, short: { zh: '乱斗', en: 'Brawl' }, line: { zh: '每人只有 3 张牌，每次出 1 张。质疑时翻出假牌，由质疑的人指定谁受罚。', en: 'Three cards each, one per turn. Whoever catches a lie picks who pays.' } },
+  { id: 'dice', icon: 'dice', name: { zh: '吹牛骰子', en: 'Bluff Dice' }, short: { zh: '骰子', en: 'Dice' }, line: { zh: '不用牌，改用骰子。大家轮流叫全桌某个点数有几颗，每次要叫得更大。输两次就出局。', en: 'Dice instead of cards. Bid higher in turn. Lose twice and you are out.' } },
+  { id: 'items', icon: 'perks', name: { zh: '道具赛', en: 'Office Perks' }, short: { zh: '道具', en: 'Perks' }, line: { zh: '规则和经典牌局一样，只是多了道具。每个道具能用的时候不一样。', en: 'Classic Bluff with items. Each item can only be used at its own moment.' } },
 ];
 
 export const LEVELS: readonly { id: AiDifficulty; name: { zh: string; en: string }; line: { zh: string; en: string } }[] = [
