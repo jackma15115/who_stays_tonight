@@ -61,6 +61,18 @@ const NOTICE_AFTER = 5.5;
 const NOTICE_PITCH = 0.3;
 /** seconds the notice stays up by itself before it goes back on the table (Space or a tap puts it away at once) */
 const NOTICE_HOLD = 9;
+/**
+ * Somebody else opens a message: how long after the press (when the answer has come) it shows, with all seven still unread and with
+ * two (never by what is in it); when a safe one's phone goes down after the answer came (inside the server's PHONE_SAFE_DELAY_MS, 3 s,
+ * on the table again before the next thing); by how much the lens closes in on them meanwhile; how dark the edges of the picture go
+ * then (0 to 1); and how bright the opening app's white light is in their face (the screen's light is 0.45 otherwise).
+ */
+const OPENING = { hold: [1.0, 1.25], safeDown: 2.1, closer: 0.07, edges: 1, glow: 1.2 } as const;
+/** Where an app's tile is on the list, for the thumb of anyone else's hand: 0 the top row, 1 the bottom. */
+const rowOf = (app: WorkAppId): number => {
+  const index = APPS.indexOf(app);
+  return (index < 3 ? 0 : 1 + Math.floor((index - 3) / 2)) / 2;
+};
 const smooth = (x: number): number => {
   const t = Math.min(1, Math.max(0, x));
   return t * t * (3 - 2 * t);
@@ -141,6 +153,8 @@ export class Match {
   private menuFrame: MenuStage['frame'] = null;
   private readonly glow = new THREE.PointLight(0xb9cdfd, 0, 0.9, 2);
   private glowSeat = -1;
+  /** how far the light of somebody else's screen has gone up from their phone towards their face (0 to 1): an app opening */
+  private glowLift = 0;
   private glowFrom = 0;
   /** the app under the pointer, and the one the player has asked to open */
   private appHover: WorkAppId | null = null;
@@ -155,6 +169,17 @@ export class Match {
   private watchAt = 0;
   /** the lamp over the table dips for a moment when someone is hit */
   private dip: { at: number; base: [number, number, number] } | null = null;
+  /**
+   * Somebody else's message pressed open and not shown yet (`press` to `endOpening`): their seat, until when (`clock`), and how long
+   * it is held. What would tell what is in it waits for it: the AI players' acts and reactions, that seat's cards, the lines.
+   */
+  private opening: { k: number; until: number; hold: number; lens: boolean } | null = null;
+  /** the edges of the picture darker while it is held (from `at` until `until`, then light again), and the layer that does it */
+  private hush: { at: number; until: number } | null = null;
+  private hushShown = -1;
+  private readonly edges = make('div', 'v2-opening-edges');
+  /** AI reactions that came while it was held: they come when it shows */
+  private readonly withheld = new Set<string>();
   /** a line said once over the action bar, and until when */
   private said: { text: string; until: number } | null = null;
   /** when this match went live (the look hint is a first-seconds hint) and when it ended */
@@ -248,6 +273,9 @@ export class Match {
     this.hudRoot = document.createElement('div');
     this.hudRoot.className = 'v2-hud';
     document.body.appendChild(this.hudRoot);
+    // (the edges of the picture while somebody else's message is being opened: under everything else of the interface)
+    Object.assign(this.edges.style, { position: 'absolute', inset: '0', pointerEvents: 'none', opacity: '0', background: 'radial-gradient(ellipse 72% 68% at 50% 46%, rgba(2, 3, 6, 0) 38%, rgba(2, 3, 6, 0.6) 100%)' });
+    this.hudRoot.prepend(this.edges);
     const table: StageTable = {
       state: () => this.tableState(),
       perform: (action) => this.perform(action),
@@ -500,8 +528,7 @@ export class Match {
       if (!seat || !this.table?.performers[k].holdingPhone || this.phoneActs.busy(k)) return false;
       this.screens[k]?.show({ kind: 'choose', checked: seat.checkedApps, hover: app, left: null, total: 1, keys: false, drag });
       // (the screen faces its holder: from across the table the hand tells it)
-      const index = app === null ? -1 : APPS.indexOf(app);
-      this.table.performers[k].thumb(index < 0 ? null : (index < 3 ? 0 : 1 + Math.floor((index - 3) / 2)) / 2, drag / 44);
+      this.table.performers[k].thumb(app === null ? null : rowOf(app), drag / 44);
       return true;
     },
     mutter: (k, seat, text, clip) => {
@@ -561,13 +588,20 @@ export class Match {
     this.talking = list;
     for (const talk of list) {
       if (this.heardLines.has(talk.id)) continue;
+      const bot = this.state?.seats.find((other) => other.seat === talk.seatIndex)?.bot !== false;
+      // (an AI reaction while somebody else's message is being opened waits until what is in it shows: endOpening)
+      const other = this.at(talk.seatIndex) !== 0;
+      if (other && talk.isEmoji && bot && this.opening && this.clock < this.opening.until) {
+        this.withheld.add(talk.id);
+        continue;
+      }
+      this.withheld.delete(talk.id);
       this.heardLines.add(talk.id);
       // (one bubble of the others at a time, chatter.ts: an AI line was let through already, with its voice (talk/tableTalk.ts); an
       // AI reaction comes up only where nothing else is up or due, else never; what a person types or shows always does. The
       // player's own is beside the button and not counted)
-      if (this.at(talk.seatIndex) !== 0) {
+      if (other) {
         const now = performance.now();
-        const bot = this.state?.seats.find((other) => other.seat === talk.seatIndex)?.bot !== false;
         if (talk.isEmoji && bot) {
           if (!chatter.claim(talk.id, talk.seatIndex, CHATTER, now)) {
             this.unsaid.add(talk.id);
@@ -590,7 +624,7 @@ export class Match {
       this.plates?.say(k, [
         ...list
           // (the player's own is said beside the button it comes from: MatchHud)
-          .filter((talk) => k !== 0 && this.at(talk.seatIndex) === k && !this.unsaid.has(talk.id))
+          .filter((talk) => k !== 0 && this.at(talk.seatIndex) === k && !this.unsaid.has(talk.id) && !this.withheld.has(talk.id))
           .map((talk) => {
             const reaction = reactionOf(talk.text);
             return { id: talk.id, icon: reaction?.icon ?? null, text: reaction ? this.t(reaction.zh, reaction.en) : plainLine(talk.text) };
@@ -635,6 +669,13 @@ export class Match {
 
   seatAct(frame: SeatActFrame): void {
     this.thinking.heard(frame.seat, frame.ts, frame.durMs);
+    // (while somebody else's message is being opened nobody reacts to it yet: what comes then is done once it shows, as long after it
+    // as it came after the press)
+    const { opening } = this;
+    if (opening && this.clock < opening.until && this.table) {
+      this.table.after(Math.max(opening.hold, opening.until - this.clock + 0.02), () => this.seatAct(frame));
+      return;
+    }
     const { table, state } = this;
     if (!table || !state || !this.live || !(ASIDES as readonly string[]).includes(frame.act)) return;
     const k = this.at(frame.seat);
@@ -691,7 +732,8 @@ export class Match {
         const name = this.nameOf(seat.seat);
         if (seat.alive) this.said = { text: gone ? this.t(`${name} 掉线了，AI 代打`, `${name} lost connection. AI plays for them`) : this.t(`${name} 回来了`, `${name} is back`), until: this.clock + 2.4 };
       }
-      if (seat.alive && !this.away(k)) this.others.show(this.clock, table, k, seat.seat, gone, cards && checking !== seat.seat);
+      // (one whose message is still being opened is in until it shows)
+      if ((seat.alive || this.opening?.k === k) && !this.away(k)) this.others.show(this.clock, table, k, seat.seat, gone, cards && checking !== seat.seat);
       else table.performers[k].attend(null);
     });
   }
@@ -1141,8 +1183,10 @@ export class Match {
 
     if (resultKey && resultKey !== shown.result && result) {
       shown.result = resultKey;
-      this.showResult(this.at(result.seat), result.app, result.hitBomb, this.nameOf(result.seat));
-      this.help.opened(result.seat, result.hitBomb, APPS.length - (state.seats[result.seat]?.checkedApps.length ?? 0), state.seats.filter((seat) => seat.alive).length, this.at(result.seat) === 0 ? 2.6 : 1.4);
+      const left = APPS.length - (state.seats[result.seat]?.checkedApps.length ?? 0);
+      const shows = this.showResult(this.at(result.seat), result.app, result.hitBomb, this.nameOf(result.seat), left + 1);
+      // (somebody else's: a while after it shows)
+      this.help.opened(result.seat, result.hitBomb, left, state.seats.filter((seat) => seat.alive).length, this.at(result.seat) === 0 ? 2.6 : shows + 1.25);
       this.log('result', this.at(result.seat), result.hitBomb ? 'out' : 'safe');
     }
 
@@ -1214,16 +1258,19 @@ export class Match {
 
   /**
    * What was in the app, on the phone and in the body: the screen shows it, the seat reads it, the phone goes back
-   * on the table; a hit dips the lamp, is said in one line, and ends in the loss.
+   * on the table; a hit dips the lamp, is said in one line, and ends in the loss. Somebody else's is pressed open first and the
+   * room holds its breath until it shows (`press`); `unread`: how many there were before this one. Returns how long from now
+   * until it shows (seconds).
    */
-  private showResult(k: number, app: WorkAppId, hit: boolean, name: string): void {
+  private showResult(k: number, app: WorkAppId, hit: boolean, name: string, unread: number): number {
     const { table } = this;
-    if (!table) return;
+    if (!table) return 0;
     const mine = k === 0;
     const performer = table.performers[k];
     const words = (hit ? I18N[this.lang].bombMsgs : I18N[this.lang].safeMsgs)[app];
     let showAt = mine ? Math.max(0, (this.appSent ? this.appSent.at + 0.7 : 0) - this.clock) : 0.15;
     let read = hit ? (mine ? 2 : 1) : mine ? 1.6 : 1.5;
+    let held = false;
     this.factsFrom = Infinity;
     if (!performer.holdingPhone) {
       // (the time ran out before the phone was taken: it comes up with the answer already on it)
@@ -1232,21 +1279,32 @@ export class Match {
       if (mine) this.phoneAt = this.clock + 0.9;
       showAt = 0.95;
       read = hit ? 1.5 : 0.9;
+    } else if (!mine && this.speedNow === 1 && !this.phoneActs.busy(k)) {
+      // (not in the fast-forward: there it shows at once, as before)
+      const [few, many] = OPENING.hold;
+      showAt = few + (many - few) * Math.min(1, Math.max(0, (APPS.length - unread) / (APPS.length - 2)));
+      this.press(k, app, showAt);
+      // (a safe one goes down when it did before the wait, and is on the table again before the server goes on)
+      if (!hit) read = Math.max(0.9, OPENING.safeDown - showAt);
+      held = true;
     }
     table.after(showAt, () => {
+      this.endOpening();
       this.appSent = null;
       this.factsFrom = this.clock;
       this.hearing?.play(hit ? 'hit' : 'safe', k);
       if (hit) this.impact('p0');
       this.screens[k]?.show({ kind: hit ? 'hit' : 'safe', app, text: words });
-      table.performers.forEach((other, i) => i !== k && other.notice(table.eyesAt[k], 3.5));
+      // (pressed open: everyone else has been looking since the press)
+      if (!held) table.performers.forEach((other, i) => i !== k && other.notice(table.eyesAt[k], 3.5));
       if (hit) {
         this.dipLamp();
         if (!mine) this.said = { text: this.t(`${name} 中招了，今晚加班`, `${name} got it: overtime tonight`), until: this.clock + 3.2 };
         this.stage.shake(0.012);
       }
       // the body: the breath let out, or the swallow before it sinks in
-      if (!mine) table.aside(k, hit ? 'gulp' : 'sigh', { intensity: 1, seconds: hit ? 0.9 : 1.3 });
+      if (!mine) table.aside(k, hit ? 'gulp' : 'sigh', { intensity: 1, seconds: hit ? 0.9 : Math.min(1.3, read) });
+      this.log('shown', k, hit ? 'out' : 'safe');
     });
     table.after(showAt + read, () => {
       table.putPhone(k);
@@ -1270,6 +1328,43 @@ export class Match {
         this.stuck.glance(table.eyesAt[k], 1000 + (this.state?.round ?? 0) * 8 + k);
       }
     });
+    return showAt;
+  }
+
+  /**
+   * Somebody else's thumb comes down on the message they open, `hold` seconds before it shows: the tile lights under it and the app
+   * begins to open, the phone dips and they go still; everyone else looks at them and nobody speaks; the lamp goes a shade lower and
+   * the room's blood beats low, twice.
+   */
+  private press(k: number, app: WorkAppId, hold: number): void {
+    const { table } = this;
+    if (!table) return;
+    // (the lens closes in only on somebody the player is looking at, near the middle of the picture, and only from the lens as it is
+    // at rest: not while it is narrowed for something else, by the page or by the player's own lean over the cards, Stage.flight)
+    const seen = table.eyesAt[k].clone().project(this.stage.camera);
+    const free = this.wideFov === 0 && !this.stage.flight && !this.lookBefore && !this.near;
+    this.opening = { k, until: this.clock + hold, hold, lens: free && seen.z < 1 && Math.abs(seen.x) < 0.6 && Math.abs(seen.y) < 0.7 };
+    const checked = (this.seatsInOrder()[k]?.checkedApps ?? []).filter((one) => one !== app);
+    this.screens[k]?.show({ kind: 'choose', checked, hover: app, left: null, total: 1, keys: false });
+    table.performers[k].press(rowOf(app), hold);
+    this.hearing?.play('open', k);
+    table.after(0.16, () => this.opening?.k === k && this.screens[k]?.show({ kind: 'opening', app }));
+    table.performers.forEach((other, i) => i !== k && other.notice(table.eyesAt[k], hold + 3.5));
+    // (the AI players who are still in turn their heads to them and lean in a little, until just after it shows)
+    this.seatsInOrder().forEach((seat, i) => i !== k && i !== 0 && seat?.bot && seat.alive && !this.away(i) && table.aside(i, 'stare', { target: k, seconds: hold + 0.5, intensity: 0.7 }));
+    tableTalk.hold('opening', (hold + 0.4) * 1000);
+    this.hush = { at: this.clock, until: this.clock + hold };
+    table.after(0.15, () => this.opening?.k === k && this.hearing?.play('held', 0, { seconds: hold - 0.15 }));
+    this.log('press', k, app);
+  }
+
+  /** What is in it shows (or its moment is past): what waited for it comes. */
+  private endOpening(): void {
+    if (!this.opening) return;
+    this.opening = null;
+    if (!this.withheld.size) return;
+    this.withheld.clear();
+    this.talk(this.talking);
   }
 
   /** The player's view goes part of the way to a seat whose moment it is (a check, a win): the player can still look where they like. (`low`: something on the table that has to be in the picture too) */
@@ -1535,12 +1630,18 @@ export class Match {
       Object.assign(this.stage.lookGoal, { yaw: Math.atan2(to.x, to.z), pitch: Math.asin(-to.y / far) });
       this.readFov = Math.min(this.wideFov, 2 * THREE.MathUtils.radToDeg(Math.atan(Math.max(PHONE.height / 0.8, PHONE.width / (0.86 * camera.aspect)) / 2 / far)));
     }
+    // (somebody else's message being opened: the lens closes in on them slowly while the room holds its breath, and lets go as it shows;
+    // not while the player turns the view, nor once they have turned it in the meantime, nor if they were not looking that way)
+    const { opening } = this;
+    if (opening?.lens && (this.clock - this.turnedAt < 0.3 || this.stage.flight)) opening.lens = false;
+    const closing = opening !== null && opening.lens && this.clock < opening.until && !this.lookBefore && !this.near;
+    if (closing && !this.wideFov) this.wideFov = camera.fov;
     if (this.wideFov) {
-      const want = this.lookBefore ? this.readFov : (this.near?.fov ?? this.wideFov);
+      const want = this.lookBefore ? this.readFov : (this.near?.fov ?? (closing ? this.wideFov * (1 - OPENING.closer) : this.wideFov));
       if (Math.abs(camera.fov - want) > 0.02) {
-        camera.fov += (want - camera.fov) * (1 - Math.exp(-7 * dt));
+        camera.fov += (want - camera.fov) * (1 - Math.exp(-(closing ? 2.2 : 7) * dt));
         camera.updateProjectionMatrix();
-      } else if (!this.lookBefore && !this.near) {
+      } else if (!this.lookBefore && !this.near && !closing) {
         camera.fov = this.wideFov;
         camera.updateProjectionMatrix();
         this.wideFov = 0;
@@ -1574,10 +1675,15 @@ export class Match {
     const marked = this.pointing ? this.picker?.current : null;
     // (it stays in the scene and goes where the phone goes: a light that is hidden with the phone of someone who leaves changes the
     // number of lights, and every shader in the room is built again, which takes seconds)
+    // (an app that opens across the table is a white screen in the face: the light goes up from the phone towards it while the room
+    // waits, and back down onto the phone after)
+    const opens = lit !== null && lit.kind === 'opening' && this.glowSeat !== 0;
+    this.glowLift += ((opens ? 1 : 0) - this.glowLift) * (1 - Math.exp(-(opens ? 7 : 4) * dt));
     if (this.glowSeat >= 0 && (lit || !marked)) {
       const phone = table.phones[this.glowSeat];
       phone.updateWorldMatrix(true, false);
       phone.localToWorld(this.glow.position.set(0, 0.01, 0.07));
+      if (this.glowSeat !== 0 && this.glowLift > 0.001) this.glow.position.lerp(table.eyesAt[this.glowSeat], 0.3 * this.glowLift);
     }
     if (marked && !lit) {
       // the one who is marked gets a little more of the lamp on the face
@@ -1592,7 +1698,7 @@ export class Match {
       this.glow.position.y += 0.06;
       this.glow.color.copy(this.stage.room.key.color);
     }
-    const level = peering ? 0.13 : marked && !lit ? 0.15 : !lit ? 0 : this.glowSeat === 0 ? (lit.kind === 'hit' ? 0.1 : 0.05) : lit.kind === 'hit' ? 0.55 : 0.45;
+    const level = peering ? 0.13 : marked && !lit ? 0.15 : !lit ? 0 : this.glowSeat === 0 ? (lit.kind === 'hit' ? 0.1 : 0.05) : lit.kind === 'hit' ? 0.55 : lit.kind === 'opening' ? OPENING.glow : 0.45;
     this.glow.intensity += (level - this.glow.intensity) * (1 - Math.exp(-6 * dt));
 
     // the others watch the seat whose phone is up
@@ -1602,6 +1708,17 @@ export class Match {
       table.performers.forEach((other, i) => i !== k && other.notice(table.eyesAt[k], 3.5));
     }
 
+    // (it is past its moment without having shown: the table went before it)
+    if (this.opening && this.clock >= this.opening.until + 0.5) this.endOpening();
+    // the edges of the picture close in while somebody else's message is being opened, and open again as it shows
+    const hush = this.hush;
+    const edges = hush ? OPENING.edges * smooth(this.clock < hush.until ? (this.clock - hush.at) / 0.6 : 1 - (this.clock - hush.until) / 0.4) : 0;
+    if (hush && this.clock >= hush.until + 0.4) this.hush = null;
+    const shownEdges = Math.round(edges * 100) / 100;
+    if (shownEdges !== this.hushShown) {
+      this.hushShown = shownEdges;
+      this.edges.style.opacity = String(shownEdges);
+    }
     // the lamp: down hard, a stutter, back up
     if (this.dip) {
       const t = this.clock - this.dip.at;
@@ -2019,7 +2136,9 @@ export class Match {
     // (the cards are not shown twice, up or down: at the table only while a card is drawn out of them to be played)
     fan.group.visible = !on || table.playing(0);
     const me = state?.seats.find((seat) => seat.seat === this.mySeat);
-    const shown = on && state !== null && state.phase !== 'ended' && me?.alive === true && !this.away(0) && !performer.holdingPhone && fan.cards.length > 0;
+    // (not before the deal of the item mode: what is still in the hand is the last round's, and on a phone the items lie down there
+    // then; measured with them, the room would be kept free of them for the rest of the match: flatRoomFor)
+    const shown = on && state !== null && state.phase !== 'ended' && !this.undealt && me?.alive === true && !this.away(0) && !performer.holdingPhone && fan.cards.length > 0;
     if (!shown) {
       flat.show(null);
       return;
@@ -2669,7 +2788,8 @@ export class Match {
       // hands follow the match once nothing is on its way: a card gone or come without a play to show for it
       if (this.live && this.clock >= this.dealtAt && this.shown) {
         table.fans.forEach((fan, k) => {
-          if (table.playing(k) || table.performers[k].engaged || fan.moving) return;
+          // (one whose message is being opened keeps their cards until it shows)
+          if (table.playing(k) || table.performers[k].engaged || fan.moving || this.opening?.k === k) return;
           const want = this.handOf(k);
           const same = fan.cards.length === want.length && (k !== 0 || fan.cards.every((card, i) => card.userData.face === want[i]));
           if (!same) {

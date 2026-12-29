@@ -362,6 +362,20 @@ const SOUNDS = {
     ring(kit, kit.at + 0.19, 165, 0.1, 0.08, 105, 0.008);
     return 0.4;
   },
+  /**
+   * Somebody else has pressed a message open: the room holds its breath until it shows (`seconds`). Two slow beats low down, softer
+   * than the player's own, and the air drawn in under them, cut off just before.
+   */
+  held(kit: Kit, { seconds = 1.1 }: Way) {
+    const { at } = kit;
+    for (const wait of [0.08, Math.max(0.5, seconds - 0.42)]) {
+      ring(kit, at + wait, 62, 0.24, 0.16, 40, 0.01);
+      ring(kit, at + wait, 170, 0.06, 0.07, 110, 0.01);
+      ring(kit, at + wait + 0.2, 54, 0.18, 0.18, 36, 0.01);
+    }
+    hiss(kit, at, seconds, { type: 'lowpass', from: 160, to: 260, gain: 0.05, rise: seconds * 0.9 });
+    return seconds;
+  },
   /** the last seconds of the player's time, one by one */
   second(kit: Kit, { hard = 1 }: Way) {
     hiss(kit, kit.at, 0.006, { from: 3300, q: 3, gain: 0.3 * hard });

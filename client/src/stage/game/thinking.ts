@@ -218,9 +218,12 @@ export class Thinking {
     // (pulled: down a little, held, back, in three steps over the first half second)
     const into = now - at;
     const drag = pulled ? [26, 44, 26, 0][Math.min(3, Math.floor(into / 140))] : 0;
-    const shown = `${app} ${drag}`;
+    // (or it stops over one, comes off it, and goes back down on the same one: the more often the fewer are left)
+    const doubt = app !== null && length > 1100 && this.roll(key, n, 14) < 0.2 + 0.4 * (1 - (left.length - 1) / (APPS.length - 1));
+    const over = doubt && into > length * 0.42 && into < length * 0.68 ? null : app;
+    const shown = `${over} ${drag}`;
     if (shown === this.phone.shown) return;
-    if (this.host.thumb(k, app, drag)) {
+    if (this.host.thumb(k, over, drag)) {
       this.phone.shown = shown;
       this.count.thumbs += 1;
     }

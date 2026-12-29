@@ -37,8 +37,8 @@ const ICON = 128;
 const TILE = { halfWidth: 76, above: 78, below: 112 };
 const tileAt = (index: number): { x: number; y: number } => (index < 3 ? { x: COLUMNS[index], y: ROWS[0] } : { x: COLUMNS[(index - 3) % 2], y: ROWS[1 + Math.floor((index - 3) / 2)] });
 
-/** the light a screen throws, by what it shows */
-const GLOW: Record<PhoneView['kind'], number> = { idle: 0x000000, choose: 0xb9cdfd, opening: 0xc9d6f5, safe: 0xcfe6dc, hit: 0xff5442, call: 0xd9e4ff, dots: 0xffa99c, noise: 0xaebad0, none: 0x59606c, dark: 0x000000 };
+/** the light a screen throws, by what it shows (an app that opens: a cold white; nothing in it: a little cold green) */
+const GLOW: Record<PhoneView['kind'], number> = { idle: 0x000000, choose: 0xb9cdfd, opening: 0xe4ecff, safe: 0xb4e6cc, hit: 0xff5442, call: 0xd9e4ff, dots: 0xffa99c, noise: 0xaebad0, none: 0x59606c, dark: 0x000000 };
 
 type Ctx = CanvasRenderingContext2D;
 

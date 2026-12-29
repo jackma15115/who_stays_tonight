@@ -73,6 +73,13 @@ function loudness(buffer: AudioBuffer, from: number, length: number): Float32Arr
 }
 
 const FRONT: Place = { pan: 0, gain: 1, wet: 0.08 };
+/**
+ * How much of the room's echo a voice gets, against what its seat gives a sound from there: a voice is listened to, and with
+ * the whole echo it sounds hollow (across the table it was only 4 dB above its own echo). Under the breath a little less again:
+ * the rest does not step back for it, so the echo would be 3 dB louder. With these a voice is 14 to 15 dB above it.
+ */
+const ROOM = 0.3;
+const MUTTER_ROOM = 0.2;
 
 class Voices {
   private readonly files = new Map<string, Promise<File | null>>();
@@ -199,7 +206,7 @@ class Voices {
     const { spoken } = this;
     if (!spoken) return null;
     if (spoken.line.seat < 0) return null;
-    spoken.move?.(this.from(spoken.line.seat));
+    spoken.move?.(this.place(spoken.line));
     const t = (performance.now() - spoken.began) / STEP;
     const i = Math.floor(t);
     if (t < 0 || i >= spoken.loud.length) return { seat: spoken.line.seat, loud: 0 };
@@ -223,6 +230,12 @@ class Voices {
     this.waiting = this.mute = null;
     this.turn += 1;
     this.end('stopped');
+  }
+
+  /** where a line is heard from, with less of the room in it than a sound from there */
+  private place(line: Line): Place {
+    const at = line.seat < 0 ? FRONT : this.from(line.seat);
+    return { ...at, wet: at.wet * (line.key.startsWith(MUTTER) ? MUTTER_ROOM : ROOM) };
   }
 
   /** whether the rest steps back for it: something is heard, and not under the breath */
@@ -256,7 +269,7 @@ class Voices {
         level.gain.setValueAtTime(gain, at + Math.max(0.013, seconds - 0.03));
         level.gain.linearRampToValueAtTime(0, at + seconds);
         desk.voice.gain.setValueAtTime(LEVELS[this.step], ctx.currentTime);
-        const way = wayIn(desk, line.seat < 0 ? FRONT : this.from(line.seat), desk.voice);
+        const way = wayIn(desk, this.place(line), desk.voice);
         source.connect(level).connect(way.into);
         source.start(at, start / 1000, seconds);
         spoken.source = source;

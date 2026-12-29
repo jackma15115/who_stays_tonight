@@ -21,6 +21,11 @@
   - `help.ts` 提示时机：提示上屏满最短阅读时间（读时一半，2.5–3.5 秒）后可以被更新的提示换下；跟事件走的提示（翻牌结果、查手机、中招等）事件后 2 秒内上不了屏就先不出、不算讲过；这类提示快要出时让气泡闸门先等。另修：只剩一人有牌自动翻开、全是真牌且下家是你时，以前误说「质疑失败」。
   - 新脚本 `scripts/capture/handbook.mjs`（手册每一页、序章、`--request` 申请表每个玩法），会报出超出格子的字。最终检查（补完字体后）：844 触屏 zh/en、1366 zh、申请表 844/1366 全部 fits；tsc 两个 0 行；test_chatter 通过。图 `captures/wip/menu/teach/final/`、`captures/wip/game/teach/{844b,1366b}/`。
   - 字体已补（8 个新字）。从 12 月 24 日起直接在 main 上开发，frontend-overhaul 不再用（main 与它同在 `3c25e53`）；推送由用户自己做。
+- **12 月 29 日：用户报的四个问题（已验收，未提交）。**
+  - 道具赛手机举牌看不到牌面：道具环节里展开的道具栏把底部一段记进了 `flatRoom.seen`（整局不清），平铺手牌宽度变 0。改为道具环节（`undealt`）不显示也不量平铺手牌（`match.ts` `flatFrame`）。检查脚本 `scripts/capture/raise_items.mjs`。图 `captures/wip/game/raise_items/`。`v2_items.mjs --states` 还在找「先不用」（现在叫「取消」），脚本自己坏了，没修。
+  - 配音"像鬼"：主因是人声回声太重（对面座位人声只比回声高 4 dB，嘀咕 0.9 dB），其次嘀咕叠加压低放慢、正常台词也压低放慢。`voices.ts` 人声回声乘 0.3（嘀咕 0.2），`voices.json` 调速移调都收到小幅，中英 1182 句全部重录。托尼中文的 zh-TW-YunJhe 微软那边已录不了，换成 AndrewMultilingual（不再是台湾腔）；王姐英文 Jenny 换 Michelle。**等用户试听**：`captures/review/voices_before_after.html`。
+  - 拿手机僵硬：`Performer.ts` 手机落到胸前、肘垂在肋旁，起落加减速（`glide`），举着时有轻微起伏、拇指点时手机下沉（`phoneLife`）。图 `captures/wip/stage/phone_pose/`。
+  - 别人点手机没悬念：点下到揭晓之间加 1.0–1.25 秒屏息（剩的越少越长，和中没中无关）：点按声和心跳（foley `held`）、那人僵住、其他人转头盯住、屏幕冷白光照到脸上、视场角缩 7%、四周压暗；AI 反应、提示、「中招了」都压到揭晓后。只改客户端，服务器 3.0/4.3 秒不变。图 `captures/wip/game/phone_suspense/compare_press_vs_held.png`。
 
 ## 总原则（用户已定，详见记忆文件）
 - 场景核心：**暗黑压抑**，不是温馨喜庆（"别像过年打麻将"）。现代大厂、商务风，不要中式和八九十年代风。透明玻璃桌。亮度用户选了 **B 档**（已烘焙），不要擅自再调暗。

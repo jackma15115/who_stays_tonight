@@ -39,9 +39,9 @@ export class Hearing {
     return { pan: this.side(TO) * 0.85, gain: Math.min(1, (0.62 / Math.max(far, 0.3)) ** 0.8), wet: 0.03 + far * 0.07 };
   }
 
-  /** Everything the interface or the room does rather than somebody at the table. */
-  play(what: SoundName, seat = 0): void {
-    if (this.on()) foley.play(what, seat > 0 ? this.place(this.table.eyesAt[seat]) : undefined);
+  /** Everything the interface or the room does rather than somebody at the table (`way`: how hard, how long). */
+  play(what: SoundName, seat = 0, way?: { hard?: number; seconds?: number }): void {
+    if (this.on()) foley.play(what, seat > 0 ? this.place(this.table.eyesAt[seat]) : undefined, way);
   }
 
   /** A voice: people across are a little softer and have more of the room round them. */

@@ -18,8 +18,15 @@ interface Cue {
 export const OWN = {
   /** the cards: this far below level and to the left of straight ahead (radians), at most this far from the eyes (metres) */
   fan: { below: 0.53, aside: 0.29, far: 0.44 },
-  /** the phone: to the right */
-  phone: { below: 0.57, aside: -0.35, far: 0.38 },
+  /**
+   * the phone of anyone else, read: in front of the chest, a little to the right, the head bowed to it. (It was up by the chin
+   * and out to the right, the elbow raised out to the side to get it there: held out like that it looked stiff.)
+   */
+  phone: { below: 0.8, aside: -0.14, far: 0.33 },
+  /** and the elbow of that arm: down by the ribs, only a little out, the forearm up from it to the phone (seat space, from the shoulder) */
+  phoneElbow: [-0.3, -1, -0.15] as [number, number, number],
+  /** the player's own phone, glanced at and put back: low in the view, to the right */
+  glance: { below: 0.57, aside: -0.35, far: 0.38 },
   /** the phone held to be read and tapped: nearly straight ahead, square to the eyes, near */
   read: { below: 0.5, aside: -0.1, far: 0.36 },
   /** the phone of a player who is out, held low with tonight's notice on it: the table stays in view over it */
@@ -59,6 +66,8 @@ const V = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(
 const UP = V(0, 1, 0);
 const _ahead = new THREE.Vector3();
 const _away = new THREE.Vector3();
+const _turn = new THREE.Quaternion();
+const _euler = new THREE.Euler();
 /** 0 to 1, with a soft start and end */
 const smooth = (t: number): number => {
   const k = Math.min(1, Math.max(0, t));
@@ -381,6 +390,7 @@ export class Performer {
     this.endAside();
     this.takeUp();
     this.steer = null;
+    this.phoneHeld = null;
     this.neckRate = 26;
     this.neckGoal.set(0, 0, 0);
     this.puppet.facing = null;
@@ -523,6 +533,7 @@ export class Performer {
     this.onBeat('reset');
     if (!this.turning) this.lifting = false;
     this.phoneUp = false;
+    this.phoneHeld = null;
     this.hasCan = this.hasCup = false;
     this.steer = null;
     this.neckGoal.set(0, 0, 0);
@@ -1217,33 +1228,85 @@ export class Performer {
     const lyingAcross = V(Math.cos(0.12), 0, -Math.sin(0.12));
     const over = (): HandGoal =>
       this.holdAt('r', phone, V(spot.x, spot.y + 0.03, spot.z).addScaledVector(lyingAcross, phone.anchor[0]).addScaledVector(lyingUp, phone.anchor[1] - 0.02), lyingUp, V(0, -1, 0), [-0.9, -0.8, -0.5], 1);
+    // (anyone else's: the hand goes to it and brings it up gathering speed and slowing down, as a hand does; the player's own
+    // keeps the goals it had, its screen is what they look at)
+    const others = !this.firstPerson;
+    const read = (): HandGoal => this.heldUp('r', phone, OWN.phone, V(0.04, 0.9, 0.42), OWN.phoneElbow);
     this.play([
       {
         at: 0,
         run: () => {
           this.puppet.flatten.r = 1;
-          this.set('r', over(), 10);
+          if (!others) this.set('r', over(), 10);
           this.look(this.seatPoint(spot.x, spot.y, spot.z));
         },
       },
+      // (up off the glass a little on the way, and down onto the phone)
+      ...(others ? this.glide('r', over, 0, 0.4, 10, { arc: 0.035 }) : []),
       { at: 0.45, run: () => this.onBeat('phone') },
       {
         at: 0.62,
         run: () => {
           this.puppet.flatten.r = 0;
-          // (your own phone, to choose on: before the eyes; anyone else's stays off to their right)
-          const reading = this.firstPerson && hold;
-          this.set('r', reading ? this.heldUp('r', phone, low ? OWN.notice : OWN.read, V(0, 1, 0), [-0.9, -1, -0.2]) : this.heldUp('r', phone, OWN.phone, V(0.04, 0.9, 0.42), [-0.9, -1, -0.2]), low ? 4 : 6);
+          // (your own phone, to choose on: before the eyes; anyone else's before their chest)
+          if (!others) this.set('r', hold ? this.heldUp('r', phone, low ? OWN.notice : OWN.read, V(0, 1, 0), [-0.9, -1, -0.2]) : this.heldUp('r', phone, OWN.glance, V(0.04, 0.9, 0.42), [-0.9, -1, -0.2]), low ? 4 : 6);
           if (this.holding) this.set('l', this.fanHand(true), 6);
           this.puppet.torsoGoal.lean = low ? 0.05 : 0.1;
           if (low) this.puppet.faceGoal = { ...TIRED };
           else this.face('nervous');
-          this.look(hold ? 'phone' : this.seatPoint(-0.03, this.T + 0.26, this.E + 0.15));
+          this.look(hold ? 'phone' : this.seatPoint(-0.03, this.T + 0.21, this.E + 0.15));
         },
       },
+      ...(others ? this.glide('r', read, 0.62, 0.7, 6, { then: (goal) => hold && (this.phoneHeld = goal) }) : []),
       ...(hold ? [] : this.phoneBack(3.6, over)),
     ]);
     this.phoneUp = hold;
+  }
+
+  /**
+   * The hand on its way from where it is to `to`, from `start` (the gesture's own time) for `seconds`: it gathers speed and
+   * slows down again, as a hand does (a goal set at once sets off at full speed and creeps in), lifted by `arc` (metres) half
+   * way. Steered; with another steer already going it is a plain goal at `rate`. `then` gets the goal it is left at; with `tail`
+   * nothing waits for its end.
+   */
+  private glide(side: Side, to: () => HandGoal, start: number, seconds: number, rate: number, { arc = 0, then, tail = false }: { arc?: number; then?: (goal: HandGoal) => void; tail?: boolean } = {}): Cue[] {
+    let mine: ((time: number) => void) | null = null;
+    let end: HandGoal | null = null;
+    return [
+      {
+        at: start,
+        run: () => {
+          const there = (end = to());
+          if (this.steer) {
+            this.set(side, there, rate);
+            return;
+          }
+          const goal = this.puppet.handGoal[side];
+          const from = { position: this.puppet.handAt(side).clone(), fingers: goal.fingers.clone(), palm: goal.palm.clone(), curl: goal.curl, elbow: goal.elbow.clone() };
+          mine = (time) => {
+            const k = smooth((time - start) / seconds);
+            const position = from.position.clone().lerp(there.position, k);
+            position.y += arc * Math.sin(Math.PI * k);
+            const fingers = from.fingers.clone().lerp(there.fingers, k).normalize();
+            const palm = from.palm.clone().lerp(there.palm, k).normalize();
+            this.set(side, { position, fingers, palm, curl: from.curl + (there.curl - from.curl) * k, elbow: from.elbow.clone().lerp(there.elbow, k) }, 22);
+          };
+          this.steer = mine;
+        },
+      },
+      {
+        at: start + seconds,
+        tail,
+        run: () => {
+          if (!end) return;
+          if (mine && this.steer === mine) {
+            this.steer = null;
+            this.set(side, end, 12);
+          }
+          then?.(end);
+        },
+      },
+    ];
   }
 
   /** the phone is in the hand, held up and looked at, until it is put back */
@@ -1259,8 +1322,75 @@ export class Performer {
    */
   thumb(at: number | null, pull: number): void {
     if (!this.phoneUp || this.firstPerson || this.busy || this.frozen || this.asideOn) return;
-    const where = { ...OWN.phone, below: OWN.phone.below + (at === null ? -0.02 : 0.02 * at) + 0.035 * pull, far: OWN.phone.far + (at === null ? 0.012 : 0) };
-    this.set('r', this.heldUp('r', this.holds.phone, where, V(0.04 + (at === null ? 0 : 0.06 * (at - 0.5)), 0.9, 0.42), [-0.9, -1, -0.2]), 5);
+    const where = { below: OWN.phone.below + (at === null ? -0.025 : 0.025 * at) + 0.035 * pull, aside: OWN.phone.aside, far: OWN.phone.far + (at === null ? 0.012 : 0) };
+    const goal = this.heldUp('r', this.holds.phone, where, V(0.04 + (at === null ? 0 : 0.06 * (at - 0.5)), 0.9, 0.42), OWN.phoneElbow);
+    // (a thumb that comes down on another message presses the phone down a little: `phoneLife`)
+    if (at !== null && at !== this.thumbAt) this.tappedAt = this.lifeClock;
+    this.thumbAt = at;
+    this.phoneHeld = goal;
+    this.set('r', goal, 5);
+  }
+
+  /**
+   * The thumb goes to the message at `at` (as `thumb`) and comes down on it to open it: the phone dips under it, and for `seconds`
+   * the one who holds it keeps nearly still, the breath held, the phone a little lower where the thumb pressed it (anyone else's).
+   */
+  press(at: number, seconds: number): void {
+    if (!this.phoneUp || this.firstPerson) return;
+    this.thumb(at, 0);
+    this.tappedAt = this.lifeClock;
+    this.stillUntil = this.lifeClock + seconds;
+  }
+  /** until when (`lifeClock`) the phone is held still, and how still it is now (0 to 1) */
+  private stillUntil = -1;
+  private stillness = 0;
+
+  /** The pose of the phone held up between gestures (anyone else's), that `phoneLife` keeps alive; null when the hand is on something else. */
+  private phoneHeld: HandGoal | null = null;
+  private lifeClock = 0;
+  /** where this one's sway starts (from where they sit, so no two sway together) */
+  private lifePhase: number | null = null;
+  /** where the thumb is on the list, and when it last came down on a message (`lifeClock`) */
+  private thumbAt: number | null = null;
+  private tappedAt = -1;
+
+  /**
+   * A phone held up is never quite still: the hand rises and falls a few millimetres with the breath, drifts, the wrist tips it
+   * a degree or two now and then, and it dips under the thumb as the thumb presses.
+   */
+  private phoneLife(dt: number): void {
+    const held = this.phoneHeld;
+    if (!held || !this.phoneUp || this.firstPerson) {
+      this.phoneHeld = null;
+      this.stillness = 0;
+      return;
+    }
+    if (this.busy || this.frozen || (this.asideOn && this.asideHand)) return;
+    const t = (this.lifeClock += dt);
+    if (this.lifePhase === null) {
+      const at = this.puppet.character.root.getWorldPosition(_away);
+      this.lifePhase = at.x * 2.3 + at.z * 1.7;
+    }
+    const p = this.lifePhase;
+    const press = (t - this.tappedAt) / 0.32;
+    const dip = press >= 0 && press < 1 ? Math.sin(Math.PI * press) : 0;
+    // (a message being opened: the breath held, the sway nearly gone, the phone a shade lower and tipped where it was pressed: `press`)
+    const want = t < this.stillUntil ? 1 : 0;
+    const still = (this.stillness += (want - this.stillness) * (1 - Math.exp(-(want ? 9 : 2.5) * dt)));
+    const calm = 1 - 0.85 * still;
+    const x = calm * (0.004 * Math.sin(0.37 * t + p) + 0.0015 * Math.sin(1.13 * t + 2 * p));
+    const y = calm * (0.0035 * Math.sin(1.5 * t + p) + 0.002 * Math.sin(0.53 * t + 1.3 * p)) - 0.006 * dip - 0.004 * still;
+    const z = calm * 0.003 * Math.sin(0.61 * t + 2.1 + p) + 0.003 * dip;
+    // (its top away from them and back, about the line across the seat; and round a little about the upright)
+    const tip = calm * 0.03 * Math.sin(0.47 * t + 0.8 + p) + 0.06 * dip + 0.025 * still;
+    const turn = calm * 0.025 * Math.sin(0.29 * t + 1.7 * p);
+    const q = _turn.setFromEuler(_euler.set(tip, turn, 0, 'YXZ'));
+    const goal = this.puppet.handGoal.r;
+    goal.position.copy(held.position).add(_ahead.set(x, y, z));
+    goal.fingers.copy(held.fingers).applyQuaternion(q);
+    goal.palm.copy(held.palm).applyQuaternion(q);
+    goal.elbow.copy(held.elbow);
+    goal.curl = held.curl;
   }
 
   /** The last part of looking at the phone: back onto the table where it lay. */
@@ -1271,14 +1401,17 @@ export class Performer {
         at,
         run: () => {
           this.phoneUp = false;
+          this.phoneHeld = null;
           this.puppet.flatten.r = 1;
-          this.set('r', over(), quick ? 10 : 7);
+          if (this.firstPerson) this.set('r', over(), quick ? 10 : 7);
           if (this.holding) this.set('l', this.fanHand(), 6);
           this.puppet.torsoGoal.lean = 0.06;
           this.face('neutral');
           this.look(this.seatPoint(spot.x, spot.y, spot.z));
         },
       },
+      // (anyone else's goes down softly at both ends, as it came up)
+      ...(this.firstPerson ? [] : this.glide('r', over, at, quick ? 0.4 : 0.52, quick ? 10 : 7)),
       {
         at: at + (quick ? 0.45 : 0.6),
         run: () => {
@@ -1294,11 +1427,13 @@ export class Performer {
         run: () => {
           this.puppet.flatten.r = 0;
           const rest = this.puppet.restHand('r');
-          this.set('r', { ...rest, position: rest.position.clone().setY(rest.position.y + 0.04) }, 6);
+          if (this.firstPerson) this.set('r', { ...rest, position: rest.position.clone().setY(rest.position.y + 0.04) }, 6);
           this.look(null);
         },
       },
-      { at: at + (quick ? 0.75 : 0.9), tail: true, run: () => this.set('r', this.puppet.restHand('r'), 6) },
+      ...(this.firstPerson
+        ? [{ at: at + (quick ? 0.75 : 0.9), tail: true, run: () => this.set('r', this.puppet.restHand('r'), 6) }]
+        : this.glide('r', () => this.puppet.restHand('r'), at + (quick ? 0.55 : 0.7), 0.5, 6, { arc: 0.03, tail: true })),
     ];
   }
 
@@ -3437,6 +3572,7 @@ export class Performer {
       this.steer?.(this.clock - this.lead, dt);
       if (!this.cues.length) this.busy = false;
     }
+    if (this.phoneHeld) this.phoneLife(dt);
     const { neckOut } = this.puppet;
     neckOut.lerp(this.neckGoal, 1 - Math.exp(-this.neckRate * dt));
     if (neckOut.lengthSq() < 1e-7 && this.neckGoal.lengthSq() === 0) neckOut.set(0, 0, 0);
