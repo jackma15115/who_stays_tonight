@@ -2,7 +2,7 @@
 
 用途：换会话或隔几天再做时，从这里接着做。先读本文件，再读 `docs/redesign/plan-v4.md`（总计划）和记忆目录里的各条约定。各条线自己写的细节在 `docs/redesign/handoff/<线名>.md`。
 
-- 分支 `frontend-overhaul`：提交 `f43c8eb`（12 月 22 日晚，整个改造）、`738a224`（12 月 23 日，标准化部署 + D1、英文牌面、缩短对局）、`efc78c9`（登录弹窗、罐子闪烁）、`bbf8cbb`（文案优化一轮、电脑不自动全屏）、`1e25b39`（文案第二轮：清楚）、`dad5cf8`（12 月 24 日：对局信息进场景、一次一个气泡、文案第三轮），都没推送。main 停在 `aec6db6`（12 月 24 日快进合并过一次），之后（12 月 24 日用户定）直接在 main 上提交，frontend-overhaul 已快进进 main、不再使用。线上（office-cards）是 `992c2fd` 那一版（12 月 28 日部署，教学文字第四轮；再之前是 `dad5cf8`，12 月 24 日部署，对局信息进场景、气泡闸门、文案第三轮；之前是 `1e25b39`，12 月 23 日；健康检查正常，线上首页的 index 文件和本地 `dist/live` 一致，新文案在线上代码里查得到）。之后的改动照常在工作区，用户要时再提交。
+- 分支 `frontend-overhaul`：提交 `f43c8eb`（12 月 22 日晚，整个改造）、`738a224`（12 月 23 日，标准化部署 + D1、英文牌面、缩短对局）、`efc78c9`（登录弹窗、罐子闪烁）、`bbf8cbb`（文案优化一轮、电脑不自动全屏）、`1e25b39`（文案第二轮：清楚）、`dad5cf8`（12 月 24 日：对局信息进场景、一次一个气泡、文案第三轮），都没推送。main 停在 `aec6db6`（12 月 24 日快进合并过一次），之后（12 月 24 日用户定）直接在 main 上提交，frontend-overhaul 已快进进 main、不再使用。线上（office-cards）是 `5eb3c32` 那一版（12 月 29 日部署：道具赛手机举牌、配音、拿手机姿势、查手机悬念；再之前是 `992c2fd`，12 月 28 日，教学文字第四轮；再之前是 `dad5cf8`，12 月 24 日部署，对局信息进场景、气泡闸门、文案第三轮；之前是 `1e25b39`，12 月 23 日；健康检查正常，线上首页的 index 文件和本地 `dist/live` 一致，新文案在线上代码里查得到）。之后的改动照常在工作区，用户要时再提交。
 - **12 月 24 日：** 用户让把 frontend-overhaul 合并进 main：已快进，两个分支都在 `aec6db6`，工作区检出的是 main（用户自己在 GitKraken 里切的）。`.git` 里 GitKraken 一次暂存留下的约 3 GB 无主对象已按用户要求清掉（`git gc --prune=now`，现在 183 MB）。当天在做的（未提交）：
   - 气泡闸门（已验收）：`client/src/stage/game/chatter.ts`，别人的气泡同一时刻最多一个、间隔 3 秒、真人的不丢，没显示的台词不出声；检查 `node scripts/test_chatter.mjs`。图 `captures/wip/game/bubbles/06_talk.png`、`live_on_1.png`。剩一处：AI 表情被闸门丢掉时 `App.tsx` 的表情音效还会响。
   - 对局信息按新原则重做（已验收，未提交）：用户说"把信息合理融入场景，人物上去""你现在是把所有信息变成铺天盖地的气泡刷脸""研究一下 UI 设计哲学"，并让装一个游戏开发技能。装了 `~/.claude/skills/game-ui-design`（Apache-2.0，读过再装）。原则写在 `docs/redesign/ui-principles.md`（做对局界面先读）。用户修正过一次："标记里只放别处没有的信息"。
@@ -21,7 +21,7 @@
   - `help.ts` 提示时机：提示上屏满最短阅读时间（读时一半，2.5–3.5 秒）后可以被更新的提示换下；跟事件走的提示（翻牌结果、查手机、中招等）事件后 2 秒内上不了屏就先不出、不算讲过；这类提示快要出时让气泡闸门先等。另修：只剩一人有牌自动翻开、全是真牌且下家是你时，以前误说「质疑失败」。
   - 新脚本 `scripts/capture/handbook.mjs`（手册每一页、序章、`--request` 申请表每个玩法），会报出超出格子的字。最终检查（补完字体后）：844 触屏 zh/en、1366 zh、申请表 844/1366 全部 fits；tsc 两个 0 行；test_chatter 通过。图 `captures/wip/menu/teach/final/`、`captures/wip/game/teach/{844b,1366b}/`。
   - 字体已补（8 个新字）。从 12 月 24 日起直接在 main 上开发，frontend-overhaul 不再用（main 与它同在 `3c25e53`）；推送由用户自己做。
-- **12 月 29 日：用户报的四个问题（已验收，未提交）。**
+- **12 月 29 日：用户报的四个问题（已验收，已提交 `5eb3c32`，当天已部署）。**
   - 道具赛手机举牌看不到牌面：道具环节里展开的道具栏把底部一段记进了 `flatRoom.seen`（整局不清），平铺手牌宽度变 0。改为道具环节（`undealt`）不显示也不量平铺手牌（`match.ts` `flatFrame`）。检查脚本 `scripts/capture/raise_items.mjs`。图 `captures/wip/game/raise_items/`。`v2_items.mjs --states` 还在找「先不用」（现在叫「取消」），脚本自己坏了，没修。
   - 配音"像鬼"：主因是人声回声太重（对面座位人声只比回声高 4 dB，嘀咕 0.9 dB），其次嘀咕叠加压低放慢、正常台词也压低放慢。`voices.ts` 人声回声乘 0.3（嘀咕 0.2），`voices.json` 调速移调都收到小幅，中英 1182 句全部重录。托尼中文的 zh-TW-YunJhe 微软那边已录不了，换成 AndrewMultilingual（不再是台湾腔）；王姐英文 Jenny 换 Michelle。**等用户试听**：`captures/review/voices_before_after.html`。
   - 拿手机僵硬：`Performer.ts` 手机落到胸前、肘垂在肋旁，起落加减速（`glide`），举着时有轻微起伏、拇指点时手机下沉（`phoneLife`）。图 `captures/wip/stage/phone_pose/`。
