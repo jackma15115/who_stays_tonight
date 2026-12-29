@@ -5,8 +5,11 @@ Nothing is committed. One third-party asset added in round three (a CC0 communit
 
 ## State
 
-- **Latest (2026-12-22, 12:10): hands without crease lines, and out seats without resting grins** (see "Hands and out-seat faces" at the end).
-- **Now (2026-12-22, 06:20): the painted faces are OFFICIAL for all eight and all 24 sets.** See "Roll-out" at the end
+- **2026-12-29: Blender finishing pass on all eight base characters.** After a fresh web build of a character, run
+  `node pipeline/tools/refine_face.mjs <optimized character directory>` once. Skip this for an outfit-only build.
+  See [character bases and Blender workflow](../character-bases.md) for editable snapshots, the in-game comparisons and the checks.
+- **2026-12-22, 12:10: hands without crease lines, and out seats without resting grins** (see "Hands and out-seat faces" at the end).
+- **2026-12-22, 06:20: the painted faces are OFFICIAL for all eight and all 24 sets.** See "Roll-out" at the end
   (who built what last, the way back, the checks). Way back: `.tools/backup/faces_dec22/README.txt`.
 - Before that (2026-12-21, evening): part 1, its corrections and part 2 are done, whole and checked, with outfits worn too.
   Read "Shape pass", "Corrections after the shape pass" and "Outfit support, part 2" at the end; they replace older verdicts.

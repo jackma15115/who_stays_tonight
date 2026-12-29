@@ -12,75 +12,87 @@ export type Face = Record<string, number>;
  */
 export const FACES: Record<string, Face> = {
   neutral: {},
-  smirk: { mouthSmileLeft: 0.55, mouthSmileRight: 0.12, mouthDimpleLeft: 0.4, cheekSquintLeft: 0.35, eyeSquintLeft: 0.3, eyeSquintRight: 0.12, browOuterUpRight: 0.45, browDownLeft: 0.1 },
-  focus: { browDownLeft: 0.18, browDownRight: 0.18, eyeSquintLeft: 0.26, eyeSquintRight: 0.26, mouthPressLeft: 0.16, mouthPressRight: 0.16, mouthPucker: 0.08 },
+  smirk: { mouthSmileLeft: 0.39, mouthSmileRight: 0.08, mouthDimpleLeft: 0.24, cheekSquintLeft: 0.24, eyeSquintLeft: 0.22, eyeSquintRight: 0.08, browOuterUpRight: 0.34, browDownLeft: 0.08 },
+  focus: { browDownLeft: 0.18, browDownRight: 0.18, eyeSquintLeft: 0.24, eyeSquintRight: 0.21, mouthPressLeft: 0.16, mouthPressRight: 0.16 },
   accuse: {
-    browDownLeft: 0.8,
-    browDownRight: 0.8,
-    eyeWideLeft: 0.35,
-    eyeWideRight: 0.35,
-    noseSneerLeft: 0.45,
-    noseSneerRight: 0.45,
-    jawOpen: 0.32,
-    mouthClose: -0.2,
-    mouthFunnel: 0.25,
-    mouthUpperUpLeft: 0.3,
-    mouthUpperUpRight: 0.3,
-    mouthStretchLeft: 0.2,
-    mouthStretchRight: 0.2,
+    // A challenge, not a scream. Keep the jaw free for the voice.
+    browDownLeft: 0.58,
+    browDownRight: 0.48,
+    browOuterUpRight: 0.22,
+    eyeSquintLeft: 0.2,
+    eyeWideRight: 0.08,
+    noseSneerLeft: 0.18,
+    noseSneerRight: 0.12,
+    jawOpen: 0.14,
+    mouthClose: -0.16,
+    mouthUpperUpLeft: 0.17,
+    mouthUpperUpRight: 0.12,
+    mouthStretchLeft: 0.16,
+    mouthStretchRight: 0.12,
   },
   nervous: {
-    browInnerUp: 0.85,
-    browOuterUpLeft: 0.2,
-    browOuterUpRight: 0.2,
-    eyeWideLeft: 0.4,
-    eyeWideRight: 0.4,
-    mouthStretchLeft: 0.45,
-    mouthStretchRight: 0.45,
-    mouthPressLeft: 0.3,
-    mouthPressRight: 0.3,
-    mouthFrownLeft: 0.25,
-    mouthFrownRight: 0.25,
+    browInnerUp: 0.67,
+    browOuterUpLeft: 0.14,
+    browOuterUpRight: 0.09,
+    eyeWideLeft: 0.19,
+    eyeWideRight: 0.2,
+    mouthStretchLeft: 0.18,
+    mouthStretchRight: 0.24,
+    mouthPressLeft: 0.23,
+    mouthPressRight: 0.28,
+    mouthFrownLeft: 0.17,
+    mouthFrownRight: 0.12,
   },
   joy: {
-    // wide before high: the corners go out and up, which stretches the upper lip thin over the teeth. (The upper-lip
-    // shrug, or more of the upper-lip lift, turns that lip out into a thick dark trumpet.)
-    mouthSmileLeft: 1,
-    mouthSmileRight: 1,
-    mouthStretchLeft: 0.32,
-    mouthStretchRight: 0.32,
-    mouthDimpleLeft: 0.2,
-    mouthDimpleRight: 0.2,
-    mouthUpperUpLeft: 0.45,
-    mouthUpperUpRight: 0.45,
-    mouthRollUpper: 0.2,
-    jawOpen: 0.27,
+    // A smile already pulls each corner out as well as up. Leave some travel
+    // for the resting smirk that the character (or outfit) adds to these keys.
+    mouthSmileLeft: 0.57,
+    mouthSmileRight: 0.51,
+    mouthDimpleLeft: 0.08,
+    mouthDimpleRight: 0.06,
+    mouthUpperUpLeft: 0.51,
+    mouthUpperUpRight: 0.48,
+    mouthRollUpper: 0.19,
+    jawOpen: 0.15,
     mouthClose: -0.2,
-    // the eyes laugh with it: cheeks up, lower lids up, the upper ones a little down (more shuts the small eyes)
-    cheekSquintLeft: 1,
-    cheekSquintRight: 1,
-    eyeSquintLeft: 0.85,
-    eyeSquintRight: 0.85,
-    eyeBlinkLeft: 0.02,
-    eyeBlinkRight: 0.02,
-    browInnerUp: 0.1,
-    browOuterUpLeft: 0.25,
-    browOuterUpRight: 0.25,
+    cheekSquintLeft: 0.55,
+    cheekSquintRight: 0.51,
+    eyeSquintLeft: 0.38,
+    eyeSquintRight: 0.34,
+    browOuterUpLeft: 0.13,
+    browOuterUpRight: 0.18,
   },
   despair: {
-    browInnerUp: 1,
-    browDownLeft: 0.2,
-    browDownRight: 0.2,
-    mouthFrownLeft: 0.8,
-    mouthFrownRight: 0.8,
-    eyeBlinkLeft: 0.25,
-    eyeBlinkRight: 0.25,
-    eyeLookDownLeft: 0.5,
-    eyeLookDownRight: 0.5,
-    jawOpen: 0.08,
-    mouthShrugLower: 0.4,
+    browInnerUp: 0.72,
+    browDownLeft: 0.16,
+    browDownRight: 0.16,
+    mouthFrownLeft: 0.43,
+    mouthFrownRight: 0.47,
+    eyeBlinkLeft: 0.16,
+    eyeBlinkRight: 0.16,
+    eyeLookDownLeft: 0.17,
+    eyeLookDownRight: 0.17,
+    jawOpen: 0.04,
+    mouthShrugLower: 0.21,
   },
 };
+
+// At the same win, the recruiter keeps a polite smile, the developer almost
+// suppresses his, and the caretaker laughs out loud. Studio and stage use the same takes.
+const HELD: Face = { jawOpen: 0.01, mouthClose: -0.06, mouthUpperUpLeft: 0.1, mouthUpperUpRight: 0.09, mouthRollUpper: 0.05 };
+const VICTORY: Record<string, Face> = {
+  vivian: { ...HELD, mouthSmileLeft: 0.55, mouthSmileRight: 0.46, browOuterUpRight: 0.32, cheekSquintLeft: 0.38, cheekSquintRight: 0.35 },
+  a_jie: { ...HELD, mouthSmileLeft: 0.4, mouthSmileRight: 0.52, mouthDimpleRight: 0.22, browInnerUp: 0.12 },
+  lao_zhou: { mouthSmileLeft: 0.45, mouthSmileRight: 0.48, browOuterUpLeft: 0.26, eyeSquintLeft: 0.47, eyeSquintRight: 0.4 },
+  xiao_tang: { jawOpen: 0.19, browInnerUp: 0.23, cheekSquintLeft: 0.6, cheekSquintRight: 0.58 },
+  wang_jie: { eyeSquintLeft: 0.53, eyeSquintRight: 0.48, mouthSmileLeft: 0.46, mouthSmileRight: 0.48 },
+  tony: { mouthSmileLeft: 0.47, mouthSmileRight: 0.5, mouthDimpleRight: 0.18, browOuterUpLeft: 0.28 },
+  qiang_ge: { jawOpen: 0.25, browInnerUp: 0.21, eyeSquintLeft: 0.48, eyeSquintRight: 0.51 },
+};
+
+export function expressionFor(name: string, id: string): Face {
+  return name === 'joy' ? { ...FACES.joy, ...VICTORY[id] } : { ...FACES[name] };
+}
 
 /** What can show a face: the character it belongs to. */
 interface FaceTarget {
@@ -124,7 +136,7 @@ export function lidsForGaze(lookDown: number, bend = 0): { down: number; blink: 
   const bent = t * t * (3 - 2 * t);
   return {
     down: Math.min(1, down * 2.4),
-    blink: down * 0.38 - 0.22 * bent,
+    blink: down * 0.38 - 0.12 * bent,
     up: Math.min(1, up * 2.2),
     wide: Math.min(0.5, up * 0.9),
   };
@@ -144,12 +156,12 @@ export const GAZE_LIDS: Record<string, keyof ReturnType<typeof lidsForGaze>> = {
 
 /** What the mouth does at the loudest: open, and by turns wide and round (`wide` 0 to 1). */
 const SPEECH: Record<string, (wide: number) => number> = {
-  jawOpen: () => 0.37,
+  jawOpen: (wide) => 0.24 + 0.06 * wide,
   mouthLowerDownLeft: (wide) => 0.12 + 0.16 * wide,
   mouthLowerDownRight: (wide) => 0.12 + 0.16 * wide,
   mouthUpperUpLeft: (wide) => 0.1 * wide,
   mouthUpperUpRight: (wide) => 0.1 * wide,
-  mouthFunnel: (wide) => 0.34 * (1 - wide),
+  mouthFunnel: (wide) => 0.22 * (1 - wide),
 };
 /** What keeps lips together gives way while they speak. */
 const CLOSED = new Set(['mouthPressLeft', 'mouthPressRight', 'mouthPucker', 'mouthClose', 'mouthRollLower', 'mouthRollUpper']);
@@ -198,9 +210,11 @@ export class FaceLife {
       }
     }
     this.blink = Math.max(0, this.blink - dt);
-    // lids drop fast and open a little slower
+    // Touch for 40 ms between the fast close and the slower release. A
+    // triangular blink almost never reaches the closed pose on a real frame.
     const phase = 1 - this.blink / BLINK;
-    const lid = this.blink > 0 ? (phase < 0.35 ? phase / 0.35 : 1 - (phase - 0.35) / 0.65) : 0;
+    const travel = Math.min(1, phase / 0.3, (1 - phase) / 0.5);
+    const lid = travel * travel * (3 - 2 * travel);
 
     const t = this.time;
     const slow = Math.sin(t * 0.37) * 0.6 + Math.sin(t * 0.83 + 1.3) * 0.4;
@@ -234,8 +248,14 @@ export class FaceLife {
       if (speech > 0) shown = CLOSED.has(name) ? shown * (1 - speech) : Math.max(shown, shown * 0.6 + (SPEECH[name]?.(wide) ?? 0) * speech);
       const follow = GAZE_LIDS[name];
       // (it may go below 0: the resting face's own droop is added after it)
-      if (BLINK_KEYS.has(name)) shown = lid > 0 ? Math.max(shown + lids.blink, lid) : shown + lids.blink;
-      else if (follow) shown = Math.max(shown, lids[follow]);
+      if (BLINK_KEYS.has(name)) {
+        const rest = this.target.resting?.(name) ?? 0;
+        shown += lids.blink;
+        shown += Math.max(0, 1 - rest - shown) * lid;
+      } else if (follow) {
+        // Don't pull the shutting lid back up with the look-up or surprise keys.
+        shown = Math.max(shown, lids[follow]) * (1 - lid) - (this.target.resting?.(name) ?? 0) * lid;
+      }
       this.target.setFace(name, shown);
     }
   }

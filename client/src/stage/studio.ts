@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Character } from './Character.ts';
-import { FACES, FaceLife, GAZE_LIDS, lidsForGaze, type Face } from './faces.ts';
+import { expressionFor, FACES, FaceLife, GAZE_LIDS, lidsForGaze, type Face } from './faces.ts';
 
 /**
  * Character line-up for judging faces away from the room.
@@ -235,7 +235,7 @@ export function startStudio(container: HTMLElement): void {
   function setFace(name: string, who?: Who): void {
     const face = FACES[name];
     if (!face) throw new Error(`no expression "${name}"; have ${Object.keys(FACES).join(', ')}`);
-    for (const s of pick(who)) s.goal = face;
+    for (const s of pick(who)) s.goal = expressionFor(name, s.id);
   }
 
   /** Points the eyes; returns how far they look down, as the table tells the face (Puppet.ts): the sine of the angle. */

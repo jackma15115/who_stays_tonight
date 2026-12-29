@@ -13,6 +13,7 @@
  * features of every head at the same spots: `u` runs down the face (brow 838, eyes 860, tip of the
  * nose 891, lips 931.6, chin 963), `s` is the distance from its middle.
  */
+import sharp from 'sharp';
 import { smooth } from './face_form.mjs';
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -245,39 +246,176 @@ export function facePainter(look, slits) {
   };
 }
 
-/** Colour of the eye at a place seen from the front, in iris radii (ex to the viewer's right, ey up). */
+/** Colour in iris radii. In a dim room the pupil fills more of the iris.
+ * Keep a dark limbal edge but avoid a black ring around a luminous lower half. */
 export function eyeColour(ex, ey, iris, inner, look) {
   const r = Math.hypot(ex, ey);
-  const P = look.pupil;
-  // the white: clean, faintly warm, in shade under the lid and towards the corners; a breath of red at the corners
-  const fall = smooth(1.15, 2.6, r);
-  const lid = 1 - 0.2 * smooth(0.35, 1.15, ey);
-  const rgb = [(236 - 30 * fall) * lid, (231 - 44 * fall) * lid, (227 - 46 * fall) * lid];
-  if (r < 1.07) {
+  const P = Math.min(0.64, look.pupil * 1.38);
+  const fall = smooth(1.02, 2.35, r);
+  const lid = 1 - 0.14 * smooth(0.15, 1.15, ey);
+  const rgb = [(222 - 37 * fall) * lid, (215 - 48 * fall) * lid, (212 - 46 * fall) * lid];
+  if (r < 1.12) {
     const angle = Math.atan2(ey, ex);
-    const fine = Math.sin(angle * 47 + 2.6 * Math.sin(angle * 7) + r * 4);
-    const broad = Math.sin(angle * 19 + 2.2 * Math.sin(angle * 5 + 1.3));
-    const fibre = (0.5 * fine + 0.5 * broad) * smooth(P, P + 0.2, r) * smooth(0.95, 0.75, r);
-    const near = 1 - smooth(0.42 + 0.05 * Math.sin(angle * 9), 0.72 + 0.04 * Math.sin(angle * 13 + 1), r); // the lighter colour round the pupil, with a ragged edge
-    let k = 0.98 + 0.1 * fibre;
-    k *= 1 + 0.62 * smooth(0.3, -0.75, ey) * smooth(0.3, 0.6, r); // the lamp's light gathers in the lower half
-    k *= 1 - 0.42 * smooth(0.05, 0.95, ey); // the lid's shade on the upper one
-    k *= 1 - look.iris_ring * smooth(0.76, 0.97, r);
-    const pupil = 1 - smooth(P - 0.05, P + 0.05, r);
-    const edge = 1 - smooth(0.96, 1.07, r);
+    const ring = 0.58 + 0.045 * Math.sin(angle * 9) + 0.022 * Math.sin(angle * 23);
+    const near = 1 - smooth(ring - 0.1, ring + 0.14, r);
+    const fibre = Math.sin(angle * 41 + 2.6 * Math.sin(angle * 7) + r * 4);
+    const rim = 1 - 0.78 * look.iris_ring * smooth(0.73, 0.98, r);
+    const sheen = 1 + 0.31 * smooth(0.1, -0.8, ey) - 0.31 * smooth(-0.2, 0.85, ey);
+    const k = (0.92 + 0.045 * fibre) * sheen * rim;
+    const pupil = 1 - smooth(P - 0.04, P + 0.065, r);
+    const edge = 1 - smooth(0.94, 1.12, r);
     for (let c = 0; c < 3; c += 1) {
-      const colour = Math.min(248, (iris[c] + (inner[c] - iris[c]) * near) * k) * (1 - pupil) + 9 * pupil;
-      rgb[c] += (colour - rgb[c]) * edge;
+      const colour = (iris[c] + (inner[c] - iris[c]) * near * 0.45) * k;
+      rgb[c] += (colour + (12 - colour) * pupil - rgb[c]) * edge;
     }
-    if (look.catchlight > 0) {
-      // the lamp in the eye: one clear light over the pupil's upper edge, a faint answer opposite. Pure white glows in the client
-      const main = 1 - smooth(0.8, 1.15, Math.hypot((ex + 0.2) / 0.19, (ey - 0.38) / 0.16));
-      const answer = 0.3 * (1 - smooth(0.4, 1.2, Math.hypot((ex - 0.34) / 0.2, (ey + 0.5) / 0.13)));
-      const glint = clamp01(Math.max(main, answer) * look.catchlight);
-      for (let c = 0; c < 3; c += 1) rgb[c] += (255 - rgb[c]) * glint;
-    }
+    // A small, soft reflection of the overhead strip, plus bounce off the table.
+    const strip = Math.hypot((ex + 0.26) / 0.215, (ey - 0.14 + 0.19 * (ex + 0.26)) / 0.16);
+    const catchLight = 0.94 * (1 - smooth(0.7, 1.22, strip)) + 0.11 * (1 - smooth(0, 2.3, strip));
+    const bounce = 0.28 * (1 - smooth(0.18, 1.25, Math.hypot((ex - 0.34) / 0.22, (ey + 0.53) / 0.125)));
+    const glint = clamp01(Math.max(catchLight, bounce) * look.catchlight);
+    for (let c = 0; c < 3; c += 1) rgb[c] += (255 - rgb[c]) * glint;
   }
   return rgb;
+}
+
+/**
+ * Where each eye's iris sits in the eye texture and which way is up there, read from
+ * the mesh so that it holds for any eye asset.
+ */
+function eyeFrames(mesh, alphaAt, turned = 0) {
+  // `turned`: how far (radians) the build turned the balls down in their sockets (settle_gaze); the front is there then
+  const [cos, sin] = [Math.cos(turned), Math.sin(turned)];
+  const frames = [];
+  for (const primitive of mesh.listPrimitives()) {
+    const position = primitive.getAttribute('POSITION');
+    const uv = primitive.getAttribute('TEXCOORD_0');
+    if (!position || !uv) continue;
+    const p = [0, 0, 0];
+    const t = [0, 0];
+    for (const sign of [1, -1]) {
+      const points = [];
+      for (let i = 0; i < position.getCount(); i += 1) {
+        position.getElement(i, p);
+        uv.getElement(i, t);
+        if (p[0] * sign <= 0 || alphaAt(t[0], t[1]) < 0.5) continue; // the clear cornea shell maps to a transparent patch
+        points.push([p[0], p[1] * cos + p[2] * sin, p[2] * cos - p[1] * sin, t[0], t[1]]);
+      }
+      if (points.length < 12) continue;
+      const front = Math.max(...points.map((q) => q[2]));
+      const cap = points.filter((q) => q[2] > front - 0.006);
+      const tip = points.filter((q) => q[2] > front - 0.0012);
+      const centre = [0, 1, 3, 4].map((c) => tip.reduce((sum, q) => sum + q[c], 0) / tip.length);
+      // least squares: uv offset = A * (x, y) offset
+      let sxx = 0;
+      let sxy = 0;
+      let syy = 0;
+      const b = [0, 0, 0, 0];
+      for (const q of cap) {
+        const dx = q[0] - centre[0];
+        const dy = q[1] - centre[1];
+        sxx += dx * dx;
+        sxy += dx * dy;
+        syy += dy * dy;
+        b[0] += dx * (q[3] - centre[2]);
+        b[1] += dy * (q[3] - centre[2]);
+        b[2] += dx * (q[4] - centre[3]);
+        b[3] += dy * (q[4] - centre[3]);
+      }
+      const det = sxx * syy - sxy * sxy;
+      const a = [(b[0] * syy - b[1] * sxy) / det, (b[1] * sxx - b[0] * sxy) / det, (b[2] * syy - b[3] * sxy) / det, (b[3] * sxx - b[2] * sxy) / det];
+      const scale = Math.sqrt(Math.abs(a[0] * a[3] - a[1] * a[2])); // uv per metre
+      // the character faces +z: the eye at +x is its own left
+      frames.push({ u: centre[2], v: centre[3], right: [a[0] / scale, a[2] / scale], up: [a[1] / scale, a[3] / scale], side: sign > 0 ? 'left' : 'right' });
+    }
+  }
+  return frames;
+}
+
+/**
+ * Eyes: painted, not photographed. A larger iris with a dark rim, a lid shadow across
+ * the top, a lighter lower half and a catchlight, which is what makes an eye look alive
+ * when the lamp is overhead and the real highlight is hidden by the brow.
+ */
+export async function paintEyes(document, look, turned = 0) {
+  const mesh = document.getRoot().listNodes().find((n) => n.getName() === 'Eyes')?.getMesh();
+  const material = mesh?.listPrimitives()[0]?.getMaterial();
+  const base = material?.getBaseColorTexture();
+  if (!base) return;
+  const S = 512;
+  const source = await sharp(base.getImage()).resize(S, S).ensureAlpha().raw().toBuffer();
+  const alphaAt = (u, v) => source[(Math.min(S - 1, Math.max(0, Math.round(v * S))) * S + Math.min(S - 1, Math.max(0, Math.round(u * S)))) * 4 + 3] / 255;
+  const frames = eyeFrames(mesh, alphaAt, turned);
+  if (!frames.length) return;
+  const R = 0.115 * look.iris_scale * (look.paint ? 0.956 : 1); // allow a little white at either side
+  // one colour for both eyes, or the wearer's left and right apart (iris_left, iris_right; colour only)
+  const coloursOf = (value) => {
+    const iris = hex(value);
+    const inner = look.iris_inner && value === look.iris ? hex(look.iris_inner) : [Math.min(255, iris[0] * 1.5 + 24), Math.min(255, iris[1] * 1.34 + 14), iris[2] * 1.05];
+    return { iris, inner };
+  };
+  const eyeColours = { left: coloursOf(look.iris_left ?? look.iris), right: coloursOf(look.iris_right ?? look.iris) };
+  const P = look.pupil;
+  const out = Buffer.from(source);
+  for (let y = 0; y < S; y += 1) {
+    for (let x = 0; x < S; x += 1) {
+      const i = (y * S + x) * 4;
+      if (source[i + 3] < 128) continue;
+      const u = (x + 0.5) / S;
+      const v = (y + 0.5) / S;
+      let frame = frames[0];
+      let best = Infinity;
+      for (const f of frames) {
+        const d = (u - f.u) ** 2 + (v - f.v) ** 2;
+        if (d < best) {
+          best = d;
+          frame = f;
+        }
+      }
+      const { iris, inner: irisInner } = eyeColours[frame.side];
+      // eye space, in iris radii: ex towards the viewer's right, ey up
+      const du = u - frame.u;
+      const dv = v - frame.v;
+      const focus = look.paint ? (frame.side === 'left' ? 0.055 : -0.055) : 0;
+      const ex = (du * frame.right[0] + dv * frame.right[1]) / R + focus;
+      const ey = (du * frame.up[0] + dv * frame.up[1]) / R;
+      const r = Math.hypot(ex, ey);
+      // the white: clean, a little warm, darker towards the corners and under the upper lid
+      const fall = smooth(1.1, 2.5, r);
+      // never pure white: a white eyeball in a dim room is a doll's
+      const white = [224 - 30 * fall, 218 - 38 * fall, 214 - 40 * fall];
+      const rgb = look.paint ? eyeColour(ex, ey, iris, irisInner, look) : white;
+      if (r < 1.08 && !look.paint) {
+        const angle = Math.atan2(ey, ex);
+        // fibres: streaks from the pupil outwards, fine ones over broad ones
+        const fine = Math.sin(angle * 61 + 3.1 * Math.sin(angle * 7) + r * 5);
+        const broad = Math.sin(angle * 23 + 2.2 * Math.sin(angle * 5 + 1.3));
+        const fibre = (0.6 * fine + 0.4 * broad) * smooth(P, P + 0.22, r) * smooth(1.0, 0.82, r);
+        // the inner colour sits round the pupil in a ragged ring
+        const ring = 0.58 + 0.06 * Math.sin(angle * 9) + 0.04 * Math.sin(angle * 17 + 1);
+        const inner = (1 - smooth(ring - 0.14, ring + 0.1, r)) * 0.85;
+        let shade = 0.9 + 0.36 * smooth(1.0, 0.45, r); // lighter towards the pupil
+        shade *= 1 - look.iris_ring * smooth(0.74, 1.0, r); // dark rim
+        shade *= 1 + 0.17 * fibre;
+        shade *= 1 + 0.5 * smooth(0.15, -0.85, ey) * smooth(0.3, 0.72, r) * smooth(1.0, 0.86, r); // light pooling in the lower half
+        const pupil = 1 - smooth(P - 0.04, P + 0.04, r);
+        const edge = 1 - smooth(0.98, 1.08, r);
+        for (let c = 0; c < 3; c += 1) {
+          const colour = Math.min(255, (iris[c] + (irisInner[c] - iris[c]) * inner) * shade) * (1 - pupil) + 8 * pupil;
+          rgb[c] = white[c] + (colour - white[c]) * edge;
+        }
+        if (look.catchlight > 0) {
+          // pure white, and only these are: the client lets pure white glow, so they outlast a lamp from straight above
+          const main = 1 - smooth(0.21, 0.29, Math.hypot(ex + 0.36, (ey - 0.3) * 1.1));
+          const small = 0.75 * (1 - smooth(0.08, 0.14, Math.hypot(ex - 0.38, ey + 0.4)));
+          const glint = clamp01(Math.max(main, small) * look.catchlight);
+          for (let c = 0; c < 3; c += 1) rgb[c] += (255 - rgb[c]) * glint;
+        }
+      }
+      for (let c = 0; c < 3; c += 1) out[i + c] = Math.max(0, Math.min(255, Math.round(rgb[c])));
+    }
+  }
+  const png = await sharp(out, { raw: { width: S, height: S, channels: 4 } }).png().toBuffer();
+  base.setImage(png).setMimeType('image/png');
 }
 
 const LASH_BEGIN = 0.2; // where along the lid the first lash stands, 0 the inner corner

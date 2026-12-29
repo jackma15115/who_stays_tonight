@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FACES, type Face } from './faces.ts';
+import { expressionFor, FACES, type Face } from './faces.ts';
 import { CARD_HEIGHT } from './Cards.ts';
 import { FRUIT, ITEM_HOLDS, ITEM_SPOTS, PEN, SEAL, URGE, WOK, type TableItem } from './Items.ts';
 import { JAMMER, SHREDDER } from './gadgets.ts';
@@ -378,7 +378,7 @@ export class Performer {
   }
 
   private face(name: keyof typeof FACES): void {
-    this.puppet.faceGoal = { ...FACES[name] };
+    this.puppet.faceGoal = expressionFor(name, this.puppet.character.manifest.id);
   }
 
   /**

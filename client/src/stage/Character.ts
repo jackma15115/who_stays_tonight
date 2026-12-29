@@ -396,7 +396,7 @@ function fadeShadows(shader: { vertexShader: string; fragmentShader: string }): 
 }
 
 /** How rough skin is where it is smoothest (lips, the end of the nose); the rest is 0.6. */
-const SKIN_GLOSS = 0.3;
+const SKIN_GLOSS = 0.4;
 
 /** Shade on skin keeps its warmth: the power each channel of the baked occlusion is taken to (as in optimize_glb.mjs). */
 const SKIN_SHADE = [0.72, 1.04, 1.12];
@@ -474,7 +474,7 @@ function softEyes(shader: { uniforms: Record<string, THREE.IUniform>; vertexShad
     .replace('#include <lights_physical_pars_fragment>', lamp)
     .replace(
       '#include <map_fragment>',
-      '#include <map_fragment>\n\tfloat eyeCatch = eyeLid.w * smoothstep( 0.8, 0.96, min( diffuseColor.r, min( diffuseColor.g, diffuseColor.b ) ) );',
+      '#include <map_fragment>\n\tfloat eyeCatch = eyeLid.w * smoothstep( 0.73, 0.90, min( diffuseColor.r, min( diffuseColor.g, diffuseColor.b ) ) );',
     )
     .replace(
       '#include <opaque_fragment>',
@@ -484,7 +484,11 @@ function softEyes(shader: { uniforms: Record<string, THREE.IUniform>; vertexShad
 		bool leftEye = dot( fromLeft, fromLeft ) < dot( fromRight, fromRight );
 		float eyeHeight = dot( leftEye ? fromLeft : fromRight, eyeUp ) / eyeLid.z;
 		float lidEdge = leftEye ? eyeLid.x : eyeLid.y;
-		outgoingLight *= 1.0 - 0.62 * smoothstep( lidEdge - 0.6, lidEdge - 0.05, eyeHeight );
+		// Keep a soft reflection, not a second lamp burning in the bottom of the iris.
+		outgoingLight -= 0.7 * totalSpecular;
+		// A cool bounce from the windows keeps the whites neutral under the warm key.
+		outgoingLight *= vec3( 0.97, 1.04, 1.12 );
+		outgoingLight *= 1.0 - 0.56 * smoothstep( lidEdge - 0.6, lidEdge - 0.05, eyeHeight );
 		outgoingLight += vec3( eyeCatch * min( 0.85, 0.06 + 0.45 * eyeLamp ) );
 	}
 	#include <opaque_fragment>`,
@@ -923,15 +927,27 @@ export class Character {
         material.envMapIntensity = 0.5;
         // the shadow side keeps a little of its own warmth instead of going grey
         const painted = Boolean(this.manifest.painted);
+        const fringe = kind === 'head' && this.manifest.lashes === 'fringe';
         if (painted) material.emissive.setRGB(0.4, 0.33, 0.31);
         else material.emissive.setRGB(0.62, 0.3, 0.2);
         material.emissiveMap = material.map;
         material.emissiveIntensity = 0.1;
         material.onBeforeCompile = (shader) => {
           softSkin(shader, painted);
+          // Only the lashes need two-sided coverage. Flipping the head's smooth
+          // normals on back-facing fragments makes a bright seam along the jaw and lids.
+          if (fringe) {
+            shader.fragmentShader = shader.fragmentShader.replace(
+              '#include <normal_fragment_begin>',
+              `#include <normal_fragment_begin>
+#ifdef DOUBLE_SIDED
+	normal *= faceDirection;
+#endif`,
+            );
+          }
           longNeck(shader, this.neck);
         };
-        material.customProgramCacheKey = () => (painted ? 'soft-skin-painted' : 'soft-skin');
+        material.customProgramCacheKey = () => `soft-skin${painted ? '-painted' : ''}${fringe ? '-fringe' : ''}`;
         // a head whose lashes are cut out of its own texture: with multisampling their edge is smoothed by coverage
         if (material.alphaTest > 0) material.alphaToCoverage = true;
         break;
@@ -940,12 +956,13 @@ export class Character {
         material.transparent = false;
         material.depthWrite = true;
         material.alphaTest = 0.5;
-        material.roughness = 0.06;
-        material.envMapIntensity = 1.6;
+        // A broad, dim reflection below the painted catch-light, never two pinpoints.
+        material.roughness = 0.32;
+        material.envMapIntensity = 0.45;
         // a little self-light keeps the eyes readable under a top lamp
         material.emissive.set(0xffffff);
         material.emissiveMap = material.map;
-        material.emissiveIntensity = 0.1;
+        material.emissiveIntensity = 0.14;
         material.onBeforeCompile = (shader) => softEyes(shader, this.eyeUniforms);
         material.customProgramCacheKey = () => 'soft-eyes';
         break;
@@ -1163,8 +1180,10 @@ export class Character {
     const m = this.mouth;
     const open = Math.min(1, m.jawOpen * 4 + (m.mouthUpperUpLeft + m.mouthUpperUpRight + m.mouthLowerDownLeft + m.mouthLowerDownRight) * 0.8 + (m.mouthSmileLeft + m.mouthSmileRight) * 0.3 + m.mouthFunnel);
     for (const material of this.teeth) {
-      material.color.setScalar(0.12 + 0.88 * open);
-      material.emissiveIntensity = 0.22 * open;
+      // Teeth sit behind the upper lip, even at the height of a laugh.
+      const white = 0.1 + 0.57 * open;
+      material.color.setRGB(white * 0.88, white * 0.96, white * 1.05);
+      material.emissiveIntensity = 0.11 * open;
     }
   }
 
