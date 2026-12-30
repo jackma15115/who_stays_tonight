@@ -210,15 +210,25 @@ export interface GripShape {
   open: number;
   /** the most the thumb turns about itself to lay its pad, not its side, on the thing (radians) */
   twist: number;
+  /**
+   * how far a finger behind the thing may curl on at its middle and end joints round the thing's far edge (radians at the
+   * middle joint; the end joint takes `HOOK.end` of it). A finger that reaches past the edge hooks over it until its tip is
+   * part way down the thing's side, one that does not lies on the back. 0: the fingers stop at the back.
+   */
+  hook: number;
 }
 
 export const GRIPS: Record<'fan' | 'phone' | 'pinch', GripShape> = {
   /** a hand of cards: lying in the hand over the upper palm and up the fingers, which curl slightly behind it; the thumb across the front, a third of the way up */
-  fan: { name: 'fan', tilt: [0.05, 0.95], flat: 0.2, carry: 1, fingers: 4, curl: 0.25, flatCurl: 0.05, tuck: [0, 0, 0, 0], bend: [1, 0.35, 0.2], gather: 1, reach: 0.092, side: 0.013, up: 0.029, tip: false, lift: 0.3, swing: 0.6, roll: 0, open: 1.2, twist: 1.4 },
-  /** a phone: lower end on the heel of the hand, back on the curled fingers, thumb on the edge of the screen */
-  phone: { name: 'phone', tilt: [0.05, 0.7], flat: 0.15, carry: 1, fingers: 4, curl: 0.45, flatCurl: 0.05, tuck: [0, 0, 0, 0], bend: [1, 0.8, 0.4], gather: 0.95, reach: 0.09, side: 0.012, up: 0.038, tip: false, lift: 0.3, swing: 0.6, roll: 0, open: 0.6, twist: 1.4 },
+  fan: { name: 'fan', tilt: [0.05, 0.95], flat: 0.2, carry: 1, fingers: 4, curl: 0.25, flatCurl: 0.05, tuck: [0, 0, 0, 0], bend: [1, 0.35, 0.2], gather: 1, reach: 0.092, side: 0.013, up: 0.029, tip: false, lift: 0.3, swing: 0.6, roll: 0, open: 1.2, twist: 1.4, hook: 0 },
+  /**
+   * a phone: its near edge on the palm, standing off it at a slant; the four fingers lie across its back, bent at the knuckles,
+   * and those that reach past its far edge hook round it; the thumb on the screen. (The fingers used to carry it on their
+   * curl and stop at its back, standing on their tips behind it as if they held it up to be shown.)
+   */
+  phone: { name: 'phone', tilt: [0.6, 0.65], flat: 0.15, carry: 0, fingers: 4, curl: 0.45, flatCurl: 0.05, tuck: [0, 0, 0, 0], bend: [1, 0.25, 0.1], gather: 0.95, reach: 0.09, side: 0.012, up: 0.038, tip: false, lift: 0.3, swing: 0.6, roll: 0, open: 0.6, twist: 1.4, hook: 1 },
   /** one card between the thumb and the index fingertip, the other fingers curled away */
-  pinch: { name: 'pinch', tilt: [-0.9, 0], flat: 0, carry: 1, fingers: 1, curl: 0.5, flatCurl: 0.5, tuck: [0, 0.6, 0.8, 0.9], bend: [1, 0.9, 0.15], gather: 0.8, reach: 0, side: 0, up: 0, tip: true, lift: 0.3, swing: 0.7, roll: 0, open: 0.6, twist: 0 },
+  pinch: { name: 'pinch', tilt: [-0.9, 0], flat: 0, carry: 1, fingers: 1, curl: 0.5, flatCurl: 0.5, tuck: [0, 0.6, 0.8, 0.9], bend: [1, 0.9, 0.15], gather: 0.8, reach: 0, side: 0, up: 0, tip: true, lift: 0.3, swing: 0.7, roll: 0, open: 0.6, twist: 0, hook: 0 },
 };
 
 export interface Hold {
@@ -287,6 +297,15 @@ export interface Grip {
 
 /** extra curl of each finger of a relaxed hand, index to little finger */
 const FREE_CURL = [0, 0.02, 0.05, 0.08];
+/**
+ * A finger that hooks round the far edge of a held thing (`GripShape.hook`): the end joint's share of the middle joint's curl,
+ * how far down the side its tip goes (a share of the thing's thickness from the back), how far past the edge the tip has to
+ * reach before it hooks at all (metres), how fast the curl follows (radians per metre that the tip is off, per pass), how far
+ * past the outline the back still counts as under the finger (metres), and how far off the back the finger stays, and further
+ * for every radian it hooks (metres: the skin of a finger that lies along the back, and more at a bent joint, bulges past the
+ * measured points).
+ */
+const HOOK = { end: 0.5, depth: 0.45, past: 0.004, rate: 30, edge: 0.002, clear: 0.001, bulge: 0.003 };
 /** fold of the thumb's end joint when it meets a fingertip (radians) */
 const THUMB_FOLD = 0.3;
 /** How far the thumb comes up beside the index finger when the hand is a fist (radians at its root). */
@@ -613,6 +632,8 @@ export class Puppet {
   private readonly handRest: Record<Side, THREE.Quaternion> = { l: new THREE.Quaternion(), r: new THREE.Quaternion() };
   /** per finger: its curl behind the held thing, closed until the skin touches */
   private readonly wrap: Record<Side, number[]> = { l: [0.4, 0.4, 0.4, 0.4], r: [0.4, 0.4, 0.4, 0.4] };
+  /** per finger: how far its end joints curl on round the far edge of the held thing (`GripShape.hook`) */
+  private readonly hook: Record<Side, number[]> = { l: [0, 0, 0, 0], r: [0, 0, 0, 0] };
   /** height of the held thing's back over the palm, as last solved (metres) */
   private readonly base: Record<Side, number> = { l: 0.025, r: 0.025 };
   private readonly tips = {} as Record<Side, Fingertip>;
@@ -1397,7 +1418,7 @@ export class Puppet {
 
   /** Contact solver state for one hand, for checks and tuning. */
   contactState(side: Side): Record<string, number | number[] | string> {
-    return { carrier: this.carrier[side], thumbFlex: this.thumbFlex[side], thumbRaise: this.thumbRaise[side], thumbTwist: this.thumbTwist[side], lift: this.lift[side], open: [...this.open[side]], thumbLift: this.thumbLift[side], droop: this.droop[side], press: this.press[side], holding: this.holdBlend[side], tilt: this.grip[side].tilt, wrap: [...this.wrap[side]], base: this.base[side], lowest: [...this.lowestSeen[side]] };
+    return { carrier: this.carrier[side], thumbFlex: this.thumbFlex[side], thumbRaise: this.thumbRaise[side], thumbTwist: this.thumbTwist[side], lift: this.lift[side], open: [...this.open[side]], thumbLift: this.thumbLift[side], droop: this.droop[side], press: this.press[side], holding: this.holdBlend[side], tilt: this.grip[side].tilt, wrap: [...this.wrap[side]], hook: [...this.hook[side]], base: this.base[side], lowest: [...this.lowestSeen[side]] };
   }
 
   /**
@@ -1411,7 +1432,7 @@ export class Puppet {
     let found = this.offsets.get(key);
     if (!found) {
       const grip = this.grip[side];
-      const keep = { hold: this.hold[side], blend: this.holdBlend[side], press: this.press[side], fold: this.thumbFlex[side], raise: this.thumbRaise[side], twist: this.thumbTwist[side], wrap: [...this.wrap[side]], tilt: this.tilt[side], shape: this.shape[side], base: this.base[side], local: grip.local.clone(), solved: grip.tilt, flat: this.flat[side], round: this.rounding[side], pointed: this.pointed[side] };
+      const keep = { hold: this.hold[side], blend: this.holdBlend[side], press: this.press[side], fold: this.thumbFlex[side], raise: this.thumbRaise[side], twist: this.thumbTwist[side], wrap: [...this.wrap[side]], hook: [...this.hook[side]], tilt: this.tilt[side], shape: this.shape[side], base: this.base[side], local: grip.local.clone(), solved: grip.tilt, flat: this.flat[side], round: this.rounding[side], pointed: this.pointed[side] };
       // (this is kept for good: a hand that has just let go of a can, or points, has to be measured like any other)
       this.rounding[side] = null;
       this.pointed[side] = 0;
@@ -1420,6 +1441,7 @@ export class Puppet {
       this.shape[side] = hold.shape;
       this.flat[side] = flat;
       this.wrap[side].fill(hold.shape.curl + (hold.shape.flatCurl - hold.shape.curl) * flat);
+      this.hook[side] = [0, 0, 0, 0];
       for (let pass = 0; pass < 30; pass += 1) {
         this.poseArm(side, 0);
         this.solveGrip(side, 0);
@@ -1433,6 +1455,7 @@ export class Puppet {
       this.thumbRaise[side] = keep.raise;
       this.thumbTwist[side] = keep.twist;
       this.wrap[side] = keep.wrap;
+      this.hook[side] = keep.hook;
       this.tilt[side] = keep.tilt;
       this.flat[side] = keep.flat;
       this.shape[side] = keep.shape;
@@ -1563,9 +1586,13 @@ export class Puppet {
         if (hold.shape !== this.shape[side]) {
           this.shape[side] = hold.shape;
           this.wrap[side].fill(hold.shape.curl);
+          this.hook[side].fill(0);
           this.thumbRaise[side] = 0;
         }
-        if (starting) this.thumbRaise[side] = this.thumbTwist[side] = 0;
+        if (starting) {
+          this.thumbRaise[side] = this.thumbTwist[side] = 0;
+          this.hook[side].fill(0);
+        }
         this.flat[side] = starting ? this.flatten[side] : this.flat[side] + (this.flatten[side] - this.flat[side]) * approach(10, dt);
         // the carrying fingers take the curl the shape asks for; a fingertip that carries finds its own (see solveGrip)
         const curl = hold.shape.curl + (hold.shape.flatCurl - hold.shape.curl) * this.flat[side];
@@ -1793,7 +1820,9 @@ export class Puppet {
       let relaxed = (free + FREE_CURL[finger] + this.open[side][finger]) * joint.weight;
       if (point > 0.001) relaxed += ((finger === 0 ? 0.04 : 1.35 + finger * 0.04) * joint.weight - relaxed) * point;
       // behind the thing a finger bends mostly at the knuckle; one that takes no part curls up like a relaxed fist
-      const held = round ? this.rolled[side][i] : finger < shape.fingers ? this.wrap[side][finger] * shape.bend[i % 3] : shape.tuck[finger] * joint.weight;
+      // (and one that reaches past the thing's far edge curls on round it at its middle and end joints)
+      const hooked = i % 3 === 0 ? 0 : this.hook[side][finger] * (i % 3 === 1 ? 1 : HOOK.end);
+      const held = round ? this.rolled[side][i] : finger < shape.fingers ? this.wrap[side][finger] * shape.bend[i % 3] + hooked : shape.tuck[finger] * joint.weight;
       joint.bone.quaternion.copy(joint.rest);
       if (joint.splay !== 0) joint.bone.quaternion.multiply(_q.setFromAxisAngle(joint.normal, -joint.splay * gather));
       joint.bone.quaternion.multiply(_q.setFromAxisAngle(joint.axis, relaxed + (held - relaxed) * holding));
@@ -2261,7 +2290,8 @@ export class Puppet {
 
     // the plane of the thing stands off the palm about the line across it. Heights are measured from `ref`.
     let tilt = this.tilt[side];
-    let low = shape.tilt[0];
+    // (a shape that never lies flatter than its `flat` while held up, the phone, comes down to that as it is laid flat)
+    let low = shape.tilt[0] + (Math.min(shape.tilt[0], shape.flat) - shape.tilt[0]) * this.flat[side];
     let high = shape.tilt[1] + (shape.flat - shape.tilt[1]) * this.flat[side];
     const ref = _ref;
     if (shape.tip) {
@@ -2324,8 +2354,9 @@ export class Puppet {
       if (group === 4 || (forked && surface.bone === root) || surface.bone === this.arms[side].lower) continue;
       // on a fingertip the thing lies on that finger alone: the rest of the hand is on the thumb's side of it
       if (shape.tip && group >= shape.carry) continue;
-      // fingers behind the thing treat its back as reaching a little past its outline
-      const margin = group < shape.fingers ? GRIP.skirt : 0.002;
+      // fingers behind the thing treat its back as reaching a little past its outline (not those that hook round its edge:
+      // what is past the edge is on the way round it)
+      const margin = group < shape.fingers ? (shape.hook > 0 ? HOOK.edge : GRIP.skirt) : 0.002;
       // all of a finger and of the thumb's base counts (a held thing sits in the fork between thumb and palm);
       // of the palm only the side things lie on
       const whole = group < 4 || surface.bone === root || forked;
@@ -2403,7 +2434,7 @@ export class Puppet {
           }
           continue;
         }
-        const gap = base - _reach[finger];
+        const gap = base - _reach[finger] - (shape.hook > 0 ? HOOK.clear + this.hook[side][finger] * HOOK.bulge : 0);
         if (gap < 0) wrap[finger] = Math.max(-0.4, wrap[finger] + Math.max(gap, -0.02) * GRIP.close * 2.5);
         // (a finger that cannot reach the thing stops at a loose curl, it does not clench)
         else if (gap > GRIP.near) wrap[finger] = Math.min(shape.curl + GRIP.clench, wrap[finger] + Math.min(gap - GRIP.near * 0.5, 0.008) * GRIP.close);
@@ -2414,6 +2445,43 @@ export class Puppet {
     if (holding >= 0.25) base = this.base[side] + (base - this.base[side]) * 0.5;
     this.base[side] = base;
     place(base);
+
+    // A finger that reaches past the far edge hooks round it: its end joints curl on until its tip is part way down the
+    // thing's side. It backs off at once if any of its last two bones comes into the thing, and one that does not reach
+    // past the edge (or no longer does) lies straight on the back.
+    if (shape.hook > 0) {
+      const hook = this.hook[side];
+      const joints = this.fingers[side];
+      for (let finger = 0; finger < shape.fingers; finger += 1) {
+        const middle = joints[finger * 3 + 1].bone;
+        const end = joints[finger * 3 + 2].bone;
+        let past = 0;
+        let depth = 0;
+        let into = 0;
+        for (const surface of this.surfaces[side]) {
+          if (surface.bone !== middle && surface.bone !== end) continue;
+          for (let i = 0; i < surface.points.length; i += 1) {
+            local(skinPoint(surface, i, _p));
+            const off = outside(_p);
+            // over the back towards the front: 0 on the back, the thickness on the front
+            const above = (_p.z - pinch.z) * cos - (_p.x - pinch.x) * sin;
+            if (off <= HOOK.edge) into = Math.max(into, Math.min(above, hold.thickness - above));
+            else if (surface.bone === end && off > past) {
+              past = off;
+              depth = above;
+            }
+          }
+        }
+        let next = hook[finger];
+        if (into > GRIP.margin) next -= clamp(into, 0, 0.004) * HOOK.rate * 2;
+        else if (past > HOOK.past) next += clamp(hold.thickness * HOOK.depth - depth, -0.004, 0.004) * HOOK.rate;
+        else next -= 0.03;
+        // (not while it is laid down flat: the fingers would go down past the edge into the table. They let go of the edge
+        // over a few frames, as the thing turns flat in the hand.)
+        const most = shape.hook * (1 - this.flat[side]);
+        hook[finger] = clamp(next, 0, Math.max(most, hook[finger] - 0.01));
+      }
+    }
 
     // the thumb. Its base stands off the palm, high enough for the thumb to pass over the edge of the thing, and turns
     // about the thing's normal towards the grip point; from the knuckle it comes down onto the thing, folded at its end

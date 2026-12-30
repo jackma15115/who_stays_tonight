@@ -648,6 +648,67 @@ export function cardPicture(name: CardName): string {
   return url;
 }
 
+/**
+ * The round's true card as it hangs over the table on a computer (`trueCard.ts`), drawn into `c` at `x`, `y`, `width` by
+ * `height`: the card turned on its side, in its own frame, paper and wash, with its name printed large across it in its ink. The
+ * faces in play have the name only in their corners, which cannot be read from a seat across the table; on its side the card
+ * has room for an English name as long as "Contract". Printed under white as the table's are. Gives where the name's letters
+ * are (their ink, in `c`'s pixels), for checks.
+ */
+export function drawTrueCardFace(c: Ctx, card: 'prd' | 'ddl' | 'report', language: CardLanguage, x: number, y: number, width: number, height: number): { left: number; top: number; right: number; bottom: number } {
+  const { ink, wash } = CARDS[card];
+  const en = language === 'en';
+  // (in parts of the short side, as the real card has them on its 512 pixels)
+  const k = height / CARD_W;
+  c.save();
+  c.translate(x, y);
+  c.fillStyle = '#faf6ec';
+  c.fillRect(0, 0, width, height);
+  c.strokeStyle = ink;
+  c.lineWidth = 10 * k;
+  roundRect(c, 17 * k, 17 * k, width - 34 * k, height - 34 * k, 26 * k);
+  c.stroke();
+  c.lineWidth = Math.max(1, 2 * k);
+  roundRect(c, 32 * k, 32 * k, width - 64 * k, height - 64 * k, 16 * k);
+  c.stroke();
+  const inset = 44 * k;
+  c.fillStyle = wash;
+  roundRect(c, inset, inset, width - inset * 2, height - inset * 2, 14 * k);
+  c.fill();
+  // the name, as large as the panel takes it: Chinese, two characters, spaced; English in capitals, a little narrowed
+  const name = I18N[language].cards[card.toUpperCase() as CardType];
+  const word = en ? name.toUpperCase() : name;
+  const spacing = en ? 1 : 0.16 * height;
+  const narrow = en ? 0.84 : 1;
+  const room = (width - inset * 2) * 0.94;
+  let size = en ? height * 0.36 : height * 0.42;
+  c.font = lettering(size, 'bold');
+  c.letterSpacing = `${spacing}px`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  const wide = (c.measureText(word).width - spacing) * narrow;
+  if (wide > room) size = (size * room) / wide;
+  c.font = lettering(size, 'bold');
+  const measured = c.measureText(word);
+  const across = (measured.width - spacing) * narrow;
+  const middle = height / 2;
+  c.save();
+  c.translate(width / 2, middle);
+  c.scale(narrow, 1);
+  c.fillStyle = ink;
+  c.fillText(word, spacing / 2, size * SIT.middle);
+  c.restore();
+  c.letterSpacing = '0px';
+  // under white, as the faces on the table
+  c.globalCompositeOperation = 'multiply';
+  c.fillStyle = FACE_STOCK;
+  c.fillRect(0, 0, width, height);
+  c.globalCompositeOperation = 'source-over';
+  c.restore();
+  const line = middle + size * SIT.middle;
+  return { left: x + width / 2 - across / 2, top: y + line - measured.actualBoundingBoxAscent, right: x + width / 2 + across / 2, bottom: y + line + measured.actualBoundingBoxDescent };
+}
+
 // ---------------------------------------------------------------- phones
 
 export interface PhoneStyle {

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { TargetCardType } from '../../../../shared/constants.ts';
 import { CARD_HEIGHT, CARD_WIDTH } from '../Cards.ts';
 import { lettering, SIT } from '../font.ts';
-import { cardTexture } from '../props/tableProps.ts';
+import { drawTrueCardFace } from '../props/tableProps.ts';
 
 /**
  * Where the true card hangs and how it moves. Metres, seconds, radians.
@@ -15,14 +15,20 @@ import { cardTexture } from '../props/tableProps.ts';
  * of the phone across, a little above it (`clear`), whatever the player's height: so it is always just above that phone, its
  * words at about 14, clear of the face, the cards, every pile and the interface at the bottom. The eye is followed slowly, so
  * that the card does not move with the head.
+ *
+ * Between the hands of whoever sits across there is more room across than up and down, so the card hangs on its side, and its
+ * name is printed large across it (`drawTrueCardFace`): at 1366 by 768 the Chinese name stands about 24 pixels high, English
+ * capitals 13 to 15, as large as the interface's letters or larger; the corners of a card in play could not be read from here.
  */
 export const TRUE_CARD = {
   /** how far from the middle of the table towards the seat across it hangs */
   depth: 0.15,
+  /** and how far to the player's left of the middle: whoever sits across holds their cards on the player's right */
+  aside: 0.01,
   /** what its foot stays above, as the eye sees it: a point this high over the glass, this far towards the seat across (the far end of that seat's phone) */
   clear: { height: 0.022, depth: 0.47 },
-  /** size against a card on the table */
-  scale: 0.92,
+  /** size against a card on the table (on its side: its long side across) */
+  scale: 1.24,
   /** leaning back from upright, over the table (radians) */
   lean: 0.6,
   /** it floats up and down so far, so slowly, and turns from side to side so far, so slowly */
@@ -31,7 +37,7 @@ export const TRUE_CARD = {
   sway: 0.09,
   swayPeriod: 7.3,
   /** what it glows with on its own beside the lamp's light: seen in the dark, not a light */
-  glow: 0.32,
+  glow: 0.24,
   /** the pool of its light on the glass: across (metres) */
   pool: 0.2,
   /** coming (fast) and going (slow, rising out of the way) */
@@ -43,9 +49,12 @@ export const TRUE_CARD = {
 };
 
 // the picture: the words over the card, and under them the pool on the glass, on one canvas, so that the whole thing is drawn at once
-const CARD_PX = 256;
-const CARD_PX_H = Math.round((CARD_PX * 736) / 512);
-const W = 384;
+/** the card, on its side */
+const CARD_PX = 512;
+const CARD_PX_H = Math.round((CARD_PX * CARD_WIDTH) / CARD_HEIGHT);
+/** room at its sides for its glow */
+const SIDE = 24;
+const W = CARD_PX + SIDE * 2;
 const WORDS = 96;
 const GAP = 10;
 const FOOT = 18;
@@ -53,13 +62,13 @@ const H = WORDS + GAP + CARD_PX_H + FOOT;
 const POOL = 128;
 const ALL = H + POOL;
 /** corner of the card, as the real one has it (3 mm on 64) */
-const CORNER = Math.round((CARD_PX * 3) / 64);
+const CORNER = Math.round((CARD_PX_H * 3) / 64);
 /** pixels to metres on the card */
-const METRE = (CARD_WIDTH * TRUE_CARD.scale) / CARD_PX;
+const METRE = (CARD_HEIGHT * TRUE_CARD.scale) / CARD_PX;
 
 /**
- * The round's true card, hanging over the middle of the table (computers): the same face as the cards in play, with
- * 「本轮真牌」 over it. It floats slowly and glows a little, onto the glass under it; it goes up and out of the way when the
+ * The round's true card, hanging over the middle of the table (computers): the card on its side, in the frame and colours of
+ * the cards in play, its name large across it, with 「本轮真牌」 over it. It floats slowly and glows a little, onto the glass under it; it goes up and out of the way when the
  * cards are turned over, a phone is checked or the match is over, and comes back after. One mesh (the card and its pool), one
  * picture, one draw; no light of its own.
  */
@@ -73,6 +82,8 @@ export class TrueCard {
   private readonly corners: THREE.Vector3[];
   /** what is drawn on it: the card and the language */
   private drawn = '';
+  /** where the card's name is on the picture (pixels), for checks */
+  private name = { left: 0, top: 0, right: 0, bottom: 0 };
   private card: TargetCardType | null = null;
   /** how far it is there (0 to 1), and whether it is on its way in (it rises into place) or out (it rises away) */
   private shown = 0;
@@ -118,7 +129,7 @@ export class TrueCard {
     geometry.setIndex([0, 2, 1, 1, 2, 3, 4, 6, 5, 5, 6, 7]);
     geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
     // (for checks: the words' top and the card's foot, as wide as the words may be)
-    const inset = 8 * METRE;
+    const inset = SIDE * METRE;
     this.corners = [new THREE.Vector3(l + inset, up, 0), new THREE.Vector3(r - inset, up, 0), new THREE.Vector3(l + inset, -CARD_PX_H / 2 * METRE, 0), new THREE.Vector3(r - inset, -CARD_PX_H / 2 * METRE, 0)].map((v) => v.applyMatrix4(lean));
     this.mesh = new THREE.Mesh(geometry, this.material);
     this.mesh.name = 'true card';
@@ -159,7 +170,7 @@ export class TrueCard {
     this.card = card;
     const c = this.canvas.getContext('2d')!;
     c.clearRect(0, 0, W, H);
-    const left = (W - CARD_PX) / 2;
+    const left = SIDE;
     const top = WORDS + GAP;
     // a faint warm glow round the card, as if it gave off a little of the lamp's light
     c.save();
@@ -170,12 +181,12 @@ export class TrueCard {
     c.roundRect(left, top, CARD_PX, CARD_PX_H, CORNER);
     c.fill();
     c.restore();
-    // the face exactly as the cards in play have it (their picture, printed in the player's language)
+    // its face: the card's frame and colours, its name large across it, in the player's language
     c.save();
     c.beginPath();
     c.roundRect(left, top, CARD_PX, CARD_PX_H, CORNER);
     c.clip();
-    c.drawImage(cardTexture(card.toLowerCase() as 'prd' | 'ddl' | 'report').image as CanvasImageSource, left, top, CARD_PX, CARD_PX_H);
+    this.name = drawTrueCardFace(c, card.toLowerCase() as 'prd' | 'ddl' | 'report', en ? 'en' : 'zh', left, top, CARD_PX, CARD_PX_H);
     c.restore();
     // and the words over it
     const words = en ? 'TRUE CARD' : '本轮真牌';
@@ -184,7 +195,7 @@ export class TrueCard {
     c.font = lettering(size, 600);
     c.letterSpacing = `${spacing}px`;
     const wide = c.measureText(words).width - spacing;
-    if (wide > W - 16) size = (size * (W - 16)) / wide;
+    if (wide > CARD_PX * 0.8) size = (size * CARD_PX * 0.8) / wide;
     c.font = lettering(size, 600);
     c.textAlign = 'center';
     c.textBaseline = 'middle';
@@ -242,11 +253,13 @@ export class TrueCard {
     // (the eye's height, slowly: a head that moves does not take the card with it)
     this.eyeHeight = this.eyeHeight === 0 ? eye.y : this.eyeHeight + (eye.y - this.eyeHeight) * (1 - Math.exp(-dt / 1.5));
     // its foot on the line from the eye over the far end of the phone across (the foot comes towards the eye as it leans)
-    const half = (CARD_HEIGHT * TRUE_CARD.scale) / 2;
+    const half = (CARD_WIDTH * TRUE_CARD.scale) / 2;
     const slope = (this.eyeHeight - top - TRUE_CARD.clear.height) / Math.max(0.2, TRUE_CARD.clear.depth - eye.z);
     const footZ = TRUE_CARD.depth - half * Math.sin(TRUE_CARD.lean);
     const middle = this.eyeHeight - slope * (footZ - eye.z) + half * Math.cos(TRUE_CARD.lean);
-    this.spot.set(0, Math.max(top + 0.08, middle) + lift, TRUE_CARD.depth);
+    const [dx, dz] = [eye.x, eye.z - TRUE_CARD.depth];
+    const away = Math.hypot(dx, dz) || 1;
+    this.spot.set((-dz / away) * TRUE_CARD.aside, Math.max(top + 0.08, middle) + lift, TRUE_CARD.depth + (dx / away) * TRUE_CARD.aside);
     this.mesh.position.copy(this.spot);
     // it turns to the player round the upright (it is leaned in its own shape), and sways
     this.toEye.subVectors(eye, this.spot);
@@ -262,10 +275,23 @@ export class TrueCard {
 
   /** For checks: the corners of the card on the screen (CSS pixels), the words included; null when it is not up. */
   box(camera: THREE.Camera, screen: DOMRect): { left: number; top: number; right: number; bottom: number } | null {
+    return this.mesh.visible ? this.onScreen(this.corners, camera, screen) : null;
+  }
+
+  /** For checks: the letters of the card's name on the screen (CSS pixels); null when it is not up. */
+  nameBox(camera: THREE.Camera, screen: DOMRect): { left: number; top: number; right: number; bottom: number } | null {
     if (!this.mesh.visible) return null;
+    const lean = new THREE.Matrix4().makeRotationX(-TRUE_CARD.lean);
+    const middle = WORDS + GAP + CARD_PX_H / 2;
+    const { left, top, right, bottom } = this.name;
+    const corners = [[left, top], [right, top], [left, bottom], [right, bottom]].map(([x, y]) => new THREE.Vector3((x - W / 2) * METRE, (middle - y) * METRE, 0).applyMatrix4(lean));
+    return this.onScreen(corners, camera, screen);
+  }
+
+  private onScreen(corners: THREE.Vector3[], camera: THREE.Camera, screen: DOMRect): { left: number; top: number; right: number; bottom: number } {
     this.mesh.updateWorldMatrix(true, false);
     let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const corner of this.corners) {
+    for (const corner of corners) {
       const at = corner.clone().applyMatrix4(this.mesh.matrixWorld).project(camera);
       const sx = screen.left + (at.x * 0.5 + 0.5) * screen.width;
       const sy = screen.top + (-at.y * 0.5 + 0.5) * screen.height;

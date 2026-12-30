@@ -19,12 +19,20 @@ export const OWN = {
   /** the cards: this far below level and to the left of straight ahead (radians), at most this far from the eyes (metres) */
   fan: { below: 0.53, aside: 0.29, far: 0.44 },
   /**
-   * the phone of anyone else, read: in front of the chest, a little to the right, the head bowed to it. (It was up by the chin
-   * and out to the right, the elbow raised out to the side to get it there: held out like that it looked stiff.)
+   * the phone of anyone else, read: before the top of the chest, under the chin and a hand's length out, the head bowed to it;
+   * the forearm comes up to it slantwise from an elbow that hangs by the ribs, and the wrist goes on from it nearly straight.
+   * It stands a little more upright than square to the eyes (`tip`): the hand lies on its back at a slant, and square it
+   * would bend the wrist back. (It was up by the chin and out to the right, the elbow raised out to the side: stiff. Then low
+   * before the chest, the forearm flat and the hand bent back and sideways under it: a tray, not a hand that reads.)
    */
-  phone: { below: 0.8, aside: -0.14, far: 0.33 },
-  /** and the elbow of that arm: down by the ribs, only a little out, the forearm up from it to the phone (seat space, from the shoulder) */
-  phoneElbow: [-0.3, -1, -0.15] as [number, number, number],
+  phone: { below: 0.72, aside: -0.1, far: 0.32, tip: 0.4 },
+  /** and the elbow of that arm: down by the ribs, only a little out and forward (seat space, from the shoulder) */
+  phoneElbow: [-0.4, -1, -0.5] as [number, number, number],
+  /**
+   * and the phone's own up as it is held (seat space): its top to the holder's right, so the hand, which lies across its back
+   * at the grip's turn (`HOLD.phone`), goes on from the forearm and is not wrung sideways at the wrist
+   */
+  phoneUp: [-0.62, 0.8, 0.42] as [number, number, number],
   /** the player's own phone, glanced at and put back: low in the view, to the right */
   glance: { below: 0.57, aside: -0.35, far: 0.38 },
   /** the phone held to be read and tapped: nearly straight ahead, square to the eyes, near */
@@ -442,12 +450,17 @@ export class Performer {
   /**
    * A hand goal that holds a thing up to be looked at: on a line from the holder's own eyes (`below` level and
    * `aside` to the left of straight ahead), its face square to them, as far out as `far` or as the arm holds it with
-   * the elbow still bent.
+   * the elbow still bent. With `tip` its face is turned down off square by that much (radians): it stands more upright, its
+   * top towards the eyes.
    */
-  private heldUp(side: Side, hold: Hold, where: { below: number; aside: number; far: number }, up: THREE.Vector3, elbow: [number, number, number]): HandGoal {
+  private heldUp(side: Side, hold: Hold, where: { below: number; aside: number; far: number; tip?: number }, up: THREE.Vector3, elbow: [number, number, number]): HandGoal {
     const { eye, shoulder } = this.puppet.seated;
     const line = V(Math.sin(where.aside) * Math.cos(where.below), -Math.sin(where.below), Math.cos(where.aside) * Math.cos(where.below));
     const normal = line.clone().negate();
+    if (where.tip) {
+      const lift = V(0, 1, 0).addScaledVector(normal, -normal.y).normalize();
+      normal.multiplyScalar(Math.cos(where.tip)).addScaledVector(lift, -Math.sin(where.tip));
+    }
     const reach = this.puppet.armLength * OWN.stretch;
     for (let far = where.far; ; far -= 0.01) {
       const hand = this.holdAt(side, hold, eye.clone().addScaledVector(line, far), up, normal, elbow);
@@ -1231,7 +1244,7 @@ export class Performer {
     // (anyone else's: the hand goes to it and brings it up gathering speed and slowing down, as a hand does; the player's own
     // keeps the goals it had, its screen is what they look at)
     const others = !this.firstPerson;
-    const read = (): HandGoal => this.heldUp('r', phone, OWN.phone, V(0.04, 0.9, 0.42), OWN.phoneElbow);
+    const read = (): HandGoal => this.heldUp('r', phone, OWN.phone, V(...OWN.phoneUp), OWN.phoneElbow);
     this.play([
       {
         at: 0,
@@ -1322,8 +1335,9 @@ export class Performer {
    */
   thumb(at: number | null, pull: number): void {
     if (!this.phoneUp || this.firstPerson || this.busy || this.frozen || this.asideOn) return;
-    const where = { below: OWN.phone.below + (at === null ? -0.025 : 0.025 * at) + 0.035 * pull, aside: OWN.phone.aside, far: OWN.phone.far + (at === null ? 0.012 : 0) };
-    const goal = this.heldUp('r', this.holds.phone, where, V(0.04 + (at === null ? 0 : 0.06 * (at - 0.5)), 0.9, 0.42), OWN.phoneElbow);
+    const where = { ...OWN.phone, below: OWN.phone.below + (at === null ? -0.025 : 0.025 * at) + 0.035 * pull, far: OWN.phone.far + (at === null ? 0.012 : 0) };
+    const [ux, uy, uz] = OWN.phoneUp;
+    const goal = this.heldUp('r', this.holds.phone, where, V(ux + (at === null ? 0 : 0.06 * (at - 0.5)), uy, uz), OWN.phoneElbow);
     // (a thumb that comes down on another message presses the phone down a little: `phoneLife`)
     if (at !== null && at !== this.thumbAt) this.tappedAt = this.lifeClock;
     this.thumbAt = at;

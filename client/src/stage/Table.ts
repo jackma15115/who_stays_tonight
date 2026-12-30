@@ -31,8 +31,9 @@ export interface Pose {
 export const PHONE = { width: 0.072, height: 0.148, depth: 0.008 };
 /** How a phone and a single card sit in the right hand. */
 export const HOLD = {
-  // the fingers run across its back, the thumb lies on the near edge of the screen
-  phone: { shape: GRIPS.phone as GripShape, thickness: PHONE.depth + 0.001, anchor: [PHONE.width / 2 - 0.003, -PHONE.height / 2 + 0.054] as [number, number], turn: -1.05, half: [PHONE.width / 2, PHONE.height / 2] as [number, number] },
+  // the fingers run across its back, nearly square to its length, far enough to reach round its far edge; the thumb lies a
+  // thumb's width in from the near edge of the screen
+  phone: { shape: GRIPS.phone as GripShape, thickness: PHONE.depth + 0.001, anchor: [PHONE.width / 2 - 0.03, -PHONE.height / 2 + 0.054] as [number, number], turn: -1.45, half: [PHONE.width / 2, PHONE.height / 2] as [number, number] },
   // by its top corner, the fingers coming down over the top edge
   // a sheet and a slip by the middle of their near edge, printed on the side the fingers are on
   paper: { shape: GRIPS.pinch as GripShape, thickness: 0.0014, anchor: SHEET.pinch, turn: 0, half: [SHEET.width / 2, SHEET.height / 2] as [number, number] },

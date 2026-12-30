@@ -26,6 +26,9 @@
   - 配音"像鬼"：主因是人声回声太重（对面座位人声只比回声高 4 dB，嘀咕 0.9 dB），其次嘀咕叠加压低放慢、正常台词也压低放慢。`voices.ts` 人声回声乘 0.3（嘀咕 0.2），`voices.json` 调速移调都收到小幅，中英 1182 句全部重录。托尼中文的 zh-TW-YunJhe 微软那边已录不了，换成 AndrewMultilingual（不再是台湾腔）；王姐英文 Jenny 换 Michelle。**等用户试听**：`captures/review/voices_before_after.html`。
   - 拿手机僵硬：`Performer.ts` 手机落到胸前、肘垂在肋旁，起落加减速（`glide`），举着时有轻微起伏、拇指点时手机下沉（`phoneLife`）。图 `captures/wip/stage/phone_pose/`。
   - 别人点手机没悬念：点下到揭晓之间加 1.0–1.25 秒屏息（剩的越少越长，和中没中无关）：点按声和心跳（foley `held`）、那人僵住、其他人转头盯住、屏幕冷白光照到脸上、视场角缩 7%、四周压暗；AI 反应、提示、「中招了」都压到揭晓后。只改客户端，服务器 3.0/4.3 秒不变。图 `captures/wip/game/phone_suspense/compare_press_vs_held.png`。
+- **12 月 30 日：用户说"举手机的胳膊姿势相当诡异""本局出的牌看不清"（已验收，未提交）。**
+  - 本轮真牌（电脑）：悬空牌改横放、放大（scale 1.24），专用牌面大字居中（`tableProps.ts` `drawTrueCardFace`），往左挪 1 cm 避开对面举牌的手；1366 中文字高 24 px。相机没改。翻牌时镜头会低头看桌面，翻开的牌约 140 px 宽，看得清，没改。图 `captures/wip/game/true_card/v3/`。
+  - 拿手机：12-29 那版手腕往小指侧拧了约 55°、手机平躺像端托盘。对着 Pexels 三张参考照片（`.tools/dl/phone_ref/`，只作比较）改成手机竖着拿在胸口上沿、手腕顺着前臂（`Performer.ts` `OWN.phone`、`OWN.phoneUp`、`heldUp` 的 `tip`）。握法（`Puppet.ts` `GRIPS.phone` 新增 `hook`，`Table.ts` `HOLD.phone`）：四指横贴手机背面、指尖勾住远边，拇指在屏幕上。图 `captures/wip/stage/phone_pose2/`、`phone_grip/`。剩：放回桌上头 0.05 秒可可中指尖进手机 2.7 mm（门槛 2 mm，动作中一闪）。
 
 ## 总原则（用户已定，详见记忆文件）
 - 场景核心：**暗黑压抑**，不是温馨喜庆（"别像过年打麻将"）。现代大厂、商务风，不要中式和八九十年代风。透明玻璃桌。亮度用户选了 **B 档**（已烘焙），不要擅自再调暗。
