@@ -1,41 +1,52 @@
 #!/usr/bin/env node
 /**
- * Overtime Liars (凌晨甩锅局) — AI Difficulty Ladder Test (seeded, 1,008,000 matches)
+ * Overtime Liars (凌晨甩锅局) — AI Difficulty Test (seeded, 1,260,000 matches)
  *
- * What it claims, in every mode (classic, devil, chaos, dice) and on each of three seed lists:
- *  1. Ladder: four bots of Difficulty 0, 1, 2, 3 at one table. The win rate rises with the level:
+ * What it claims, in every mode (classic, devil, chaos, dice, items) and on each of three seed lists:
+ *  1. 1v3 on target: Seat 0 is a Difficulty 1 bot (an average human player) against three bots of Difficulty d. The
+ *     player's win rate is within TOLERANCE of TARGET (December 30, 2026, the user's targets):
+ *       vs three 实习生 (Diff 0) about 45%, 老员工 (Diff 1) 25%, 老油条 (Diff 2) 15%, 老狐狸 (Diff 3) 9%,
+ *     within 3 points (2 for 老狐狸). Against three of its own level the player is one of four equals; in dice seat 0
+ *     wins about 27.5% of those matches, a rule of the dice (seat 0 begins after a reveal that punished several
+ *     seats), not of the AI: with the player's seat turned round the four seats it is 25.0%. So that one cell is
+ *     27.5% ± 3.
+ *  2. 1v3 in order: the player's win rate falls as d rises:
+ *       PlayerWinRate(vs Diff 0) > PlayerWinRate(vs Diff 1) > PlayerWinRate(vs Diff 2) > PlayerWinRate(vs Diff 3)
+ *  3. Ladder: four bots of Difficulty 0, 1, 2, 3 at one table. The win rate rises with the level:
  *       WinRate(Diff 0) < WinRate(Diff 1) < WinRate(Diff 2) < WinRate(Diff 3)
  *     and Diff 3 wins at least 1.6 times as often as Diff 0.
- *  2. 1v3: Seat 0 is a Difficulty 1 bot (an average human player) against three bots of
- *     Difficulty d. The player's win rate falls as d rises:
- *       PlayerWinRate(vs Diff 0) > PlayerWinRate(vs Diff 1) > PlayerWinRate(vs Diff 2) > PlayerWinRate(vs Diff 3)
  *
- * "<" and ">" mean more than the order of two counts. Two neighbouring rates must differ by at
- * least MIN_GAP_POINTS percentage points and by at least MIN_Z standard errors, so the order is
- * a property of the AI and not of the sample.
+ * "<" and ">" mean more than the order of two counts. Two neighbouring rates must differ by at least MIN_GAP_POINTS
+ * percentage points and by at least MIN_Z standard errors, so the order is a property of the AI and not of the sample.
  *
- * Same code, same result: every match has its own seed, taken from a fixed seed list (SEED_LISTS)
- * by matchSeed(). The deal, the dice and every AI decision of that match come from that seed.
- * In the ladder the four levels go through all 24 seat orders in turn, which cancels seat order.
+ * How the levels are held to the targets: the two knobs in shared/botPersona.ts (BOT_LEVELS, by mode), `asRegular`
+ * for 老油条 and 老狐狸 and `whim` for 实习生; see docs/redesign/ai-behaviour.md, 难度怎么控制. Change a knob, then run
+ * this test and copy the new numbers into the table below.
  *
- * Sizes: 36,000 ladder matches per mode and 12,000 matches per 1v3 cell, per seed list. That is
- * 336,000 matches per list and 1,008,000 in all, about 40 seconds.
+ * Same code, same result: every match has its own seed, taken from a fixed seed list (SEED_LISTS) by matchSeed(). The
+ * deal, the dice, the items and every AI decision of that match come from that seed. In the ladder the four levels go
+ * through all 24 seat orders in turn, which cancels seat order.
  *
- * Why these sizes. Win rates in percent, measured with 120,000 matches per mode and per cell
- * (seed list 777001, December 2026):
+ * Sizes: 36,000 ladder matches per mode and 12,000 matches per 1v3 cell, per seed list. That is 420,000 matches per
+ * list and 1,260,000 in all, about 80 seconds.
+ *
+ * Win rates in percent, measured with 120,000 matches per mode and per cell (seed list 777001, December 30, 2026):
  *
  *            ladder: Diff 0 / 1 / 2 / 3            1v3: vs Diff 0 / 1 / 2 / 3
- *   classic   3.23 / 18.62 / 30.94 / 47.21         44.48 / 24.67 / 10.68 / 4.81
- *   devil     2.47 / 18.80 / 22.02 / 56.71         47.99 / 24.69 / 13.22 / 5.13
- *   chaos     4.64 / 15.72 / 26.41 / 53.23         40.78 / 24.40 / 11.06 / 6.59
- *   dice      1.95 / 10.89 / 37.37 / 49.78         77.65 / 27.82 /  8.80 / 5.63
+ *   classic   4.13 / 22.16 / 31.57 / 42.15         44.34 / 24.52 / 15.01 / 8.83
+ *   devil     3.55 / 21.46 / 27.38 / 47.60         45.04 / 24.76 / 15.07 / 8.95
+ *   chaos     3.27 / 18.67 / 26.66 / 51.40         44.89 / 25.47 / 15.11 / 9.02
+ *   dice      6.64 / 15.26 / 29.72 / 48.37         44.95 / 27.70 / 15.19 / 8.97
+ *   items     3.94 / 21.79 / 31.66 / 42.61         44.83 / 24.79 / 14.69 / 9.07
  *
- * Every neighbouring pair separates. The two narrowest are 3.2 points apart: Diff 1 and Diff 2
- * in the devil ladder (18.80 and 22.02), and the player against three Diff 2 or three Diff 3 bots
- * in dice (8.80 and 5.63). With the sizes above one standard error of those two gaps is 0.34 and
- * 0.33 points, so they stand at about 9.5 standard errors: 5.5 above MIN_Z, and 6.5 standard
- * errors above MIN_GAP_POINTS. (With the 100 matches per cell this test used before, one standard
- * error of the dice gap was 3.7 points, more than the gap itself.)
+ * (Before the knobs, the same way: 1v3 classic 44.34 / 24.52 / 10.70 / 4.89, dice 77.58 / 27.70 / 8.78 / 5.69,
+ * items 45.86 / 22.03 / 11.33 / 6.52: the two top levels were too strong and 实习生 over the dice far too weak.)
+ *
+ * Why these sizes. With 12,000 matches one standard error of a 1v3 rate is 0.45 points at 45%, 0.40 at 25%, 0.33 at
+ * 15% and 0.26 at 9%: the farthest cell above (classic against 实习生, 0.66 points off) still stands about 5 standard
+ * errors inside its window. The narrowest step of the order is the player against three Diff 2 or three Diff 3 bots in
+ * items (14.69 and 9.07), 5.6 points apart, about 13.5 standard errors with 12,000 matches a cell; in the ladder it is
+ * Diff 1 and Diff 2 in devil (21.46 and 27.38), 5.9 points apart, about 16 standard errors with 36,000 matches.
  *
  * Other seed lists:  node scripts/test_ai_difficulty.mjs --seeds 1,2,3
  */
@@ -55,7 +66,7 @@ const PROJECT_ROOT = path.resolve(__dirname, '..');
 /** Three seed lists. The claims must hold on each of them, not on one lucky list. */
 const SEED_LISTS = [20261218, 40960001, 97531];
 
-const MODES = ['classic', 'devil', 'chaos', 'dice'];
+const MODES = ['classic', 'devil', 'chaos', 'dice', 'items'];
 
 /** Ladder matches per mode and seed list: every one of the 24 seat orders 1,500 times. */
 const LADDER_PER_MODE = 36_000;
@@ -69,12 +80,20 @@ const MIN_Z = 4;
 /** The top level must win at least this many times as often as the bottom level. */
 const TOP_OVER_BOTTOM = 1.6;
 
+/** The player's win rate in percent against three bots of Diff 0, 1, 2, 3 (the user's targets, December 30, 2026)... */
+const TARGET = [45, 25, 15, 9];
+/** ...and how far from it a rate may be, in points. */
+const TOLERANCE = [3, 3, 3, 2];
+/** The player against three of its own level in dice: seat 0 begins more rounds there by the rules (see above). */
+const TARGET_DICE_SAME_LEVEL = 27.5;
+
 // ---------------- Engine ----------------
 
 async function loadEngineModules() {
   const entryTs = `
     export * from './shared/constants.ts';
     export * from './shared/gameEngine.ts';
+    export * from './shared/itemAi.ts';
     export * from './shared/rng.ts';
   `;
   const bundledJs = runEsbuild(
@@ -144,6 +163,7 @@ function playFullMatch(eng, mode, difficulties, matchId, seed) {
     advanceAfterDiceReveal,
     advanceAfterPhoneResult,
     advanceAfterReveal,
+    advanceItemPhase,
     aliveSeats,
     applyCallLiar,
     applyDiceBid,
@@ -151,8 +171,12 @@ function playFullMatch(eng, mode, difficulties, matchId, seed) {
     applyPhoneCheck,
     applyPickTarget,
     applyPlayCards,
+    applyUseItem,
     createTableState,
+    decideAiBreak,
+    decideAiItem,
     decideAiPhoneApp,
+    decideAiSave,
     decideAiTarget,
     decideAiTurn,
     mulberry32,
@@ -170,7 +194,7 @@ function playFullMatch(eng, mode, difficulties, matchId, seed) {
 
   let now = 1_000_000;
   let steps = 0;
-  const MAX_STEPS = 500;
+  const MAX_STEPS = 1500;
 
   while (state.phase !== 'ended' && steps < MAX_STEPS) {
     steps += 1;
@@ -178,12 +202,15 @@ function playFullMatch(eng, mode, difficulties, matchId, seed) {
 
     if (state.phase === 'playing') {
       const seatIdx = state.turnSeat;
-      const move = decideAiTurn(state, seatIdx);
+      // (in the item mode an AI seat first sees whether to use something, as in a room)
+      const move = (state.items ? decideAiItem(state, seatIdx) : null) ?? decideAiTurn(state, seatIdx);
       let res;
       if (move.action === 'call_liar') {
         res = applyCallLiar(state, seatIdx, now);
       } else if (move.action === 'play_cards') {
-        res = applyPlayCards(state, seatIdx, move.cardIndices, now);
+        res = applyPlayCards(state, seatIdx, move.cardIndices, now, move.stamp);
+      } else if (move.action === 'use_item') {
+        res = applyUseItem(state, seatIdx, move.use, now);
       } else if (move.action === 'dice_bid') {
         res = applyDiceBid(state, seatIdx, move.quantity, move.face, now);
       } else {
@@ -200,12 +227,28 @@ function playFullMatch(eng, mode, difficulties, matchId, seed) {
     } else if (state.phase === 'phone_check') {
       const victimIdx = state.punishedSeat;
       const app = decideAiPhoneApp(state.seats[victimIdx]);
-      const res = applyPhoneCheck(state, victimIdx, app, now);
-      if (!res.ok) assert.fail(`[${where}] Illegal AI phone check ${app}: ${res.error}`);
+      const save = state.items ? decideAiSave(state, victimIdx) : null;
+      if (save) {
+        const res = applyUseItem(state, victimIdx, save, now);
+        if (!res.ok) assert.fail(`[${where}] Illegal AI save ${JSON.stringify(save)}: ${res.error}`);
+      } else {
+        const res = applyPhoneCheck(state, victimIdx, app, now);
+        if (!res.ok) assert.fail(`[${where}] Illegal AI phone check ${app}: ${res.error}`);
+      }
     } else if (state.phase === 'phone_result') {
       advanceAfterPhoneResult(state, now);
     } else if (state.phase === 'dice_reveal') {
       advanceAfterDiceReveal(state, now);
+    } else if (state.phase === 'item_break') {
+      // whoever holds a 厕纸 decides in secret; everybody draws alike, as in a room
+      for (const s of state.seats) {
+        if (!s.bot || !s.alive) continue;
+        const go = decideAiBreak(state, s.seat);
+        s.onBreak = go && (s.items?.includes('tissue') ?? false);
+      }
+      advanceItemPhase(state, now);
+    } else if (state.phase === 'item_discard' || state.phase === 'item_shown') {
+      advanceItemPhase(state, now);
     } else {
       assert.fail(`[${where}] Unexpected phase ${state.phase}`);
     }
@@ -292,9 +335,10 @@ function runSeedList(eng, listSeed, failures, narrowest) {
   });
 
   // Part 2: a Diff 1 player in seat 0 against three bots of one level.
-  console.log(`\n[${tag}] 1v3, ${BENCH_PER_CELL} matches per cell, Seat 0 = Diff 1 player vs 3 bots of Diff d`);
-  console.log('    Mode     | vs 3x Diff 0   | vs 3x Diff 1   | vs 3x Diff 2   | vs 3x Diff 3   | Narrowest step            | Holds?');
-  console.log('    ---------+----------------+----------------+----------------+----------------+---------------------------+-------');
+  console.log(`\n[${tag}] 1v3, ${BENCH_PER_CELL} matches per cell, Seat 0 = Diff 1 player vs 3 bots of Diff d (target +- tolerance; ! = off target)`);
+  const heads = [0, 1, 2, 3].map((d) => `vs 3x D${d} ${TARGET[d]}+-${TOLERANCE[d]}`.padEnd(16));
+  console.log(`    Mode     | ${heads.join(' | ')} | Narrowest step            | Holds?`);
+  console.log('    ---------+------------------+------------------+------------------+------------------+---------------------------+-------');
   MODES.forEach((mode, modeIdx) => {
     const playerWins = [0, 0, 0, 0];
     for (const oppDiff of [0, 1, 2, 3]) {
@@ -307,6 +351,18 @@ function runSeedList(eng, listSeed, failures, narrowest) {
     }
 
     let ok = true;
+    // on target
+    const off = [false, false, false, false];
+    for (let d = 0; d < 4; d++) {
+      const want = mode === 'dice' && d === 1 ? TARGET_DICE_SAME_LEVEL : TARGET[d];
+      const rate = (playerWins[d] / BENCH_PER_CELL) * 100;
+      if (Math.abs(rate - want) > TOLERANCE[d]) {
+        ok = false;
+        off[d] = true;
+        failures.push(`${tag}: 1v3 ${mode}, vs Diff ${d}: the player wins ${rate.toFixed(2)}%, not within ${TOLERANCE[d]} points of ${want}%`);
+      }
+    }
+    // in order
     let worst = null;
     for (let d = 0; d < 3; d++) {
       const sep = separation(playerWins[d], playerWins[d + 1], BENCH_PER_CELL, false);
@@ -319,9 +375,9 @@ function runSeedList(eng, listSeed, failures, narrowest) {
       }
     }
 
-    const cell = (w) => `${pct(w, BENCH_PER_CELL).padStart(6)} (${String(w).padStart(5)})`;
+    const cell = (d) => `${pct(playerWins[d], BENCH_PER_CELL).padStart(6)} (${String(playerWins[d]).padStart(5)})${off[d] ? ' !' : '  '}`;
     console.log(
-      `    ${mode.padEnd(8)} | ${cell(playerWins[0])} | ${cell(playerWins[1])} | ${cell(playerWins[2])} | ${cell(playerWins[3])} | ` +
+      `    ${mode.padEnd(8)} | ${cell(0)} | ${cell(1)} | ${cell(2)} | ${cell(3)} | ` +
         `${`${worst.d}>${worst.d + 1}: ${worst.sep.points.toFixed(1)} pts, ${worst.sep.z.toFixed(1)} SE`.padEnd(25)} | ${ok ? 'PASS' : 'FAIL'}`,
     );
   });
@@ -348,9 +404,10 @@ async function main() {
   const totalMatches = perList * seedLists.length;
 
   console.log('================================================================================');
-  console.log('Overtime Liars (凌晨甩锅局) — AI Difficulty Ladder Test');
+  console.log('Overtime Liars (凌晨甩锅局) — AI Difficulty Test');
   console.log(`${seedLists.length} seed lists [${seedLists.join(', ')}], ${perList.toLocaleString('en-US')} seeded matches each`);
   console.log(`A step holds when the two rates differ by >= ${MIN_GAP_POINTS} points and >= ${MIN_Z} standard errors (SE)`);
+  console.log(`1v3 targets: ${TARGET.map((t, d) => `vs Diff ${d} ${t}% +- ${TOLERANCE[d]}`).join(', ')} (dice vs Diff 1: ${TARGET_DICE_SAME_LEVEL}%)`);
   console.log('================================================================================');
 
   const eng = await loadEngineModules();
@@ -362,14 +419,14 @@ async function main() {
   console.log('\n================================================================================');
   console.log(`Narrowest step of the run: ${narrowest.label}: ${describe(narrowest.sep)}`);
   if (failures.length > 0) {
-    console.error('LADDER FAILURES DETECTED:');
+    console.error('DIFFICULTY FAILURES DETECTED:');
     for (const f of failures) console.error('  - ' + f);
     console.log('================================================================================');
     process.exit(1);
   }
 
   console.log(
-    `ALL ${totalMatches.toLocaleString('en-US')} MATCHES: EVERY LADDER AND 1v3 STEP HOLDS ON ALL ${seedLists.length} SEED LISTS in ${elapsedSec} s`,
+    `ALL ${totalMatches.toLocaleString('en-US')} MATCHES: EVERY 1v3 CELL ON TARGET, EVERY LADDER AND 1v3 STEP HOLDS ON ALL ${seedLists.length} SEED LISTS in ${elapsedSec} s`,
   );
   console.log('================================================================================');
 }

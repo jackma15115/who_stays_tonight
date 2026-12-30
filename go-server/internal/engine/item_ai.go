@@ -39,15 +39,22 @@ func targetsOf(st *TableState, seatIdx int, item string) []*SeatState {
 	return out
 }
 
-// closest is the first of the seats with the most opened messages: the one closest to overtime.
-func closest(list []*SeatState) *SeatState {
-	best := list[0]
+// closest is one of the seats with the most opened messages, the ones closest to overtime; r picks among a tie (never
+// the first seat by number).
+func closest(list []*SeatState, r float64) *SeatState {
+	most := -1
 	for _, s := range list {
-		if len(s.CheckedApps) > len(best.CheckedApps) {
-			best = s
+		if len(s.CheckedApps) > most {
+			most = len(s.CheckedApps)
 		}
 	}
-	return best
+	tied := make([]*SeatState, 0, len(list))
+	for _, s := range list {
+		if len(s.CheckedApps) == most {
+			tied = append(tied, s)
+		}
+	}
+	return tied[pickAt(len(tied), r)]
 }
 
 func useMove(use ItemUse, confidence float64) aiMove {
@@ -139,7 +146,7 @@ func judgeItem(st *TableState, seat *SeatState, item string) (float64, aiMove) {
 		gain := observedCallRate(&st.Seats[next]) - observedCallRate(&st.Seats[other])
 		return when(truths == 0, 0.42, 0.2) + gain*1.2, useMove(ItemUse{Item: item}, 0.6)
 	case "boss_call":
-		on := closest(targetsOf(st, seat.Seat, item))
+		on := closest(targetsOf(st, seat.Seat, item), rnd())
 		left := float64(len(catalog.WorkApps) - len(on.CheckedApps))
 		return 0.33 + 1.4*(1/math.Max(2, left-2)-1/left), useMove(ItemUse{Item: item, TargetSeat: on.Seat}, 0.6)
 	case "urge":
@@ -276,7 +283,7 @@ func decideAiSave(st *TableState, seatIdx int) *ItemUse {
 		return nil
 	}
 	if pot {
-		if victim := closest(on); !jammer || seatDeathRisk(victim) >= 0.25 {
+		if victim := closest(on, rWho); !jammer || seatDeathRisk(victim) >= 0.25 {
 			return &ItemUse{Item: "pot", TargetSeat: victim.Seat}
 		}
 	}

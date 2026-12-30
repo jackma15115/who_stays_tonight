@@ -1174,7 +1174,7 @@ function decideDiceAiTurn(state: TableEngineState, seat: InternalSeat, diff: AiD
     if (counts[f] >= counts[bestWildFace]) bestWildFace = f;
   }
 
-  // --- Difficulty 0: Clueless Intern (misjudges wild 1s, random bids, reckless calls) ---
+  // --- Difficulty 0: Clueless Intern (misjudges wild 1s, bids by gut, calls on a whim now and then) ---
   if (diff === 0) {
     if (!cur) {
       const randFace = 1 + Math.floor(rnd() * 6);
@@ -1184,19 +1184,20 @@ function decideDiceAiTurn(state: TableEngineState, seat: InternalSeat, diff: AiD
     if (cur.quantity >= totalDice) {
       return { action: 'dice_call', callType: 'liar' };
     }
-    if (rnd() < 0.14) {
+    if (rnd() < 0.03) {
       return { action: 'dice_call', callType: 'spot_on' };
     }
     const useWild = rnd() < 0.3;
     const naiveMy = countMatchingDice(seat.dice, cur.face, useWild);
     const naiveExp = naiveMy + unknownDice * 0.22;
-    if (rnd() < 0.28 || (cur.quantity > naiveExp + 2.2 && rnd() < 0.55)) {
+    if (rnd() < botLevel(0).whim.dice || (cur.quantity > naiveExp + 2.2 && rnd() < 0.55)) {
       return { action: 'dice_call', callType: 'liar' };
     }
     if (cur.face < 6 && rnd() < 0.5) {
       return { action: 'dice_bid', quantity: cur.quantity, face: cur.face + 1 };
     }
-    const nextF = 1 + Math.floor(rnd() * 6);
+    // a face it can see in its own cup, not one out of thin air
+    const nextF = seat.dice[Math.floor(rnd() * seat.dice.length)] ?? 2;
     return { action: 'dice_bid', quantity: Math.min(totalDice, cur.quantity + 1), face: nextF };
   }
 
@@ -1411,7 +1412,11 @@ function tagDiceMove(state: TableEngineState, seat: InternalSeat, move: AiMove):
  */
 export function decideAiTurn(state: TableEngineState, seatIdx: number): AiMove {
   const seat = state.seats[seatIdx];
-  const diff = seat.difficulty;
+  let diff = seat.difficulty;
+  // The difficulty knob (`asRegular` in shared/botPersona.ts): now and then a turn is played the 老员工 way. One random
+  // number when the knob is set, whatever the table holds.
+  const asRegular = botLevel(diff).asRegular[state.gameMode] ?? 0;
+  if (asRegular > 0 && rnd() < asRegular) diff = 1;
 
   if (state.gameMode === 'dice') {
     return tagDiceMove(state, seat, decideDiceAiTurn(state, seat, diff));
@@ -1474,8 +1479,8 @@ function decideCardAiTurn(state: TableEngineState, seat: InternalSeat, diff: AiD
     if (facing) {
       const opponentEmptied = state.seats[facing.seat].hand.length === 0;
       const playedCount = facing.cards.length;
-      const basePanic = state.gameMode === 'chaos' ? 0.48 : state.gameMode === 'devil' ? 0.4 : 0.34;
-      const naiveCallProb = opponentEmptied || playedCount >= 3 ? 0.42 : basePanic;
+      const whim = lv.whim[state.gameMode] ?? 0;
+      const naiveCallProb = opponentEmptied || playedCount >= 3 ? Math.max(0.42, whim) : whim;
       if (rnd() < naiveCallProb) {
         return { action: 'call_liar', intent: 'call_gamble', confidence: 0.3 };
       }
@@ -1828,7 +1833,9 @@ export function decideAiTarget(state: TableEngineState, chooserSeat: number): nu
   }
 
   // Diff 3 (Ruthless Director): prioritize lethal elimination (most checkedApps), tie-breaking against strongest disciplined table threat
-  cands.sort((a, b) => {
+  // (a tie that is left goes either way: never by seat number, which would always pick the first seat)
+  const order = shuffle(cands);
+  order.sort((a, b) => {
     if (b.checkedApps.length !== a.checkedApps.length) {
       return b.checkedApps.length - a.checkedApps.length;
     }
@@ -1836,7 +1843,7 @@ export function decideAiTarget(state: TableEngineState, chooserSeat: number): nu
     const threatB = (b.honestPlays - b.caughtLies) * 2 + b.hand.length;
     return threatB - threatA;
   });
-  return cands[0].seat;
+  return order[0].seat;
 }
 
 export function decideAiPhoneApp(seat: InternalSeat): WorkAppId {

@@ -1080,7 +1080,7 @@ func decideDiceAiTurn(st *TableState, seat *SeatState, diff int) aiMove {
 		}
 	}
 
-	// Difficulty 0: Clueless Intern
+	// Difficulty 0: Clueless Intern (misjudges wild 1s, bids by gut, calls on a whim now and then)
 	if diff == 0 {
 		if cur == nil {
 			randFace := 1 + rndIntn(6)
@@ -1090,19 +1090,24 @@ func decideDiceAiTurn(st *TableState, seat *SeatState, diff int) aiMove {
 		if cur.Quantity >= totalDice {
 			return aiMove{action: "dice_call", callType: "liar"}
 		}
-		if rnd() < 0.14 {
+		if rnd() < 0.03 {
 			return aiMove{action: "dice_call", callType: "spot_on"}
 		}
 		useWild := rnd() < 0.3
 		naiveMy := countMatchingDice(seat.Dice, cur.Face, useWild)
 		naiveExp := float64(naiveMy) + float64(unknownDice)*0.22
-		if rnd() < 0.28 || (float64(cur.Quantity) > naiveExp+2.2 && rnd() < 0.55) {
+		if rnd() < botLevel(0).Whim["dice"] || (float64(cur.Quantity) > naiveExp+2.2 && rnd() < 0.55) {
 			return aiMove{action: "dice_call", callType: "liar"}
 		}
 		if cur.Face < 6 && rnd() < 0.5 {
 			return aiMove{action: "dice_bid", quantity: cur.Quantity, face: cur.Face + 1}
 		}
-		nextF := 1 + rndIntn(6)
+		// a face it can see in its own cup, not one out of thin air
+		r := rnd()
+		nextF := 2
+		if len(seat.Dice) > 0 {
+			nextF = seat.Dice[int(math.Floor(r*float64(len(seat.Dice))))]
+		}
 		return aiMove{action: "dice_bid", quantity: minInt(totalDice, cur.Quantity+1), face: nextF}
 	}
 
@@ -1403,6 +1408,11 @@ func tagDiceMove(st *TableState, seat *SeatState, move aiMove) aiMove {
 func decideAiTurn(st *TableState, seatIdx int) aiMove {
 	seat := &st.Seats[seatIdx]
 	diff := catalog.ParseAiDifficulty(seat.Difficulty, st.AiDifficulty)
+	// The difficulty knob (AsRegular in bot_persona.go): now and then a turn is played the 老员工 way. One random
+	// number when the knob is set, whatever the table holds.
+	if asRegular := botLevel(diff).AsRegular[st.GameMode]; asRegular > 0 && rnd() < asRegular {
+		diff = 1
+	}
 
 	if st.GameMode == "dice" {
 		return tagDiceMove(st, seat, decideDiceAiTurn(st, seat, diff))
@@ -1545,15 +1555,10 @@ func decideCardAiTurn(st *TableState, seat *SeatState, diff int) aiMove {
 		if facing != nil {
 			opponentEmptied := len(st.Seats[facing.Seat].Hand) == 0
 			playedCount := len(facing.Cards)
-			basePanic := 0.34
-			if st.GameMode == "chaos" {
-				basePanic = 0.48
-			} else if st.GameMode == "devil" {
-				basePanic = 0.4
-			}
-			naiveCallProb := basePanic
+			whim := lv.Whim[st.GameMode]
+			naiveCallProb := whim
 			if opponentEmptied || playedCount >= 3 {
-				naiveCallProb = 0.42
+				naiveCallProb = math.Max(0.42, whim)
 			}
 			if rnd() < naiveCallProb {
 				return aiMove{action: "call_liar", intent: IntentCallGamble, confidence: 0.3}
@@ -1996,6 +2001,8 @@ func decideAiTarget(st *TableState, chooserSeat int) int {
 		return shuffled[0]
 	}
 
+	// (a tie that is left goes either way: never by seat number, which would always pick the first seat)
+	cands = shuffleInts(cands)
 	sort.SliceStable(cands, func(i, j int) bool {
 		a := &st.Seats[cands[i]]
 		b := &st.Seats[cands[j]]

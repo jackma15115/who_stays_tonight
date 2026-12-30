@@ -628,7 +628,8 @@ check('a remark about somebody else’s play, bid or item: only from one that ha
   let row = [0, 0];
   let used = null;
   for (const mode of [...MODES, 'items']) {
-    withPerson(mode, 60, () => 3_000, (ev, state) => {
+    // (120 matches: a remark on three cards at once is rare enough that 60 heard it fewer than five times with some seeds)
+    withPerson(mode, 120, () => 3_000, (ev, state) => {
       if (ev.type === 'move' && (ev.move.action === 'play_cards' || ev.move.action === 'dice_bid')) {
         const many = ev.move.action === 'dice_bid' ? ev.move.quantity : ev.cards;
         row = ev.firstOfRound || row[0] !== many ? [many, 1] : [many, row[1] + 1];

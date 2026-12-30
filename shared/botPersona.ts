@@ -1,4 +1,4 @@
-import type { AiDifficulty } from './constants.ts';
+import type { AiDifficulty, GameMode } from './constants.ts';
 
 /**
  * Tuning tables for the AI opponents: what each of the four levels does, and how each of the
@@ -73,6 +73,20 @@ export interface BotLevelProfile {
   impulseBluff: number;
   /** How much the bot trusts what it has seen of each player (0 = ignores it). */
   memory: number;
+
+  // ---- difficulty: the two knobs, by mode ----
+  // Tuned so that a 老员工 against three bots of the level wins about 45 / 25 / 15 / 9 of a hundred, in every mode
+  // (scripts/test_ai_difficulty.mjs; docs/redesign/ai-behaviour.md, 难度怎么控制). 老员工 is the yardstick: both 0.
+  /**
+   * 老油条 and 老狐狸: the share of turns played the way a 老员工 plays them (`decideAiTurn` as level 1), drawn afresh
+   * each turn. The higher, the weaker.
+   */
+  asRegular: Readonly<Record<GameMode, number>>;
+  /**
+   * 实习生: the chance to call a play (over the dice: a bid) on a whim, whatever the cards or dice say. The higher, the
+   * weaker. Only level 0 reads it.
+   */
+  whim: Readonly<Record<GameMode, number>>;
 }
 
 export const BOT_LEVELS: readonly BotLevelProfile[] = [
@@ -97,6 +111,8 @@ export const BOT_LEVELS: readonly BotLevelProfile[] = [
     trapRate: 0,
     impulseBluff: 0,
     memory: 0,
+    asRegular: { classic: 0, devil: 0, chaos: 0, dice: 0, items: 0 },
+    whim: { classic: 0.34, devil: 0.35, chaos: 0.58, dice: 0.07, items: 0.32 },
   },
   // 1 老员工: steadier, half of the tells still show
   {
@@ -119,6 +135,8 @@ export const BOT_LEVELS: readonly BotLevelProfile[] = [
     trapRate: 0,
     impulseBluff: 0.08,
     memory: 0.25,
+    asRegular: { classic: 0, devil: 0, chaos: 0, dice: 0, items: 0 },
+    whim: { classic: 0, devil: 0, chaos: 0, dice: 0, items: 0 },
   },
   // 2 老油条: composed, sets traps now and then
   {
@@ -141,6 +159,8 @@ export const BOT_LEVELS: readonly BotLevelProfile[] = [
     trapRate: 0.15,
     impulseBluff: 0,
     memory: 0.6,
+    asRegular: { classic: 0.26, devil: 0.12, chaos: 0.29, dice: 0.41, items: 0.14 },
+    whim: { classic: 0, devil: 0, chaos: 0, dice: 0, items: 0 },
   },
   // 3 老狐狸: chooses what to show, plans the round
   {
@@ -163,6 +183,8 @@ export const BOT_LEVELS: readonly BotLevelProfile[] = [
     trapRate: 0.35,
     impulseBluff: 0,
     memory: 1,
+    asRegular: { classic: 0.19, devil: 0.18, chaos: 0.08, dice: 0.27, items: 0.115 },
+    whim: { classic: 0, devil: 0, chaos: 0, dice: 0, items: 0 },
   },
 ];
 

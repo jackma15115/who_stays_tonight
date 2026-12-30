@@ -37,11 +37,11 @@ function targetsOf(state: TableEngineState, seatIdx: number, item: ItemId): Inte
   return state.seats.filter((s) => canBeTarget(state, seatIdx, item, s.seat));
 }
 
-/** The first of the seats with the most opened messages: the one closest to overtime. */
-function closest(list: readonly InternalSeat[]): InternalSeat {
-  let best = list[0];
-  for (const s of list) if (s.checkedApps.length > best.checkedApps.length) best = s;
-  return best;
+/** One of the seats with the most opened messages, the ones closest to overtime; `r` picks among a tie (never the first seat by number). */
+function closest(list: readonly InternalSeat[], r: number): InternalSeat {
+  let most = -1;
+  for (const s of list) if (s.checkedApps.length > most) most = s.checkedApps.length;
+  return pick(list.filter((s) => s.checkedApps.length === most), r);
 }
 
 /** What an item is worth on this turn (0..1), and how it would be used. */
@@ -99,7 +99,7 @@ function judge(state: TableEngineState, seat: InternalSeat, item: ItemId): { wor
     return use((truths === 0 ? 0.42 : 0.2) + gain * 1.2, {});
   }
   if (item === 'boss_call') {
-    const on = closest(targetsOf(state, seat.seat, item));
+    const on = closest(targetsOf(state, seat.seat, item), rnd());
     const left = WORK_APPS.length - on.checkedApps.length;
     return use(0.33 + 1.4 * (1 / Math.max(2, left - 2) - 1 / left), { targetSeat: on.seat });
   }
@@ -171,7 +171,7 @@ export function decideAiSave(state: TableEngineState, seatIdx: number): ItemUse 
   const several = state.punishQueue.includes(seatIdx);
   const now = seat.difficulty === 3 ? risk >= 0.2 || full || several : rUse < (risk >= 0.2 ? 0.85 : full || several ? 0.6 : 0.25);
   if (!now) return null;
-  const victim = pot ? closest(on) : null;
+  const victim = pot ? closest(on, rWho) : null;
   if (victim && (!jammer || seatDeathRisk(victim) >= 0.25)) return { item: 'pot', targetSeat: victim.seat };
   return jammer ? { item: 'jammer' } : null;
 }

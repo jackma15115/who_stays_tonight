@@ -62,7 +62,20 @@ type BotLevelProfile struct {
 	TrapRate     float64 // base chance of laying two true cards at once to bait a call
 	ImpulseBluff float64 // chance of an unplanned lie while holding a true card
 	Memory       float64 // how much the bot trusts what it has seen of each player
+
+	// Difficulty: the two knobs, by mode. Tuned so that a 老员工 against three bots of the level wins about
+	// 45 / 25 / 15 / 9 of a hundred, in every mode (scripts/test_ai_difficulty.mjs; docs/redesign/ai-behaviour.md,
+	// 难度怎么控制). 老员工 is the yardstick: both 0.
+	// AsRegular (老油条, 老狐狸): the share of turns played the way a 老员工 plays them (decideAiTurn as level 1), drawn
+	// afresh each turn. The higher, the weaker.
+	AsRegular map[string]float64
+	// Whim (实习生): the chance to call a play (over the dice: a bid) on a whim, whatever the cards or dice say. The
+	// higher, the weaker. Only level 0 reads it.
+	Whim map[string]float64
 }
+
+// noKnob is the difficulty knob left alone: 0 in every mode.
+var noKnob = map[string]float64{"classic": 0, "devil": 0, "chaos": 0, "dice": 0, "items": 0}
 
 // BotLevels: 0 实习生, 1 老员工, 2 老油条, 3 老狐狸.
 var BotLevels = [4]BotLevelProfile{
@@ -73,6 +86,8 @@ var BotLevels = [4]BotLevelProfile{
 		ActRate: 3.0, PeekRate: 0.9, StareRate: 0.25,
 		EmoteRate: 1.15, ChatShare: 0.3,
 		PlanBluff: 0, TrapRate: 0, ImpulseBluff: 0, Memory: 0,
+		AsRegular: noKnob,
+		Whim:      map[string]float64{"classic": 0.34, "devil": 0.35, "chaos": 0.58, "dice": 0.07, "items": 0.32},
 	},
 	{
 		PlayExtraMs: 3_500, CallExtraMs: 4_500, PhoneExtraMs: 3_500, TargetExtraMs: 2_200,
@@ -81,6 +96,8 @@ var BotLevels = [4]BotLevelProfile{
 		ActRate: 2.6, PeekRate: 0.6, StareRate: 0.45,
 		EmoteRate: 1.0, ChatShare: 0.4,
 		PlanBluff: 0, TrapRate: 0, ImpulseBluff: 0.08, Memory: 0.25,
+		AsRegular: noKnob,
+		Whim:      noKnob,
 	},
 	{
 		PlayExtraMs: 3_000, CallExtraMs: 4_000, PhoneExtraMs: 3_000, TargetExtraMs: 1_800,
@@ -89,6 +106,8 @@ var BotLevels = [4]BotLevelProfile{
 		ActRate: 2.3, PeekRate: 0.35, StareRate: 0.9,
 		EmoteRate: 0.85, ChatShare: 0.5,
 		PlanBluff: 0.5, TrapRate: 0.15, ImpulseBluff: 0, Memory: 0.6,
+		AsRegular: map[string]float64{"classic": 0.26, "devil": 0.12, "chaos": 0.29, "dice": 0.41, "items": 0.14},
+		Whim:      noKnob,
 	},
 	{
 		PlayExtraMs: 2_600, CallExtraMs: 3_500, PhoneExtraMs: 2_500, TargetExtraMs: 1_500,
@@ -97,6 +116,8 @@ var BotLevels = [4]BotLevelProfile{
 		ActRate: 2.1, PeekRate: 0.2, StareRate: 1.1,
 		EmoteRate: 0.75, ChatShare: 0.55,
 		PlanBluff: 0.9, TrapRate: 0.35, ImpulseBluff: 0, Memory: 1,
+		AsRegular: map[string]float64{"classic": 0.19, "devil": 0.18, "chaos": 0.08, "dice": 0.27, "items": 0.115},
+		Whim:      noKnob,
 	},
 }
 
