@@ -2,7 +2,7 @@
 
 用途：换会话或隔几天再做时，从这里接着做。先读本文件，再读 `docs/redesign/plan-v4.md`（总计划）和记忆目录里的各条约定。各条线自己写的细节在 `docs/redesign/handoff/<线名>.md`。
 
-- 分支 `frontend-overhaul`：提交 `f43c8eb`（12 月 22 日晚，整个改造）、`738a224`（12 月 23 日，标准化部署 + D1、英文牌面、缩短对局）、`efc78c9`（登录弹窗、罐子闪烁）、`bbf8cbb`（文案优化一轮、电脑不自动全屏）、`1e25b39`（文案第二轮：清楚）、`dad5cf8`（12 月 24 日：对局信息进场景、一次一个气泡、文案第三轮），都没推送。main 停在 `aec6db6`（12 月 24 日快进合并过一次），之后（12 月 24 日用户定）直接在 main 上提交，frontend-overhaul 已快进进 main、不再使用。线上（office-cards）是 `93b6e70` 那一版（12 月 29 日部署：八个人的脸用 Blender 修过一遍，用户让 Astra 做的，见 `docs/redesign/character-bases.md`；同日稍早 `5eb3c32`：道具赛手机举牌、配音、拿手机姿势、查手机悬念；再之前是 `992c2fd`，12 月 28 日，教学文字第四轮；再之前是 `dad5cf8`，12 月 24 日部署，对局信息进场景、气泡闸门、文案第三轮；之前是 `1e25b39`，12 月 23 日；健康检查正常，线上首页的 index 文件和本地 `dist/live` 一致，新文案在线上代码里查得到）。之后的改动照常在工作区，用户要时再提交。
+- 分支 `frontend-overhaul`：提交 `f43c8eb`（12 月 22 日晚，整个改造）、`738a224`（12 月 23 日，标准化部署 + D1、英文牌面、缩短对局）、`efc78c9`（登录弹窗、罐子闪烁）、`bbf8cbb`（文案优化一轮、电脑不自动全屏）、`1e25b39`（文案第二轮：清楚）、`dad5cf8`（12 月 24 日：对局信息进场景、一次一个气泡、文案第三轮），都没推送。main 停在 `aec6db6`（12 月 24 日快进合并过一次），之后（12 月 24 日用户定）直接在 main 上提交，frontend-overhaul 已快进进 main、不再使用。线上（office-cards）是 `2a53bb2` 那一版（12 月 30 日部署：本轮真牌放大、拿手机姿势和握法；再之前是 `93b6e70`，12 月 29 日：八个人的脸用 Blender 修过一遍，用户让 Astra 做的，见 `docs/redesign/character-bases.md`；同日稍早 `5eb3c32`：道具赛手机举牌、配音、拿手机姿势、查手机悬念；再之前是 `992c2fd`，12 月 28 日，教学文字第四轮；再之前是 `dad5cf8`，12 月 24 日部署，对局信息进场景、气泡闸门、文案第三轮；之前是 `1e25b39`，12 月 23 日；健康检查正常，线上首页的 index 文件和本地 `dist/live` 一致，新文案在线上代码里查得到）。之后的改动照常在工作区，用户要时再提交。
 - **12 月 24 日：** 用户让把 frontend-overhaul 合并进 main：已快进，两个分支都在 `aec6db6`，工作区检出的是 main（用户自己在 GitKraken 里切的）。`.git` 里 GitKraken 一次暂存留下的约 3 GB 无主对象已按用户要求清掉（`git gc --prune=now`，现在 183 MB）。当天在做的（未提交）：
   - 气泡闸门（已验收）：`client/src/stage/game/chatter.ts`，别人的气泡同一时刻最多一个、间隔 3 秒、真人的不丢，没显示的台词不出声；检查 `node scripts/test_chatter.mjs`。图 `captures/wip/game/bubbles/06_talk.png`、`live_on_1.png`。剩一处：AI 表情被闸门丢掉时 `App.tsx` 的表情音效还会响。
   - 对局信息按新原则重做（已验收，未提交）：用户说"把信息合理融入场景，人物上去""你现在是把所有信息变成铺天盖地的气泡刷脸""研究一下 UI 设计哲学"，并让装一个游戏开发技能。装了 `~/.claude/skills/game-ui-design`（Apache-2.0，读过再装）。原则写在 `docs/redesign/ui-principles.md`（做对局界面先读）。用户修正过一次："标记里只放别处没有的信息"。
@@ -26,7 +26,7 @@
   - 配音"像鬼"：主因是人声回声太重（对面座位人声只比回声高 4 dB，嘀咕 0.9 dB），其次嘀咕叠加压低放慢、正常台词也压低放慢。`voices.ts` 人声回声乘 0.3（嘀咕 0.2），`voices.json` 调速移调都收到小幅，中英 1182 句全部重录。托尼中文的 zh-TW-YunJhe 微软那边已录不了，换成 AndrewMultilingual（不再是台湾腔）；王姐英文 Jenny 换 Michelle。**等用户试听**：`captures/review/voices_before_after.html`。
   - 拿手机僵硬：`Performer.ts` 手机落到胸前、肘垂在肋旁，起落加减速（`glide`），举着时有轻微起伏、拇指点时手机下沉（`phoneLife`）。图 `captures/wip/stage/phone_pose/`。
   - 别人点手机没悬念：点下到揭晓之间加 1.0–1.25 秒屏息（剩的越少越长，和中没中无关）：点按声和心跳（foley `held`）、那人僵住、其他人转头盯住、屏幕冷白光照到脸上、视场角缩 7%、四周压暗；AI 反应、提示、「中招了」都压到揭晓后。只改客户端，服务器 3.0/4.3 秒不变。图 `captures/wip/game/phone_suspense/compare_press_vs_held.png`。
-- **12 月 30 日：用户说"举手机的胳膊姿势相当诡异""本局出的牌看不清"（已验收，未提交）。**
+- **12 月 30 日：用户说"举手机的胳膊姿势相当诡异""本局出的牌看不清"（已验收，已提交 `2a53bb2`，当天已部署）。**
   - 本轮真牌（电脑）：悬空牌改横放、放大（scale 1.24），专用牌面大字居中（`tableProps.ts` `drawTrueCardFace`），往左挪 1 cm 避开对面举牌的手；1366 中文字高 24 px。相机没改。翻牌时镜头会低头看桌面，翻开的牌约 140 px 宽，看得清，没改。图 `captures/wip/game/true_card/v3/`。
   - 拿手机：12-29 那版手腕往小指侧拧了约 55°、手机平躺像端托盘。对着 Pexels 三张参考照片（`.tools/dl/phone_ref/`，只作比较）改成手机竖着拿在胸口上沿、手腕顺着前臂（`Performer.ts` `OWN.phone`、`OWN.phoneUp`、`heldUp` 的 `tip`）。握法（`Puppet.ts` `GRIPS.phone` 新增 `hook`，`Table.ts` `HOLD.phone`）：四指横贴手机背面、指尖勾住远边，拇指在屏幕上。图 `captures/wip/stage/phone_pose2/`、`phone_grip/`。剩：放回桌上头 0.05 秒可可中指尖进手机 2.7 mm（门槛 2 mm，动作中一闪）。
 
