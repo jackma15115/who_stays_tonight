@@ -1,0 +1,12 @@
+# Keep local build output, databases and secrets out of the image build context.
+overtime-server
+overtime-server.exe
+**/*.db
+**/*.db-*
+**/*.sqlite
+**/*.sqlite-*
+**/.env
+**/.env.*
+.dockerignore
+Dockerfile
+docker-compose*.yml

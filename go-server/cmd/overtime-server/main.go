@@ -19,6 +19,9 @@ import (
 	"overtime-liars/go-server/internal/types"
 )
 
+// version is stamped at build time by the release workflow and the Dockerfile: -ldflags "-X main.version=v1.2.3".
+var version = "dev"
+
 func envOr(key, fallback string) string {
 	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
 		return v
@@ -41,7 +44,13 @@ func main() {
 		allowedOrigFlag   = flag.String("allowed-origins", envOr("ALLOWED_ORIGINS", "*"), "Comma-separated CORS/WebSocket origins or *")
 	)
 	aiPaceFlag := flag.String("ai-pace", envOr("AI_PACE", "1"), "Speed factor of the AI seats: 1 = human-like pace, 0.2 = five times faster (tests, local work)")
+	versionFlag := flag.Bool("version", false, "Print the version and exit")
 	flag.Parse()
+	if *versionFlag {
+		fmt.Printf("overtime-server %s\n", version)
+		return
+	}
+	log.Printf("overtime-server %s", version)
 	engine.SetBotPace(engine.ParseBotPace(*aiPaceFlag))
 	// local tests only: a server for people never has it
 	if draws := os.Getenv("ITEM_DRAWS"); draws != "" {

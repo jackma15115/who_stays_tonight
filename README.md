@@ -17,7 +17,8 @@ Built with **Three.js (50 Native `.glb` PBR 3D Models)** + **React 19** + **Proc
 8. [启动指南：单机与分布式集群 (Go / Workers / Docker Compose) / Running All 3 Modes](#8-启动指南单机与分布式集群-go--workers--docker-compose--running-all-3-modes)
 9. [自动化质检与全链路 E2E 套件 / Automated QA & Multi-Topology E2E Suites](#9-自动化质检与全链路-e2e-套件--automated-qa--multi-topology-e2e-suites)
 10. [Cloudflare 生产部署指南 / Cloudflare Production Deployment](#10-cloudflare-生产部署指南--cloudflare-production-deployment)
-11. [REST、内部集群 RPC 与 WebSocket 协议手册 / Protocol Reference](#11-rest内部集群-rpc-与-websocket-协议手册--protocol-reference)
+11. [自动发布：二进制、镜像与网页包 / Automatic Releases](#11-自动发布二进制镜像与网页包--automatic-releases)
+12. [REST、内部集群 RPC 与 WebSocket 协议手册 / Protocol Reference](#12-rest内部集群-rpc-与-websocket-协议手册--protocol-reference)
 
 ## 1. 核心亮点 / Key Highlights
 
@@ -361,7 +362,46 @@ node scripts/test_browser_e2e.mjs
 
 分布式模式（`--env master` / `--env unit`）的配置也在 `wrangler.toml`，另需 `wrangler secret put CLUSTER_SECRET`。
 
-## 11. REST、内部集群 RPC 与 WebSocket 协议手册 / Protocol Reference
+## 11. 自动发布：二进制、镜像与网页包 / Automatic Releases
+
+每次推送到 `main`，只要改动不全是文档（`docs/` 和 `*.md`），GitHub Actions（`.github/workflows/release.yml`）就自动发布下一个补丁版本：先跑 `go test ./...` 和 `npm run typecheck`，再构建全部产物，全部成功后才推镜像、打 tag、建 Release（附自动生成的更新说明）。还没有任何 tag 时，第一个版本是 `v0.1.0`。
+
+Every push to `main` that changes more than docs publishes the next patch version automatically: tests first, then every build; the image, the tag and the release (with generated notes) come only after all of them succeed. The first version is `v0.1.0`.
+
+- **升 minor / major 版本**：GitHub 上 Actions → Release → Run workflow，勾上 `release`，`bump` 选 `minor` 或 `major`。不勾 `release` 就是演练：全部照样构建，产物留在这次运行的 Artifacts 里，不推镜像，也不打 tag。 / Minor and major bumps: Actions → Release → Run workflow with `release` ticked and `bump` chosen. Unticked it is a dry run: everything is built and kept as artifacts, nothing is published.
+- **失败了就重跑 / Re-runs**：直接重跑失败的那次运行。提交上已经有版本 tag 时会沿用它，不会再升一个版本。 / Re-running a failed run reuses the tag already on the commit.
+
+| 文件 / File | 中文说明 | English |
+| :--- | :--- | :--- |
+| `who-stays-tonight-server-<版本>-<os>-<arch>.tar.gz` / `.zip` | Go 服务端 `overtime-server`（Linux 和 macOS 的 amd64/arm64，Windows amd64），附运行说明 | Go server for linux/darwin amd64+arm64 and windows amd64, with a run note |
+| `who-stays-tonight-web-<版本>.zip` | 网页前端部署包，`index.html` 在压缩包根目录；同源构建，调用当前域名下的 `/api` 和 `/ws` | Web bundle, `index.html` at the zip root; a same-origin build that calls `/api` and `/ws` on its own host |
+| `SHA256SUMS.txt` | 以上文件的 SHA-256 校验和 | SHA-256 checksums of the files above |
+| `ghcr.io/<owner>/<repo>`（全小写） | 多架构镜像（linux/amd64、linux/arm64），前端已打包在里面；标签 `X.Y.Z`、`X.Y`、`latest` | Multi-arch image (lowercase name) with the frontend inside; tags `X.Y.Z`, `X.Y`, `latest` |
+
+运行镜像，游戏和 API 在同一个端口 / Run the image, game and API on one port:
+
+```bash
+docker run -d -p 8787:8787 -v wst-data:/data \
+  -e GAME_SECRET=<自己的长随机串 / a long private value> \
+  ghcr.io/<owner>/<repo>:latest
+# 打开 / open http://localhost:8787
+```
+
+运行二进制加网页包 / Run the binary with the web bundle:
+
+```bash
+tar -xzf who-stays-tonight-server-v0.1.0-linux-amd64.tar.gz
+unzip who-stays-tonight-web-v0.1.0.zip -d web
+./overtime-server --static-dir ./web --db ./overtime.db --secret <自己的长随机串 / a long private value>
+```
+
+网页包也可以放在自己的 Web 服务器（nginx 等）上，只要把 `/api` 和 `/ws`（WebSocket）反向代理到 Go 服务端。`overtime-server -version` 显示版本。 / The web bundle can also sit behind your own web server that forwards `/api` and `/ws` (WebSocket) to the Go server. `overtime-server -version` prints the version.
+
+> **生产环境必须把 `GAME_SECRET`（或 `--secret`）设成自己的私密长随机串。** 默认值 `overtime-liars-dev-secret` 只供开发，谁拿到它都能伪造登录令牌。 / **Set `GAME_SECRET` to a private value in production.** The default is a dev secret anyone can use to forge tokens.
+
+> GHCR 镜像第一次推送后，package 默认是私有的。要让别人能拉取，到 GitHub 上这个 package 的 Package settings → Change visibility 改成 Public。 / The first push makes the GHCR package private; change its visibility in the package's settings on GitHub.
+
+## 12. REST、内部集群 RPC 与 WebSocket 协议手册 / Protocol Reference
 
 协议版本号 `PROTOCOL_VERSION = 2`。
 

@@ -1,0 +1,317 @@
+# Release: every push to main that changes more than docs publishes the next patch version:
+#   - Go server binaries (linux/darwin amd64+arm64, windows amd64) as .tar.gz / .zip
+#   - a multi-arch image on GHCR that serves the game itself (frontend inside, API on the same origin)
+#   - the web deploy bundle (same-origin build, index.html at the zip root)
+#   - SHA256SUMS.txt, the git tag and a GitHub Release with notes since the previous tag
+# Order: tests -> binaries + web -> image -> tag + release. Nothing is published unless the tests pass,
+# and the tag is made only after every build (and the image push) has succeeded.
+# Run by hand: "release" ticked publishes with the chosen bump; unticked it is a dry run that keeps
+# everything as workflow artifacts, pushes no image and makes no tag or release.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Publish a release (unticked: dry run, artifacts only)'
+        type: boolean
+        default: false
+      bump:
+        description: 'Version bump when publishing'
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: read
+
+# One release at a time, so two quick pushes never race for the same version.
+# Dry runs get a group of their own and never push a waiting release out of the queue.
+concurrency:
+  group: ${{ (github.event_name == 'push' || inputs.release) && 'release' || format('release-dry-run-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      tag: ${{ steps.next.outputs.tag }}
+      previous: ${{ steps.next.outputs.previous }}
+      existing: ${{ steps.next.outputs.existing }}
+      publish: ${{ steps.next.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout: .github
+      - name: Work out the version
+        id: next
+        env:
+          RELEASE_INPUT: ${{ inputs.release }}
+          BUMP_INPUT: ${{ inputs.bump }}
+        run: |
+          publish=false
+          bump=patch
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            publish=true
+          elif [ "$RELEASE_INPUT" = true ]; then
+            publish=true
+            bump="$BUMP_INPUT"
+          fi
+          if [ "$publish" = true ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Releases are published from main only, not from $GITHUB_REF"
+            exit 1
+          fi
+          next="$(bash .github/scripts/next-version.sh "$bump")"
+          echo "$next"
+          tag="$(sed -n 's/^version=//p' <<<"$next")"
+          version="$tag"
+          if [ "$publish" != true ]; then version="$tag-dryrun.$GITHUB_RUN_NUMBER"; fi
+          {
+            grep -v '^version=' <<<"$next"
+            echo "tag=$tag"
+            echo "version=$version"
+            echo "publish=$publish"
+          } >> "$GITHUB_OUTPUT"
+          echo "Version \`$version\` (publish: $publish)" >> "$GITHUB_STEP_SUMMARY"
+
+  checks:
+    name: Go tests and typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go-server/go.mod
+          cache-dependency-path: go-server/go.sum
+      - name: go test
+        working-directory: go-server
+        run: go test ./...
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+
+  binaries:
+    name: Server binaries
+    needs: [version, checks]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            go-server
+            .github
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go-server/go.mod
+          cache-dependency-path: go-server/go.sum
+      - name: Cross-compile and pack
+        working-directory: go-server
+        run: |
+          out="$RUNNER_TEMP/dist"
+          mkdir -p "$out"
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
+            os="${target%/*}"
+            arch="${target#*/}"
+            name="who-stays-tonight-server-${VERSION}-${os}-${arch}"
+            stage="$RUNNER_TEMP/stage/$name"
+            bin=overtime-server
+            if [ "$os" = windows ]; then bin=overtime-server.exe; fi
+            mkdir -p "$stage"
+            CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" \
+              go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o "$stage/$bin" ./cmd/overtime-server
+            cp ../.github/release/server-README.txt "$stage/README.txt"
+            if [ "$os" = windows ]; then
+              (cd "$stage" && zip -q -X "$out/$name.zip" "$bin" README.txt)
+            else
+              tar -C "$stage" --owner=0 --group=0 --numeric-owner -czf "$out/$name.tar.gz" "$bin" README.txt
+            fi
+          done
+          ls -l "$out"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-binaries
+          path: ${{ runner.temp }}/dist/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  web:
+    name: Web bundle
+    needs: [version, checks]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Plain build, not --mode live: with no VITE_API_BASE the client calls /api and /ws on its own host.
+      - name: Build for the same origin
+        run: npx vite build --config vite.config.ts --outDir ../dist/web --emptyOutDir
+      - name: Zip
+        working-directory: dist/web
+        run: |
+          test -f index.html
+          zip -q -r -X "$RUNNER_TEMP/who-stays-tonight-web-${VERSION}.zip" .
+          ls -l "$RUNNER_TEMP"/who-stays-tonight-web-*.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-web
+          path: ${{ runner.temp }}/who-stays-tonight-web-${{ env.VERSION }}.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  image:
+    name: Container image
+    # Last build: the image is pushed only once the binaries and the web bundle are built too.
+    needs: [version, binaries, web]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      PUBLISH: ${{ needs.version.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: go-server
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-web
+          path: ${{ runner.temp }}/web-zip
+      - name: Unpack the web bundle and name the image
+        run: |
+          unzip -q "$RUNNER_TEMP/web-zip/who-stays-tonight-web-${VERSION}.zip" -d "$RUNNER_TEMP/web"
+          test -f "$RUNNER_TEMP/web/index.html"
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      # Only the runtime stage's apk step runs emulated for arm64; Go cross-compiles on the runner.
+      - uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v4
+      - name: Log in to GHCR
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        env:
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index
+        with:
+          images: ${{ env.IMAGE }}
+          # v1.2.3 -> 1.2.3, 1.2, latest. A dry run (v1.2.3-dryrun.N) gets its own tag only and is not pushed.
+          flavor: latest=false
+          tags: |
+            type=semver,pattern={{version}},value=${{ env.VERSION }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ env.VERSION }}
+            type=raw,value=latest,enable=${{ env.PUBLISH == 'true' }}
+          labels: |
+            org.opencontainers.image.title=who-stays-tonight
+            org.opencontainers.image.description=下班别走 / Who Stays Tonight: game server with the web game built in
+      - name: Build, and push when publishing
+        uses: docker/build-push-action@v7
+        with:
+          context: go-server
+          file: go-server/Dockerfile
+          build-contexts: web=${{ runner.temp }}/web
+          build-args: VERSION=${{ env.VERSION }}
+          platforms: linux/amd64,linux/arm64
+          push: ${{ env.PUBLISH == 'true' }}
+          outputs: ${{ env.PUBLISH != 'true' && format('type=oci,dest={0}/who-stays-tonight-image-{1}.oci.tar', runner.temp, env.VERSION) || '' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Keep the image (dry run)
+        if: env.PUBLISH != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: dryrun-image
+          path: ${{ runner.temp }}/who-stays-tonight-image-${{ env.VERSION }}.oci.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  release:
+    name: Tag and GitHub Release
+    needs: [version, binaries, web, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+      PREVIOUS: ${{ needs.version.outputs.previous }}
+      PUBLISH: ${{ needs.version.outputs.publish }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: release
+          merge-multiple: true
+      - name: Checksums
+        working-directory: release
+        run: |
+          sha256sum who-stays-tonight-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      # Safe to re-run: an existing tag on this commit is kept, an existing release gets its files replaced.
+      - name: Push the tag
+        if: env.PUBLISH == 'true'
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            tagged="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
+            if [ "$tagged" != "$GITHUB_SHA" ]; then
+              echo "::error::Tag $TAG already exists on $tagged, not on $GITHUB_SHA"
+              exit 1
+            fi
+            echo "Tag $TAG is already on this commit"
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null
+            echo "Tagged $GITHUB_SHA as $TAG"
+          fi
+      - name: Create the release
+        if: env.PUBLISH == 'true'
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            notes=(--generate-notes)
+            if [ -n "$PREVIOUS" ]; then notes+=(--notes-start-tag "$PREVIOUS"); fi
+            gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" "${notes[@]}"
+          fi
+      - name: Keep the checksums (dry run)
+        if: env.PUBLISH != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: dryrun-SHA256SUMS
+          path: release/SHA256SUMS.txt
+          retention-days: 7
