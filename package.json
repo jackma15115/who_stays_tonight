@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "3D Corporate Liar's Bar (Overtime Liars / 凌晨甩锅局) - 4-player Web 3D + Cloudflare Workers DO + D1",
+  "description": "下班别走 / Who Stays Tonight: a 4-player bluffing card game in the browser",
   "scripts": {
     "dev:api": "wrangler dev --port 8787 --ip 127.0.0.1",
     "dev:web": "vite --config vite.config.ts",
