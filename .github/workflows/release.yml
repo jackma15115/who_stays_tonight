@@ -18,11 +18,11 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: 'Publish a release (unticked: dry run, artifacts only)'
+        description: '发布（不勾选则只构建，不发布）'
         type: boolean
         default: false
       bump:
-        description: 'Version bump when publishing'
+        description: '版本号递增位'
         type: choice
         options: [patch, minor, major]
         default: patch
@@ -237,6 +237,29 @@ jobs:
             org.opencontainers.image.title=who-stays-tonight
             org.opencontainers.image.description=下班别走 / Who Stays Tonight: game server with the web game built in
       - name: Build, and push when publishing
+        id: build
+        # GHCR now and then rejects a push with "blob unknown to registry" although the blobs are there;
+        # the step below tries once more. A real build error fails the second try too.
+        continue-on-error: true
+        uses: docker/build-push-action@v7
+        with:
+          context: go-server
+          file: go-server/Dockerfile
+          build-contexts: web=${{ runner.temp }}/web
+          build-args: VERSION=${{ env.VERSION }}
+          platforms: linux/amd64,linux/arm64
+          push: ${{ env.PUBLISH == 'true' }}
+          outputs: ${{ env.PUBLISH != 'true' && format('type=oci,dest={0}/who-stays-tonight-image-{1}.oci.tar', runner.temp, env.VERSION) || '' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Wait before trying again
+        if: steps.build.outcome == 'failure'
+        run: sleep 30
+      - name: Build, and push when publishing (second try)
+        if: steps.build.outcome == 'failure'
         uses: docker/build-push-action@v7
         with:
           context: go-server

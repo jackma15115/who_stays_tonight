@@ -49,23 +49,17 @@ npm run dev:web
 
 ## 自己部署
 
-每次推送到 main，只要改动不全是文档，GitHub Actions 就会自动打 tag 并发布一个 Release。里面有各平台的 Go 服务端二进制、网页部署包（zip），以及一个已经装好游戏的 GHCR 镜像。
-
-用镜像，一条命令就能跑起来：
-
 ```bash
-docker run -d -p 8787:8787 -v wst-data:/data -e GAME_SECRET=换成你自己的长随机串 ghcr.io/jackma15115/who_stays_tonight:latest
+docker run -d -p 8787:8787 -v wst-data:/data -e GAME_SECRET=<随机长字符串> ghcr.io/jackma15115/who_stays_tonight:latest
 ```
 
-然后打开 http://localhost:8787 。正式部署一定要把 `GAME_SECRET` 设成自己的私密长随机串，默认值只供开发，谁拿到它都能伪造登录。
-
-二进制加网页包的用法、Cloudflare 部署和版本规则，见 [docs/deploy.md](docs/deploy.md)。
+访问 http://localhost:8787 。生产环境必须设置 `GAME_SECRET`。二进制运行、Cloudflare 部署和配置项见 [docs/deploy.md](docs/deploy.md)。
 
 ## 文档
 
 - [docs/features.md](docs/features.md)：玩法和功能的详细介绍（旧版说明，部分已过时）
 - [docs/server.md](docs/server.md)：两套后端、三种部署模式、集群拓扑和启动方式
-- [docs/deploy.md](docs/deploy.md)：Cloudflare 线上部署、自动发布、用镜像或二进制自己部署
+- [docs/deploy.md](docs/deploy.md)：Docker、二进制和 Cloudflare 部署，版本发布
 - [docs/testing.md](docs/testing.md)：检查脚本和端到端测试
 - [docs/protocol.md](docs/protocol.md)：REST、集群内部接口和 WebSocket 协议
 - [docs/redesign/item-mode-rules.md](docs/redesign/item-mode-rules.md)：道具赛的 10 个道具和细则
