@@ -48,6 +48,8 @@
     if (/[?&](old|stage|studio|content|nohud)\b/.test(location.search) || sessionStorage.getItem('ol_seat')) document.getElementById('first').remove();
   </script>
   <div id="root"></div>
+  <!-- settings that can be changed after the build (the API address): public/config.js -->
+  <script src="/config.js"></script>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

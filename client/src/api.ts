@@ -145,7 +145,9 @@ interface RawRecentMatchPayload {
 }
 
 const metaEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env;
-const API_BASE = metaEnv?.VITE_API_BASE?.replace(/\/$/, '') ?? '';
+// The server's address: `apiBase` in config.js (set after the build), else the build's VITE_API_BASE, else this page's own host.
+const runtimeBase = (globalThis as { GAME_CONFIG?: { apiBase?: string } }).GAME_CONFIG?.apiBase?.trim();
+const API_BASE = (runtimeBase || metaEnv?.VITE_API_BASE || '').replace(/\/$/, '');
 
 function httpUrl(path: string): string {
   return `${API_BASE}${path}`;
